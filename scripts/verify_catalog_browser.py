@@ -134,6 +134,10 @@ def verify(base_url, executable=None, expect_seeded=False):
         def loaded():
             expect(page.locator("#catalog")).to_have_attribute("aria-busy", "false")
 
+        # The check box by role: get_by_label("In stock only") also matches the chip's aria-label "Remove filter: In
+        # stock only" while that chip is still on screen (a strict mode error on a slower machine, as in CI).
+        in_stock_box = page.get_by_role("checkbox", name="In stock only", exact=True)
+
         def section(category_id):
             return page.locator(f"#category-{category_id}")
 
@@ -221,7 +225,7 @@ def verify(base_url, executable=None, expect_seeded=False):
             other = next(category_id for category_id in with_products if category_id != big)
             for value, sort, order in [("price-asc", "price", "asc"), ("price-desc", "price", "desc"),
                                        ("popularity", "popularity", ""), ("name", "", "")]:
-                section(big).get_by_label(f'Sort {by_id[big]["name"]}').select_option(value)
+                section(big).get_by_label(f'Sort {by_id[big]["name"]}', exact=True).select_option(value)
                 query = f"categoryId={big}" + (f"&sort={sort}" if sort else "") + (f"&order={order}" if order else "")
                 api_order = [p["name"] for p in api(f"/api/products?{query}") if p["categoryId"] == big]
                 expect(section(big).locator(".product-card h3")).to_have_text(api_order)
@@ -289,14 +293,14 @@ def verify(base_url, executable=None, expect_seeded=False):
         # In stock only, price (Enter applies) and brand, each a chip; all checked against the real API.
         page.goto(base_url + "/products")
         loaded()
-        page.get_by_label("In stock only").check()
+        in_stock_box.check()
         in_stock = [p for p in products if p["stockQuantity"] > 0]
         sections_in_stock = [c for c in ordered if any(p["categoryId"] == c for p in in_stock)]
         expect(page.locator("#catalog-status")).to_have_text(status_text(len(in_stock), len(sections_in_stock)))
         expect(page.get_by_role("button", name="Remove filter: In stock only")).to_be_visible()
         assert parse_qs(urlparse(page.url).query).get("inStock") == ["1"]
         page.get_by_role("button", name="Remove filter: In stock only").click()
-        expect(page.get_by_label("In stock only")).not_to_be_checked()
+        expect(in_stock_box).not_to_be_checked()
         prices = sorted(p["price"] for p in products)
         low, high = (format_price(prices[len(prices) // 4]), format_price(prices[len(prices) * 3 // 4]))
         page.get_by_label("Min", exact=True).fill(str(low))
@@ -377,7 +381,7 @@ def verify(base_url, executable=None, expect_seeded=False):
         expect(page.locator("#catalog-status")).to_have_text("No products available in this category yet.")
         page.get_by_role("button", name="Clear filters", exact=True).click()
         expect(page.locator(".product-card")).to_have_count(3)
-        page.get_by_label("In stock only").check()
+        in_stock_box.check()
         page.get_by_label("Min", exact=True).fill("100")
         page.get_by_label("Min", exact=True).press("Enter")
         expect(page.locator("#catalog-status")).to_have_text("No products match these filters.")
