@@ -27,6 +27,9 @@
 .catalog-page .catalog-breadcrumb a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
 .catalog-page .catalog-breadcrumb [aria-current="page"] { color: var(--fg); }
 .catalog-page h1 { overflow-wrap: anywhere; }
+/* Search results heading (SCRUM-165): the quoted query bold, "search results" in normal weight. */
+.catalog-page .catalog-search-title { font-weight: 400; }
+.catalog-page .catalog-search-title strong { font-weight: 600; }
 .catalog-page .catalog-status { margin: 0; font: var(--type-body-sm); color: var(--muted); }
 .catalog-page .catalog-chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: var(--space-md) 0 0; padding: 0;
   list-style: none; }
