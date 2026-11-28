@@ -331,16 +331,71 @@ def verify(base_url, executable=None, expect_seeded=False):
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         page.set_viewport_size({"width": 1440, "height": 1000})
 
-        # Search through the header (results change on submit), including an out-of-stock product.
+        # Search through the header (SCRUM-165): typing changes nothing, Enter or the button submits, × clears. The heading
+        # is the bold quoted query and "search results", the line under it "N results", and the breadcrumb ends with the
+        # query. The sidebar counts the matches and hides categories without one.
+        search_box = page.locator("#site-search")
         stocked = next(p for p in products if p["stockQuantity"] > 0)
         detail = api(f'/api/products/{stocked["id"]}')
-        for term in [stocked["name"], detail["description"].split()[0]]:
-            page.goto(base_url + "/products")
-            loaded()
-            page.locator("#site-search").fill(term)
-            page.locator("#site-search").press("Enter")
-            loaded()
-            expect(page.locator(".product-card").filter(has=page.get_by_role("heading", name=stocked["name"], exact=True))).to_have_count(1)
+        product_requests = []
+        page.on("request", lambda request: product_requests.append(request.url) if is_products_api_url(request.url) else None)
+        page.goto(base_url + "/products")
+        loaded()
+        all_status = status_text(len(products), len(with_products))
+        expect(page.locator(".site-search-hint")).to_be_visible()  # The typing hint is still there.
+        page.locator("h1").click()
+        page.keyboard.press("Control+k")
+        expect(search_box).to_be_focused()
+        expect(page.locator(".site-search-hint")).to_have_count(0)
+        product_requests.clear()
+        term = stocked["name"]
+        search_box.press_sequentially(term[:4], delay=80)
+        page.wait_for_timeout(800)
+        assert product_requests == [], product_requests
+        assert "search" not in parse_qs(urlparse(page.url).query)
+        expect(page.locator("#catalog-status")).to_have_text(all_status)
+        search_box.fill(term)
+        search_box.press("Enter")
+        loaded()
+        matches = api("/api/products?" + urlencode({"search": term}))
+        assert parse_qs(urlparse(page.url).query).get("search") == [term]
+        expect(page.locator("h1")).to_have_text(f"“{term}” search results")
+        expect(page.locator("h1 strong")).to_have_text(f"“{term}”")
+        expect(page.locator("#catalog-status")).to_have_text(f'{len(matches)} {"result" if len(matches) == 1 else "results"}')
+        expect(page.locator(".catalog-breadcrumb li").last).to_have_text(f"“{term}”")
+        expect(page.locator(".product-card").filter(has=page.get_by_role("heading", name=stocked["name"], exact=True))).to_have_count(1)
+        expect(page.locator(".category-section")).to_have_count(len({p["categoryId"] for p in matches}))
+        for category_id in ordered:
+            if by_id[category_id].get("parentId") in by_id:
+                continue
+            count = sum(1 for p in matches if p["categoryId"] in subtree(children, category_id))
+            row = page.locator(".catalog-sidebar").get_by_role("link", name=re.compile("^" + re.escape(by_id[category_id]["name"]) + r"\s*\d+$"))
+            expect(row).to_have_count(1 if count else 0)
+        # The search button submits too, and a description word finds the product.
+        word = detail["description"].split()[0]
+        search_box.fill(word)
+        page.locator(".site-search-button").click()
+        loaded()
+        expect(page.locator("h1 strong")).to_have_text(f"“{word}”")
+        expect(page.locator(".product-card").filter(has=page.get_by_role("heading", name=stocked["name"], exact=True))).to_have_count(1)
+        # × empties the field, drops the search and keeps the other filters; the focus goes back to the field.
+        page.goto(base_url + "/products?" + urlencode({"search": word, "inStock": "1"}))
+        loaded()
+        expect(search_box).to_have_value(word)
+        page.get_by_role("button", name="Clear search", exact=True).click()
+        loaded()
+        expect(search_box).to_have_value("")
+        expect(search_box).to_be_focused()
+        assert parse_qs(urlparse(page.url).query) == {"inStock": ["1"]}
+        expect(page.locator("h1")).to_have_text("All products")
+        expect(page.get_by_role("button", name="Clear search", exact=True)).to_have_count(0)
+        # No match: the message and the hint line.
+        search_box.fill("zzqqxx")
+        search_box.press("Enter")
+        loaded()
+        expect(page.locator("#catalog-status")).to_have_text("No results for “zzqqxx”.")
+        expect(page.locator(".empty-hint")).to_have_text("Check the spelling, try a shorter or more general word, or clear the filters.")
+        expect(page.locator(".category-section")).to_have_count(0)
         empty = next((p for p in products if p["stockQuantity"] == 0), None)
         if empty:
             page.goto(base_url + "/products?" + urlencode({"search": empty["name"]}))
@@ -351,7 +406,8 @@ def verify(base_url, executable=None, expect_seeded=False):
             page.goto(base_url + f'/product?id={empty["id"]}')
             expect(page.locator(".stock")).to_have_text("Out of stock")
             expect(page.get_by_role("button", name="Out of stock", exact=True)).to_be_disabled()
-        print("PASS: real name/description search through the header, and out-of-stock products found but not addable")
+        print("PASS: search on submit only (Enter or button, never while typing), × clears, results heading, counts, "
+              "no results, Ctrl+K and hint kept, out-of-stock products found but not addable")
 
         fixture_categories = [{"id": 41, "name": "Phones", "description": None}, {"id": 99, "name": "Tablets", "description": None}]
         fixture_products = [
