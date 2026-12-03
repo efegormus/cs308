@@ -8,3 +8,22 @@
 .request-state.request-state--error { border-color: var(--danger); background: var(--danger-bg); color: var(--danger-fg); }
 .request-state p { margin: 0; }
 .request-state .ui-button { margin-top: var(--space-sm); }
+
+/* Skeleton and empty states (SCRUM-178). The bars shimmer unless the person asks for less motion. */
+.request-state--skeleton { display: grid; gap: var(--space-sm); }
+.skeleton-rows { display: grid; gap: var(--space-md); }
+.skeleton-row { display: grid; gap: var(--space-xs); }
+.skeleton-bar {
+  display: block; height: 14px; border-radius: var(--radius-field);
+  background: linear-gradient(90deg, var(--line), color-mix(in srgb, var(--line) 40%, var(--surface)), var(--line));
+  background-size: 200% 100%; animation: skeleton-shimmer 1.4s linear infinite;
+}
+.skeleton-bar--title { width: 40%; height: 18px; }
+.skeleton-bar--text { width: 75%; }
+.skeleton-label { color: var(--muted); font: var(--type-body-sm); }
+@keyframes skeleton-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton-bar { animation: none; } }
+.request-state--empty { text-align: center; padding-block: var(--space-xl); }
+.request-state--empty .empty-title { font: var(--type-heading-sm); }
+.request-state--empty .empty-text { margin-top: var(--space-xs); color: var(--muted); }
+.request-state--empty a { display: inline-flex; align-items: center; min-height: var(--touch-target); margin-top: var(--space-xs); }

@@ -879,10 +879,20 @@ From `components/RequestStates.js` and `styles/request-states.css`:
 Loading, error and empty coverflow rows keep the height of a row with cards, so the page does not
 jump.
 
-### Order status badges [Belirsiz]
+### Order status badges [Karar verildi: SCRUM-178]
 
-Processing, in-transit and delivered (requirement 3). Decision pending. (`orders.css` has an
-interim style today; it is not a design decision.)
+Processing, in-transit and delivered (requirement 3), plus cancelled and returned. Three options were compared
+(dot and outlined pill, tinted pill with icon, connected step line); the team chose a **tinted pill with an icon** for
+the status and a **connected step line** for the way to delivery (`components/OrderStatus.js`, `styles/order-status.css`).
+
+- Badge: tone from the status (`--accent` processing and in transit, `--ok-fg` delivered, `--danger` cancelled,
+  `--muted` returned), 16% tint on `--surface`, 55% edge, text stays `--fg`. The icon (`…` `➜` `✓` `✕` `↩`) is
+  decoration (`aria-hidden`); the text carries the status, so color is never the only signal.
+- Step line: three dots on a line, finished steps and the line before them `--ok-fg`, the current step `--accent`
+  with a ring, the last step green when it is the current one (the order arrived). `aria-current="step"` marks the
+  current step. A cancelled or returned order shows no step line.
+- Skeleton and empty states of the customer lists (`SkeletonState`, `EmptyState` in `RequestStates.js`): the
+  skeleton shimmer stops under `prefers-reduced-motion`.
 
 ### Rating stars and reviews [Belirsiz]
 
@@ -1283,9 +1293,9 @@ is the home page (SCRUM-126) and the items DESIGN.md marks [Belirsiz]; the rows 
 | Purchase message | `--danger-bg` / `--danger-fg` for errors | Matches: errors use the shared error state; the unused `.purchase-message` rules are gone | `request-states.css` |
 | Product page | Framed card, gallery and details side by side, `Button`s, 44px links | Matches: layout restored on tokens (one column up to 768px), `Input`, `Button` (unavailable for Out of stock), secondary wishlist button; the reviews section uses the tokens, `Input` (select and multiline) and `Button` (SCRUM-134) | `pages/ProductPage.jsx`, `components/ProductDetail.jsx`, `AddToCart.jsx`, `WishlistButton.jsx`, `ProductReviews.jsx`, `styles/product-detail.css`, `add-to-cart.css`, `reviews.css` |
 | Wishlist | Product-card frame, `Button` | Matches: `Card`, secondary Remove `Button`, 44px title links (SCRUM-134); the look is still [Belirsiz] | `pages/WishlistPage.jsx`, `styles/wishlist.css` |
-| Dashboard and support | Tokens, type scale, 44px links | Matches (SCRUM-134); the order status pill keeps the interim look | `pages/DashboardPage.jsx`, `pages/RoleHomePages.jsx`, `styles/role-home.css` |
+| Dashboard and support | Tokens, type scale, 44px links | Matches (SCRUM-134); the order status badge is the SCRUM-178 pill | `pages/DashboardPage.jsx`, `pages/RoleHomePages.jsx`, `styles/role-home.css` |
 | Error box "Try again" | Secondary button | Matches: `ui-button ui-button--secondary` (SCRUM-134) | `components/RequestStates.js`, `styles/request-states.css` |
-| Order status badge | [Belirsiz] (see Order status badges) | Interim pill on tokens: `--field-line` edge, `--ok` for delivered, `--danger` for cancelled, `label` / `caption` type; not a design decision | `orders.css`, `role-home.css` |
+| Order status badge and step line | Decided (see Order status badges) | Matches: tinted pill with icon, connected step line, on the orders page and the dashboard (SCRUM-178) | `components/OrderStatus.js`, `order-status.css` |
 | Rating stars and reviews | [Belirsiz] (see Rating stars and reviews) | Stars are `--accent` text characters (the look is undecided); the reviews section is on the tokens: spacing, corners, `heading-md` / `heading-sm` titles, a `badge`-type status pill, `Input` fields and `Button` actions (SCRUM-134) | `components/ProductReviews.jsx`, `reviews.css` |
 
 ### Layout and responsive
