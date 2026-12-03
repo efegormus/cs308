@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useSessionExpiry } from "../auth/useSessionExpiry.js";
 import PurchaseAccess from "../components/PurchaseAccess.jsx";
-import { ErrorState, LoadingState } from "../components/RequestStates.js";
+import { EmptyState, ErrorState, LoadingState, SkeletonState } from "../components/RequestStates.js";
 import { fetchCustomerProfile } from "../lib/customer-profile-api.js";
 import { fetchOrderHistory } from "../lib/order-history-api.js";
-import { orderStatusLabel } from "../lib/order-status.js";
+import { OrderStatusBadge } from "../components/OrderStatus.js";
+import "../styles/order-status.css";
 import { formatPrice } from "../lib/product-display.js";
 import { recentOrders } from "../lib/recent-orders.js";
 import { roleLinks } from "../lib/role-routes.js";
@@ -40,17 +41,19 @@ function RecentOrders() {
         <h2 id="recent-orders-title">Recent orders</h2>
         <Link to="/orders">View all orders</Link>
       </div>
-      {loading && !orders && <LoadingState label="Loading your orders…" />}
+      {loading && !orders && <SkeletonState label="Loading your orders…" />}
       <ErrorState error={error} onRetry={retry} retrying={loading} />
       {orders && orders.length === 0 && (
-        <p role="status">You have not placed any orders yet. <Link to="/products">Browse products</Link></p>
+        <EmptyState title="No orders yet" action={<Link to="/products">Browse products</Link>}>
+          When you place an order it shows up here.
+        </EmptyState>
       )}
       {orders && orders.length > 0 && (
         <ul className="dash-orders" aria-busy={loading}>
           {orders.map(order => <li key={order.orderId} className="dash-order">
             <div className="dash-order-head">
               <strong>Order #{order.orderId}</strong>
-              <span className={`dash-status dash-status--${order.status.toLowerCase()}`}>{orderStatusLabel(order.status)}</span>
+              <OrderStatusBadge status={order.status} />
             </div>
             <p>{date(order.purchasedAt)} · {order.itemCount} {order.itemCount === 1 ? "item" : "items"} · {formatPrice(order.total)}</p>
             <Link to={`/order-confirmation?orderId=${order.orderId}`}>View details</Link>

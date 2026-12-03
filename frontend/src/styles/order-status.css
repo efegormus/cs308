@@ -1,0 +1,41 @@
+/* Order status badge and step line (SCRUM-178; DESIGN.md, Order status badges). Tokens only, no fallback colors.
+   The tint is 16% of the tone on the surface and the edge 55%, so the text stays --fg (high contrast in both themes);
+   the tone shows in the icon and the edge. */
+.order-status-badge {
+  --tone: var(--muted);
+  display: inline-flex; align-items: center; gap: var(--space-xxs); box-sizing: border-box;
+  padding: 2px var(--space-sm); border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
+  border-radius: var(--radius-full); background: color-mix(in srgb, var(--tone) 16%, var(--surface));
+  color: var(--fg); font: var(--type-label); white-space: nowrap;
+}
+.order-status-badge--progress { --tone: var(--accent); }
+.order-status-badge--success { --tone: var(--ok-fg); }
+.order-status-badge--danger { --tone: var(--danger); }
+.order-status-icon { color: var(--tone); font-weight: 700; }
+
+.order-stepper { display: flex; margin: var(--space-sm) 0 0; padding: 0; list-style: none; }
+.order-stepper-step {
+  position: relative; flex: 1; text-align: center; color: var(--muted); font: var(--type-body-sm);
+}
+/* The dot, then the line to the next step behind it. */
+.order-stepper-step::before {
+  content: ""; display: block; position: relative; z-index: 1; box-sizing: border-box;
+  width: 18px; height: 18px; margin: 0 auto var(--space-xxs);
+  border: 2px solid var(--line); border-radius: var(--radius-full); background: var(--surface);
+}
+.order-stepper-step::after {
+  content: ""; position: absolute; top: 8px; left: 50%; width: 100%; height: 2px; background: var(--line);
+}
+.order-stepper-step:last-child::after { display: none; }
+.order-stepper-step--done::before { border-color: var(--ok-fg); background: var(--ok-fg); }
+.order-stepper-step--done::after { background: var(--ok-fg); }
+.order-stepper-step--current { color: var(--fg); font-weight: 700; }
+.order-stepper-step--current::before {
+  border-color: var(--accent); background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+/* The last step being the current one means the order arrived: it is finished, so it is green like the steps before. */
+.order-stepper-step--current:last-child::before {
+  border-color: var(--ok-fg); background: var(--ok-fg);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok-fg) 30%, transparent);
+}

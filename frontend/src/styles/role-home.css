@@ -43,10 +43,6 @@
 .role-home-page .dash-order:last-child { padding-bottom: 0; border-bottom: 0; }
 .role-home-page .dash-order p { margin: var(--space-xxs) 0 0; color: var(--muted); font: var(--type-body-sm); }
 .role-home-page .dash-order-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs); }
-/* Interim status pill, as on the orders page (DESIGN.md, Order status badges is still undecided). */
-.role-home-page .dash-status { padding: 2px var(--space-sm); border: 1px solid var(--field-line); border-radius: var(--radius-full); font: var(--type-caption); }
-.role-home-page .dash-status--delivered { border-color: var(--ok); }
-.role-home-page .dash-status--cancelled { border-color: var(--danger); color: var(--danger); }
 .role-home-page .dash-profile { display: grid; gap: var(--space-sm); margin: 0; }
 .role-home-page .dash-profile dt { color: var(--muted); font: var(--type-body-sm); }
 .role-home-page .dash-profile dd { margin: 0; overflow-wrap: anywhere; }

@@ -1,6 +1,6 @@
 /* Order history (SCRUM-76). Scoped to .orders-page; colors only from tokens. The page also has .purchase-page, so
-   purchases.css gives it the text and heading type. The status badge and the steps keep their interim look (DESIGN.md,
-   Order status badges is still undecided); only their values moved to tokens. */
+   purchases.css gives it the text and heading type. The status badge and the step line are in order-status.css
+   (SCRUM-178). */
 .orders-page .order-list { display: grid; gap: var(--space-sm); margin: var(--space-md) 0; padding: 0; list-style: none; }
 .orders-page .order-card {
   padding: var(--space-md); background: var(--surface); border: 1px solid var(--line);
@@ -9,18 +9,6 @@
 .orders-page .order-card h2 { margin: 0; font: var(--type-heading-sm); }
 .orders-page .order-card p { margin: var(--space-label-gap) 0 0; }
 .orders-page .order-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs); }
-.orders-page .order-badge {
-  padding: 2px var(--space-sm); border: 1px solid var(--field-line); border-radius: var(--radius-full); font: var(--type-label);
-}
-.orders-page .order-badge--delivered { border-color: var(--ok); }
-.orders-page .order-badge--cancelled { border-color: var(--danger); color: var(--danger); }
-.orders-page .order-steps { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: var(--space-sm) 0 0; padding: 0; list-style: none; }
-.orders-page .order-step {
-  padding: var(--space-xxs) var(--space-sm); border: 1px dashed var(--line); border-radius: var(--radius-button);
-  color: var(--muted); font: var(--type-body-sm);
-}
-.orders-page .order-step--done { border-style: solid; }
-.orders-page .order-step--current { border: 1px solid var(--accent); background: var(--accent); color: var(--accent-fg); font-weight: 600; }
 .orders-page .order-card-links { color: var(--muted); }
 .orders-page .order-card-links a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
 .orders-page #more-orders { margin: var(--space-xs) 0 var(--space-xl); }

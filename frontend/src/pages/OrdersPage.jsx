@@ -3,14 +3,15 @@ import { Link, useLocation } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { useSessionExpiry } from "../auth/useSessionExpiry.js";
 import PurchaseAccess from "../components/PurchaseAccess.jsx";
-import { ErrorState, LoadingState } from "../components/RequestStates.js";
+import { EmptyState, ErrorState, SkeletonState } from "../components/RequestStates.js";
+import { OrderStatusBadge, OrderStepper } from "../components/OrderStatus.js";
+import "../styles/order-status.css";
 import Button from "../components/ui/Button.jsx";
 import Modal from "../components/ui/Modal.jsx";
 import { ToastRegion, useToasts } from "../components/ui/Toast.jsx";
 import { loginHref } from "../lib/auth-utils.js";
 import { cancelErrorMessage, cancelOrder, canCancelOrder } from "../lib/cancel-order.js";
 import { fetchOrderHistory } from "../lib/order-history-api.js";
-import { orderStatusLabel, stepStates } from "../lib/order-status.js";
 import { formatPrice } from "../lib/product-display.js";
 import { useRequest } from "../lib/useRequest.js";
 import "../styles/request-states.css";
@@ -66,18 +67,10 @@ function OrderCard({ order, onDone }) {
     <li className="order-card">
       <div className="order-card-head">
         <h2>Order #{order.orderId}</h2>
-        <span className={`order-badge order-badge--${order.status.toLowerCase()}`}>{orderStatusLabel(order.status)}</span>
+        <OrderStatusBadge status={order.status} />
       </div>
       <p>Placed {date(order.purchasedAt)}{order.deliveredAt && ` · Delivered ${date(order.deliveredAt)}`}</p>
-      {order.status !== "Cancelled" && (
-        <ol className="order-steps" aria-label="Order progress">
-          {stepStates(order.status).map(({ step, label, state }) => (
-            <li key={step} className={`order-step order-step--${state}`} aria-current={state === "current" ? "step" : undefined}>
-              {label}
-            </li>
-          ))}
-        </ol>
-      )}
+      <OrderStepper status={order.status} />
       <p className="order-card-total">
         {order.itemCount} {order.itemCount === 1 ? "item" : "items"} · <strong>{formatPrice(order.total)}</strong>
       </p>
@@ -136,11 +129,13 @@ function OrderHistory() {
   return (
     <>
       <ToastRegion toasts={toasts.items} onDismiss={toasts.dismiss} />
-      {loading && orders.length === 0 && <LoadingState label="Loading your orders…" />}
+      {loading && orders.length === 0 && <SkeletonState label="Loading your orders…" />}
       <ErrorState error={read.error} onRetry={() => load(lastCursor.current)} />
       {read.error?.status === 401 && <p><Link to={loginHref(location)}>Log in again</Link></p>}
       {loaded && orders.length === 0 && (
-        <p role="status">You have not placed any orders yet. <Link to="/products">Browse products</Link></p>
+        <EmptyState title="No orders yet" action={<Link to="/products">Browse products</Link>}>
+          When you place an order it shows up here.
+        </EmptyState>
       )}
       {orders.length > 0 && <ul className="order-list" aria-busy={loading}>{orders.map(order => <OrderCard key={order.orderId} order={order} onDone={cancelled} />)}</ul>}
       {next !== null && (

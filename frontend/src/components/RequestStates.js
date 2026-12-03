@@ -20,3 +20,20 @@ export function ErrorState({ error, onRetry, retrying = false } = {}) {
     }, "Try again")
   );
 }
+
+// Placeholder cards while a list loads (SCRUM-178). The label is announced and shown; the grey bars are decoration.
+export function SkeletonState({ label = "Loading…", rows = 2 } = {}) {
+  return h("div", { className: "request-state request-state--skeleton", role: "status", "aria-live": "polite", "aria-busy": true },
+    h("div", { className: "skeleton-rows", "aria-hidden": true },
+      Array.from({ length: rows }, (_, index) => h("div", { key: index, className: "skeleton-row" },
+        h("span", { className: "skeleton-bar skeleton-bar--title" }), h("span", { className: "skeleton-bar skeleton-bar--text" })))),
+    h("p", { className: "skeleton-label" }, label));
+}
+
+// A list with nothing in it yet: a title, one line of help and an optional action (a link or a button element).
+export function EmptyState({ title, children, action } = {}) {
+  return h("div", { className: "request-state request-state--empty", role: "status" },
+    h("p", { className: "empty-title" }, title),
+    children && h("p", { className: "empty-text" }, children),
+    action);
+}
