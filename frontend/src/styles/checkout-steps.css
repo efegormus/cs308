@@ -1,0 +1,16 @@
+/* Cart, checkout and confirmation steps (SCRUM-182; DESIGN.md, Cart and checkout). Tokens only, no fallback colors.
+   The dot carries the number or a check; the text says the step, and the current one is aria-current="step". */
+.checkout-steps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); margin: 0 0 var(--space-md); padding: 0; list-style: none; }
+.checkout-step { display: inline-flex; align-items: center; gap: var(--space-xs); color: var(--muted); font: var(--type-body-sm); }
+.checkout-step + .checkout-step::before { content: ""; width: var(--space-xl); height: 1px; margin-right: var(--space-xs); background: var(--line); }
+.checkout-step-dot {
+  display: inline-grid; place-items: center; box-sizing: border-box; width: 24px; height: 24px;
+  border: 1px solid var(--field-line); border-radius: var(--radius-full); font: var(--type-label);
+}
+.checkout-step--current { color: var(--fg); font-weight: 600; }
+.checkout-step--current .checkout-step-dot { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
+.checkout-step--done .checkout-step-dot { border-color: var(--ok-fg); background: var(--ok-fg); color: var(--surface); }
+@media (max-width: 480px) {
+  .checkout-steps { flex-wrap: nowrap; gap: var(--space-md); }
+  .checkout-step + .checkout-step::before { display: none; }
+}

@@ -54,5 +54,16 @@
 }
 /* Deliveries: the action sits under the total. */
 .purchase-page .purchase-card > .ui-button { margin-top: var(--space-md); }
-.purchase-page #retry { margin: 0 0 var(--space-xl); }
+.purchase-page #retry { margin: 0; }
+/* Order confirmation (SCRUM-182): the success note above the receipt and the next-step buttons under it. */
+.purchase-page .order-placed {
+  display: flex; align-items: center; gap: var(--space-sm); margin: var(--space-md) 0; padding: var(--space-md);
+  background: color-mix(in srgb, var(--ok-fg) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--ok-fg) 55%, transparent);
+  border-radius: var(--radius-card); color: var(--fg);
+}
+.purchase-page .order-placed-icon {
+  display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-full);
+  background: var(--ok-fg); color: var(--surface); font-weight: 700;
+}
+.purchase-page .order-next { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: 0 0 var(--space-xl); }
 @media print { .purchase-page .invoice-actions, .purchase-page #retry, .site-header, .site-footer { display: none; } }

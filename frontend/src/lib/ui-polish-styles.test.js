@@ -24,7 +24,7 @@ test("links styled as buttons keep the button text color", () => {
 });
 
 test("cart quantity controls meet the 44px touch target", () => {
-  assert.match(css("cart"), /\.cart-quantity \.ui-button \{[^}]*min-height: var\(--touch-target\)/);
+  assert.match(css("cart"), /\.cart-quantity \.ui-button\.ui-button--secondary \{[^}]*min-height: var\(--touch-target\)/);
 });
 
 test("order review links are chips, not a bulleted list", () => {
@@ -45,5 +45,5 @@ test("a pending invoice says that the payment is not repeated and keeps the #ret
   const page = read("pages/OrderConfirmationPage.jsx");
   assert.match(page, /id="invoice-pending"[^>]*role="status"/);
   assert.match(page, /will not be charged again/);
-  assert.match(page, /id="retry" className="ui-button"/);
+  assert.match(page, /id="retry" className="ui-button ui-button--secondary"/);
 });
