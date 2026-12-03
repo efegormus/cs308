@@ -28,12 +28,15 @@ Tick each line. A line that fails is a bug: write it down with the page, the ste
 4. A category link in the sidebar shows only that category and its subcategories. Reloading the page keeps it.
 5. Search for a word that is only in a description. The product is found. Search for `zzzz`: the page says
    "No products match these filters.", shows the hint and a **Clear filters** button that brings everything back.
-6. Sort one section by price (both directions) and by popularity. The order of that section changes each time.
-7. A sold-out product is listed, marked Out of stock, and its Add to cart button is disabled.
-8. A product page shows id, name, model, serial number, description, stock, price, warranty and distributor.
-9. Log in as the product manager ([demo data](demo-data.md)): `/manage/catalog` lists the categories and the products, and
+6. Tick **In stock only** and straight away apply a minimum price. Both filters stay on (two chips are shown). Use the controls
+   one after the other, quickly; do not type the filters into the address. This sequence once lost the first filter on `main`
+   (fixed in PR #105), and only the quick sequence shows it.
+7. Sort one section by price (both directions) and by popularity. The order of that section changes each time.
+8. A sold-out product is listed, marked Out of stock, and its Add to cart button is disabled.
+9. A product page shows id, name, model, serial number, description, stock, price, warranty and distributor.
+10. Log in as the product manager ([demo data](demo-data.md)): `/manage/catalog` lists the categories and the products, and
    `/manage/stock` lists the products with the low-stock ones first.
-10. In the catalog screen add a category and a product in it, then set its stock to 0 on the stock screen. The shop shows it
+11. In the catalog screen add a category and a product in it, then set its stock to 0 on the stock screen. The shop shows it
     as Out of stock and the cart refuses it. Take it off sale: the product page answers "This product could not be found."
 
 ## Automated checks
