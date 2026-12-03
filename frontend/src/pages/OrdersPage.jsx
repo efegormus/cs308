@@ -61,7 +61,8 @@ function CancelOrder({ order, onDone }) {
   </>;
 }
 
-// One order of the history. The three steps show where it is: processing, in transit, delivered.
+// One order of the history (SCRUM-180): the head with the status, the dates, the three steps, then a bar with the items and
+// total on the left and every action on the right (details, invoice, cancel); the review links follow under the bar.
 function OrderCard({ order, onDone }) {
   return (
     <li className="order-card">
@@ -69,17 +70,18 @@ function OrderCard({ order, onDone }) {
         <h2>Order #{order.orderId}</h2>
         <OrderStatusBadge status={order.status} />
       </div>
-      <p>Placed {date(order.purchasedAt)}{order.deliveredAt && ` · Delivered ${date(order.deliveredAt)}`}</p>
+      <p className="order-card-meta">Placed {date(order.purchasedAt)}{order.deliveredAt && ` · Delivered ${date(order.deliveredAt)}`}</p>
       <OrderStepper status={order.status} />
-      <p className="order-card-total">
-        {order.itemCount} {order.itemCount === 1 ? "item" : "items"} · <strong>{formatPrice(order.total)}</strong>
-      </p>
-      <p className="order-card-links">
-        <Link to={`/order-confirmation?orderId=${order.orderId}`}>View details</Link>
-        {order.invoiceUrl && <> · <a href={order.invoiceUrl}>Download invoice (PDF)</a></>}
-        {!order.invoiceUrl && <> · <span>Invoice is being prepared</span></>}
-      </p>
-      <CancelOrder order={order} onDone={onDone} />
+      <div className="order-card-bar">
+        <p className="order-card-total">
+          {order.itemCount} {order.itemCount === 1 ? "item" : "items"} · <strong>{formatPrice(order.total)}</strong>
+        </p>
+        <div className="order-card-actions">
+          <Link to={`/order-confirmation?orderId=${order.orderId}`}>View details</Link>
+          {order.invoiceUrl ? <a href={order.invoiceUrl}>Download invoice (PDF)</a> : <span className="order-card-pending">Invoice is being prepared</span>}
+          <CancelOrder order={order} onDone={onDone} />
+        </div>
+      </div>
       {order.status === "Delivered" && order.reviewItems?.length > 0 && <ul className="order-review-links">
         {order.reviewItems.map(item => <li key={item.productId}>
           <Link to={`/product?id=${item.productId}#reviews`}>{item.canRate || item.canComment ? "Rate / Comment" : "View your review"}: {item.name}</Link>
