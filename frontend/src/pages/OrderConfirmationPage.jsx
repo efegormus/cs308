@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { useSessionExpiry } from "../auth/useSessionExpiry.js";
+import { CheckoutSteps } from "../components/CheckoutSteps.js";
 import PurchaseAccess from "../components/PurchaseAccess.jsx";
 import PurchaseLines from "../components/PurchaseLines.jsx";
 import InvoicePanel from "../components/InvoicePanel.jsx";
@@ -11,6 +12,7 @@ import { formatPrice } from "../lib/product-display.js";
 import { useRequest } from "../lib/useRequest.js";
 import { parseProductId } from "../lib/product-detail.js";
 import "../styles/request-states.css";
+import "../styles/checkout-steps.css";
 
 const date = value => value ? new Date(value).toLocaleString() : "Unknown";
 function Receipt({ orderId }) {
@@ -23,6 +25,10 @@ function Receipt({ orderId }) {
     {(status === "idle" || status === "loading") && <LoadingState label="Loading order…" />}
     <ErrorState error={error} onRetry={load} />
     {error?.status === 401 && <p><Link to={loginHref(location)}>Log in again</Link></p>}
+    {data?.paymentStatus === "Confirmed" && <p className="order-placed" role="status">
+      <span className="order-placed-icon" aria-hidden="true">✓</span>
+      <span><strong>Thank you, your order is placed.</strong> Your payment is confirmed.</span>
+    </p>}
     {data && <section id="receipt" className="purchase-card" aria-label="Purchase receipt">
       <p id="order-status">{data.status} · Payment: {data.paymentStatus} · {date(data.purchasedAt)}</p>
       <p id="order-address" className="snapshot-address">{data.name} · {data.address}</p>
@@ -33,7 +39,11 @@ function Receipt({ orderId }) {
         : <p id="invoice-pending" className="invoice-pending" role="status">Your invoice is being prepared. Refresh to check its availability. Your payment is already confirmed and will not be charged again.</p>}
     </section>}
     {data?.invoiceStatus === "Ready" && <InvoicePanel key={orderId} orderId={orderId} />}
-    {data && <button id="retry" className="ui-button" type="button" disabled={status === "loading"} onClick={load}>Refresh order</button>}
+    {data && <div className="order-next">
+      <Link className="ui-button" to="/products">Continue shopping</Link>
+      <Link className="ui-button ui-button--secondary" to="/orders">View my orders</Link>
+      <button id="retry" className="ui-button ui-button--secondary" type="button" disabled={status === "loading"} onClick={load}>Refresh order</button>
+    </div>}
   </>;
 }
 export default function OrderConfirmationPage() {
@@ -43,6 +53,7 @@ export default function OrderConfirmationPage() {
   return <div className="route-page catalog-page purchase-page">
     <title>Order confirmation | Siesta</title>
     <main id="main-content" className="purchase-layout">
+      <CheckoutSteps current="confirmation" />
       <h1 id="order-heading">{id ? `Order #${id}` : "Order confirmation"}</h1>
       <PurchaseAccess role="Customer">{account => id
         ? <Receipt key={`${account.id}:${id}`} orderId={id} />

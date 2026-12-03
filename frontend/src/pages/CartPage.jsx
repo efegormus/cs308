@@ -2,13 +2,16 @@ import Price from "../components/Price.jsx";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
-import { ErrorState, LoadingState } from "../components/RequestStates.js";
+import { CartSummary } from "../components/CartSummary.js";
+import { CheckoutSteps } from "../components/CheckoutSteps.js";
+import { EmptyState, ErrorState, LoadingState } from "../components/RequestStates.js";
 import Button from "../components/ui/Button.jsx";
 import { fetchCart, MAX_LINE_QUANTITY, removeCartItem, setCartItemQuantity } from "../lib/cart-api.js";
 import { loginHref } from "../lib/auth-utils.js";
 import { formatPrice, safeImageUrl } from "../lib/product-display.js";
 import { useRequest } from "../lib/useRequest.js";
 import "../styles/request-states.css";
+import "../styles/checkout-steps.css";
 import "../styles/cart.css";
 
 function CartLine({ line, busy, onRemove, onQuantity }) {
@@ -28,6 +31,10 @@ function CartLine({ line, busy, onRemove, onQuantity }) {
           <Button variant="secondary" disabled={busy || line.quantity >= Math.min(line.stockQuantity, MAX_LINE_QUANTITY)}
             aria-label={`Increase quantity of ${line.name}`} onClick={() => onQuantity(line, line.quantity + 1)}>+</Button>
         </div>
+        <Button variant="secondary" className="cart-remove" disabled={busy} onClick={() => onRemove(line)}
+          aria-label={`Remove ${line.name} from the cart`}>
+          Remove
+        </Button>
         {!line.available && (
           <p className="cart-line-warning" role="status">
             This item is no longer available in the quantity you chose. Remove it before checkout.
@@ -35,10 +42,6 @@ function CartLine({ line, busy, onRemove, onQuantity }) {
         )}
       </div>
       <p className="cart-line-total">{formatPrice(line.lineTotal)}</p>
-      <Button variant="secondary" className="cart-remove" disabled={busy} onClick={() => onRemove(line)}
-        aria-label={`Remove ${line.name} from the cart`}>
-        Remove
-      </Button>
     </li>
   );
 }
@@ -96,6 +99,7 @@ export default function CartPage() {
     <div className="route-page catalog-page cart-page">
       <title>Cart | Siesta</title>
       <main id="main-content">
+        <CheckoutSteps current="cart" />
         <h1>Your cart</h1>
         <div aria-busy={status === "loading"}>
           {status === "loading" && cart === null && <LoadingState label="Loading your cart…" />}
@@ -111,31 +115,26 @@ export default function CartPage() {
             </li>)}</ul>
           </section>}
           {empty && (
-            <p role="status">
-              Your cart is empty. <Link to="/products">Browse products</Link>
-            </p>
+            <EmptyState title="Your cart is empty"
+              action={<Link className="ui-button" to="/products">Browse products</Link>}>
+              Add a product and it waits for you here.
+            </EmptyState>
           )}
           {cart !== null && !empty && (
             <>
-              <ul className="cart-lines">
-                {cart.items.map(line => (
-                  <CartLine key={line.productId} line={line} busy={removingId === line.productId}
-                    onRemove={handleRemove} onQuantity={handleQuantity} />
-                ))}
-              </ul>
-              <p className="cart-total">
-                <span>Total ({cart.itemCount} {cart.itemCount === 1 ? "item" : "items"})</span>
-                <strong>{formatPrice(cart.total)}</strong>
-              </p>
-              {blocked
-                ? <p role="status">Remove the unavailable items to continue to checkout.</p>
-                : account
-                  ? <p><Link className="ui-button cart-checkout" to="/checkout">Proceed to checkout</Link></p>
-                  : authReady && (
-                    <p>
-                      <Link className="ui-button cart-checkout" to={loginHref({ pathname: "/checkout" })}>Log in to check out</Link>
-                    </p>
-                  )}
+              <div className="cart-layout">
+                <ul className="cart-lines">
+                  {cart.items.map(line => (
+                    <CartLine key={line.productId} line={line} busy={removingId === line.productId}
+                      onRemove={handleRemove} onQuantity={handleQuantity} />
+                  ))}
+                </ul>
+                <CartSummary cart={cart}
+                  note={blocked ? "Remove the unavailable items to continue to checkout." : undefined}
+                  action={blocked ? null : account
+                    ? <Link className="ui-button cart-checkout" to="/checkout">Proceed to checkout</Link>
+                    : authReady && <Link className="ui-button cart-checkout" to={loginHref({ pathname: "/checkout" })}>Log in to check out</Link>} />
+              </div>
             </>
           )}
         </div>

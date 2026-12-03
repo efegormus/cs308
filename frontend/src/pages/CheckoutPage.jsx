@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { useSessionExpiry } from "../auth/useSessionExpiry.js";
 import PurchaseAccess from "../components/PurchaseAccess.jsx";
+import { CheckoutSteps } from "../components/CheckoutSteps.js";
 import PurchaseLines from "../components/PurchaseLines.jsx";
 import { ErrorState, LoadingState } from "../components/RequestStates.js";
 import Button from "../components/ui/Button.jsx";
@@ -14,6 +15,7 @@ import { fetchQuote, needsCompleteProfile, recoverPurchase, submitCheckout } fro
 import { formatPrice } from "../lib/product-display.js";
 import { useRequest } from "../lib/useRequest.js";
 import "../styles/request-states.css";
+import "../styles/checkout-steps.css";
 
 function Checkout({ account }) {
   const { csrfToken, refreshCsrf, cartMergeConflicts } = useAuth();
@@ -147,6 +149,7 @@ export default function CheckoutPage() {
   return <div className="route-page catalog-page purchase-page">
     <title>Checkout | Siesta</title>
     <main id="main-content" className="purchase-layout">
+      <CheckoutSteps current="checkout" />
       <h1>Checkout</h1>
       <p className="intro">Review your items and delivery address before confirming your purchase.</p>
       <PurchaseAccess role="Customer">{account => <Checkout key={account.id} account={account} />}</PurchaseAccess>
