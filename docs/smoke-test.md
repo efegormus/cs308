@@ -27,7 +27,10 @@ Tick each line. A line that fails is a bug: write it down with the page, the ste
 3. `/products` shows the products in category sections with pictures, prices in TRY and the stock line (In stock or Out of stock).
 4. A category link in the sidebar shows only that category and its subcategories. Reloading the page keeps it.
 5. Search for a word that is only in a description. The product is found. Search for `zzzz`: the page says
-   "No products match these filters.", shows the hint and a **Clear filters** button that brings everything back.
+   "No results for “zzzz”." and the hint "Check the spelling, try a shorter or more general word, or clear the filters." The
+   × in the header search clears the search. Then set filters that match nothing, for example the category Gaming Monitors,
+   a minimum price of 9600 and **In stock only** (the only product above 9600 there is sold out): the page says
+   "No products match these filters.", shows a hint and a **Clear filters** button that brings everything back.
 6. Tick **In stock only** and straight away apply a minimum price. Both filters stay on (two chips are shown). Use the controls
    one after the other, quickly; do not type the filters into the address. This sequence once lost the first filter on `main`
    (fixed in PR #105), and only the quick sequence shows it.
@@ -61,7 +64,8 @@ in an earlier script stops the job, so the later scripts do not run. See [CI](ci
 | Database unreachable or a query fails | `503` `application/problem+json` with a safe retry message, no connection details or SQL | The products page says "We couldn't load the products. Please try again." and shows a **Try again** button |
 | No React build next to the server | API endpoints still work | Storefront routes answer a safe 503 |
 | Empty catalog, no filter | `200` with an empty list | "No products available yet. Please check back soon." |
-| Filters or search match nothing | `200` with an empty list | "No products match these filters.", a hint and **Clear filters** |
+| A search matches nothing | `200` with an empty list | "No results for “…”." and a hint; the × in the header search clears it |
+| Filters match nothing, no search | `200` with an empty list | "No products match these filters.", a hint and **Clear filters** |
 | A category with no products | `200` with an empty list | "No products available in this category yet." |
 | Invalid filter, price range, sort or page typed into the address | `400` `application/problem+json` | The page's own controls do not send such values; the API refuses a hand-made address |
 | Unknown or inactive product | `404` | "This product could not be found." |
