@@ -63,14 +63,18 @@ export default function ProductsPage() {
   });
   const popularityRank = useMemo(() => (popularity.order ? rankById(popularity.order) : null), [popularity.order]);
 
+  // Every change starts from the address bar as it is now. React Router's `previous` is the searchParams of the last
+  // render, not a queue like React's setState, so two changes close together (the In stock only box, then a price)
+  // would let the second one overwrite the first. The address bar already holds the first change.
   function setParams(update) {
-    setSearchParams(previous => update(previous), { replace: true });
+    setSearchParams(() => update(new URLSearchParams(window.location.search)), { replace: true });
   }
 
   function applyPrice(min, max) {
+    // The error is checked now, because the form needs it at once; the change is built in setParams from the live URL.
     const result = applyPriceRange(searchParams, min, max);
     if (result.error) return result.error;
-    setParams(() => result.params);
+    setParams(previous => applyPriceRange(previous, min, max).params);
     return null;
   }
 
