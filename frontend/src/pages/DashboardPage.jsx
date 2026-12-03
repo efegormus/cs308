@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, LoadingState, SkeletonState } from "../componen
 import { fetchCustomerProfile } from "../lib/customer-profile-api.js";
 import { fetchOrderHistory } from "../lib/order-history-api.js";
 import { OrderStatusBadge } from "../components/OrderStatus.js";
+import { OrderStatusSummary } from "../components/OrderStatusSummary.js";
 import "../styles/order-status.css";
 import { formatPrice } from "../lib/product-display.js";
 import { recentOrders } from "../lib/recent-orders.js";
@@ -32,8 +33,7 @@ function useSection(fetcher) {
 
 const loadOrders = ({ signal }) => fetchOrderHistory(null, { signal });
 
-function RecentOrders() {
-  const { data, error, loading, retry } = useSection(loadOrders);
+function RecentOrders({ section: { data, error, loading, retry } }) {
   const orders = data ? recentOrders(data.orders) : null;
   return (
     <section className="dash-section" aria-labelledby="recent-orders-title">
@@ -86,6 +86,18 @@ function ProfileSummary() {
   );
 }
 
+// The order history is read once; the status summary above the columns and the recent orders share it.
+function DashboardBody() {
+  const orders = useSection(loadOrders);
+  return <>
+    {orders.data && orders.data.orders.length > 0 && <OrderStatusSummary orders={orders.data.orders} hasMore={orders.data.nextBeforeId !== null} />}
+    <div className="dash-columns">
+      <RecentOrders section={orders} />
+      <ProfileSummary />
+    </div>
+  </>;
+}
+
 // The customer's account page (SCRUM-125), opened as /dashboard from the profile icon in the header.
 export default function DashboardPage() {
   return <div className="route-page catalog-page purchase-page role-home-page">
@@ -97,10 +109,7 @@ export default function DashboardPage() {
           <h1 id="welcome">Welcome, {account.name}</h1>
           <p className="role-home-sub">My account · {account.email}</p>
         </header>
-        <div className="dash-columns">
-          <RecentOrders key={`orders-${account.id}`} />
-          <ProfileSummary key={`profile-${account.id}`} />
-        </div>
+        <DashboardBody key={account.id} />
         <nav aria-label="Shortcuts">
           <ul className="role-home-grid">
             {roleLinks(account.role).map(([to, label, text]) => <li key={to}>
