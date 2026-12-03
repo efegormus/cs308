@@ -47,3 +47,24 @@
 .role-home-page .dash-profile dt { color: var(--muted); font: var(--type-body-sm); }
 .role-home-page .dash-profile dd { margin: 0; overflow-wrap: anywhere; }
 .role-home-page .dash-section .request-state { margin: 0; }
+
+/* The order status summary (SCRUM-179): four tiles with the status badge and the count, each a link to the order list. */
+.role-home-page .status-summary { margin: 0 0 var(--space-md); }
+.role-home-page .status-summary-list {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-md); margin: 0; padding: 0; list-style: none;
+}
+.role-home-page .status-tile {
+  box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xxs); height: 100%;
+  padding: var(--space-md); color: var(--fg); text-decoration: none; background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow);
+  transition: border-color .15s, transform .15s;
+}
+.role-home-page .status-tile:hover { border-color: var(--link); transform: translateY(-2px); }
+.role-home-page .status-tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.role-home-page .status-tile-count { margin-top: var(--space-xs); font: var(--type-heading-lg); line-height: 1.1; }
+.role-home-page .status-tile-unit { color: var(--muted); font: var(--type-body-sm); }
+.role-home-page .status-summary-note { margin: var(--space-xs) 0 0; color: var(--muted); font: var(--type-body-sm); }
+@media (prefers-reduced-motion: reduce) {
+  .role-home-page .status-tile { transition: none; }
+  .role-home-page .status-tile:hover { transform: none; }
+}
