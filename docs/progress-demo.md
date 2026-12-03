@@ -162,19 +162,23 @@ purchase-to-review browser check now targets that screen and the shared decision
 API. Its real MySQL/SMTP flow and the detailed admin browser checks passed;
 289 frontend tests, 31 Python tests and the production publish also passed.
 
-## Verification record — 3 December 2026 (main `8e99803`)
+## Verification record — 3 December 2026 (main `642ef5b`)
 
-This records what is known, not what is hoped. The last revision with all five CI jobs green was `76a0527`
-(run 46019895668, 27 November). Since then one pull request was merged: #103 (`8e99803`, SCRUM-165, the All products page).
+This records what is known, not what is hoped. The CI run of `642ef5b` (run 47132377492) passed all five jobs: Backend build and
+test, MySQL integration tests, Frontend and script checks, Security hygiene and Browser end-to-end. The Browser end-to-end job
+runs the catalog, purchasing, admin, profile and responsive scripts in that order, so all five of them passed on this revision.
+The earlier revision `76a0527` (27 November) was also green.
 
-On `8e99803` (run 46166905153) four jobs passed: Backend build and test, MySQL integration tests, Frontend and script
-checks, Security hygiene. **Browser end-to-end failed** in the step "Run the browser check" (`verify_catalog_browser.py`,
-line 387): after the mocked case "In stock only" plus a minimum price of 100, the script waits for `#catalog-status` to read
-"No products match these filters." and does not get it. Because the job stops at that step, the purchasing, admin, profile and
-responsive scripts did not run on this revision, so requirements 3, 4 and 5 are **not verified on `8e99803`**.
+Between the two, `main` was red for a few days. The revision `8e99803` (PR #103, the All products page) failed the Browser
+end-to-end job in the catalog check: after ticking "In stock only" and then applying a minimum price, the page lost the In stock
+filter, so the message "No products match these filters." never appeared. The cause was a real race in the page, not in the
+test: two changes made close together both started from the same old address, and the second overwrote the first. PR #105
+(`fix/catalog-filter-race`) fixed it and PR #104 followed. While `8e99803` was red, the purchasing, admin, profile and
+responsive scripts did not run on it, so requirements 3, 4 and 5 were not verified there. They are covered again on `642ef5b`.
 
-On 3 December the same situation was set up by hand on real data against `8e99803` (Gaming Monitors, minimum price 9600,
-"In stock only", where the only product in range is sold out). The page showed "No products match these filters.", the hint
-and the Clear filters button, and had no sideways scroll at 1024 px. So the page behaves as the script expects in that case.
-The cause of the red job is not found yet. It is open with the owner of SCRUM-165 (PR #104 fails the Browser end-to-end job as well). Until the job
-is green again, the rehearsal and the recorded revision above are not final.
+A manual check on 3 December against `8e99803` did not show the problem, because it put all three filters in the address at
+once and so skipped the quick tick-then-apply sequence that triggers the race. A manual rehearsal has to use the controls
+the way a visitor does.
+
+What this record does not show: a full manual rehearsal of the linked scenario on `642ef5b` and the check of the four role
+logins and the pictures on the presentation machine. They are still open items of SCRUM-82.
