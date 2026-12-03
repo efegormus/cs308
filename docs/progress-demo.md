@@ -18,7 +18,7 @@ passing automated suite alone does not establish a grade.
 
 One row per requirement. "Merged PRs" lists the pull requests merged into `main` (author, merge commit); it shows where each
 part came from and is not a grade. Accounts and fixtures are in [demo data](demo-data.md). Smoke test steps and what happens
-when something fails are in [smoke test](smoke-test.md).
+when something fails are in `docs/smoke-test.md` (SCRUM-55, its own pull request).
 
 | Req | Screens | Accounts and fixtures | Test evidence | Merged PRs (author, merge commit) |
 | --- | --- | --- | --- | --- |
