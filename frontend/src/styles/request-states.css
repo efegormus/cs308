@@ -27,3 +27,4 @@
 .request-state--empty .empty-title { font: var(--type-heading-sm); }
 .request-state--empty .empty-text { margin-top: var(--space-xs); color: var(--muted); }
 .request-state--empty a { display: inline-flex; align-items: center; min-height: var(--touch-target); margin-top: var(--space-xs); }
+.request-state--empty .empty-icon { display: block; color: var(--muted); font-size: 2.5rem; line-height: 1; }

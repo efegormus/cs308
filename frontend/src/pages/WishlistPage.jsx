@@ -4,15 +4,15 @@ import { Link, useLocation } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { useSessionExpiry } from "../auth/useSessionExpiry.js";
 import PurchaseAccess from "../components/PurchaseAccess.jsx";
-import { ErrorState, LoadingState } from "../components/RequestStates.js";
+import { EmptyState, ErrorState, SkeletonState } from "../components/RequestStates.js";
 import { loginHref } from "../lib/auth-utils.js";
+import { discountPercent } from "../lib/pricing.js";
 import { formatPrice, safeImageUrl } from "../lib/product-display.js";
 import { fetchWishlist, removeWishlistItem, WishlistError } from "../lib/wishlist-api.js";
 import { useRequest } from "../lib/useRequest.js";
 import "../styles/request-states.css";
 import "../styles/products.css";
 import "../styles/wishlist.css";
-import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
 
 function WishlistContents() {
@@ -58,25 +58,37 @@ function WishlistContents() {
 
   return (
     <>
-      {request.status === "loading" && items.length === 0 && <LoadingState label="Loading your wishlist…" />}
+      {request.status === "loading" && items.length === 0 && <SkeletonState label="Loading your wishlist…" />}
       <ErrorState error={request.error} onRetry={load} />
       {writeError && <p role="alert">{writeError.message}
         {writeError.status === 401 && <> <Link to={loginHref(location)}>Log in</Link></>}
       </p>}
-      {loaded && items.length === 0 && <p role="status">Your wishlist is empty. <Link to="/products">Browse products</Link></p>}
+      {loaded && items.length === 0 && (
+        <EmptyState icon="♡" title="Your wishlist is empty" action={<Link className="ui-button" to="/products">Browse products</Link>}>
+          Save products with the heart on a product page and they wait for you here.
+        </EmptyState>
+      )}
       <ul className="wishlist-grid" aria-busy={request.status === "loading"}>
         {items.map(({ productId, product }) => {
           const image = safeImageUrl(product.imageUrl);
+          const percent = discountPercent(product.price, product.listPrice);
+          const removing = removingId === productId;
           return (
             <li key={productId}>
               <Card as="article" className="wishlist-card">
-                {image ? <img src={image} alt={product.name} loading="lazy" /> : <div className="image-placeholder">No image available</div>}
+                <div className="wishlist-media">
+                  {image ? <img src={image} alt={product.name} loading="lazy" /> : <div className="image-placeholder">No image available</div>}
+                  <button type="button" className={removing ? "wishlist-remove is-removing" : "wishlist-remove"} disabled={removingId !== null} onClick={() => remove(productId)}
+                    aria-label={removing ? `Removing ${product.name}…` : `Remove ${product.name} from wishlist`}>
+                    <span aria-hidden="true">{removing ? "…" : "✕"}</span>
+                  </button>
+                </div>
                 <h2><Link to={`/product?id=${product.id}`}>{product.name}</Link></h2>
-                {product.brandName && <p className="wishlist-brand">{product.brandName}</p>}
+                {(product.brandName || percent) && <p className="wishlist-brand">
+                  {product.brandName}
+                  {percent && <span className="wishlist-off" aria-label={`${percent} percent off`}>−{percent}%</span>}
+                </p>}
                 <p className="price"><Price price={product.price} listPrice={product.listPrice} /></p>
-                <Button variant="secondary" disabled={removingId !== null} onClick={() => remove(productId)}>
-                  {removingId === productId ? "Removing…" : "Remove"}
-                </Button>
               </Card>
             </li>
           );
