@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { useCartCount } from "../hooks/useCartCount.js";
 import { loginHref } from "../lib/auth-utils.js";
+import { removeCatalogParams, searchFieldReducer, searchSubmitPath } from "../lib/catalog-query.js";
 import { canUseCart, canUseWishlist, headerLinks, isPublicPath } from "../lib/role-routes.js";
 import { searchHintTerms } from "../lib/search-hints.js";
 import { headerScroll } from "../lib/site-header.js";
@@ -21,7 +22,8 @@ export default function Header() {
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutFailed, setLogoutFailed] = useState(false);
-  const [search, setSearch] = useState("");
+  // draft is the field; the results follow only a submit (button or Enter) or the × button (SCRUM-165).
+  const [searchField, dispatchSearch] = useReducer(searchFieldReducer, { draft: "", submitted: "" });
   const [compact, setCompact] = useState(false);
   const [categoryNames, setCategoryNames] = useState([]);
   const authLink = useRef(null);
@@ -44,7 +46,8 @@ export default function Header() {
 
   // On the product list the field shows the current search; elsewhere it starts empty.
   useEffect(() => {
-    setSearch(location.pathname === "/products" ? new URLSearchParams(location.search).get("search") ?? "" : "");
+    const value = location.pathname === "/products" ? new URLSearchParams(location.search).get("search") ?? "" : "";
+    dispatchSearch({ type: "sync", value });
   }, [location.pathname, location.search]);
 
   // Shrink while scrolling down, grow while scrolling up (one measurement per frame).
@@ -85,10 +88,20 @@ export default function Header() {
     }
   }
 
+  // A submit opens a fresh search: /products?search=<text>, without the other filters.
   function submitSearch(event) {
     event.preventDefault();
-    const text = search.trim();
-    navigate(text ? `/products?${new URLSearchParams({ search: text })}` : "/products");
+    dispatchSearch({ type: "submit" });
+    navigate(searchSubmitPath(searchField.draft));
+  }
+
+  // The × button empties the field and, on the product list, drops the search and keeps the other filters.
+  function clearSearch() {
+    dispatchSearch({ type: "clear" });
+    const params = new URLSearchParams(location.search);
+    if (location.pathname !== "/products" || !params.has("search")) return;
+    const query = removeCatalogParams(params, ["search"]).toString();
+    navigate(query ? `/products?${query}` : "/products");
   }
 
   const cartLabel = cartCount === null ? "Cart" : `Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`;
@@ -102,7 +115,8 @@ export default function Header() {
             <span className="site-logo-word">Siesta</span>
           </Link>
           <CategoryMenu onCategories={onCategories} />
-          <HeaderSearch value={search} onChange={setSearch} onSubmit={submitSearch} terms={hintTerms} />
+          <HeaderSearch value={searchField.draft} onChange={value => dispatchSearch({ type: "type", value })} onSubmit={submitSearch}
+            onClear={clearSearch} terms={hintTerms} />
           <nav className="site-actions" aria-label="Account">
             {headerLinks(role).map(([to, label]) => (
               <NavLink key={to} className="site-header-link" to={to} end>{label}</NavLink>

@@ -678,6 +678,13 @@ that wrapped onto two lines) with the Siesta header: one dark row, with every ca
   submitting `/products?search=<text>`, the current search shown on `/products`. 44px, 10px corners,
   `--header-panel` fill, 1px `--field-line` edge; focus: a `--header-accent` edge and a 3px
   `--header-accent-ring` ring. The submit button is 44px with `--header-accent`.
+  - **Submit only (SCRUM-165).** The results change only when the search is submitted (the button or
+    Enter), never while typing. A submit opens a fresh search: `/products?search=<text>` without the
+    other filters (the sidebar narrows it afterwards).
+  - **× button (SCRUM-165).** While the field has text, a 44px × button ("Clear search",
+    `--header-fg-soft`, `--header-fg` on hover) sits inside its right end; the field's right padding
+    grows to 44px. It empties the field, puts the focus back in it and, on `/products`, removes the
+    search and keeps the other filters. The browser's own clear button of `type="search"` is hidden.
   - **Hint.** While the field is empty and not focused, an overlay (`aria-hidden`, no pointer events)
     reads "Search" and types a term after it: 65ms a character, 1.5s on screen, deleted at 28ms a
     character, then the next term, with a blinking `--header-accent` caret. The terms alternate products
@@ -781,6 +788,14 @@ selects and the pagination of `/products` with a filter sidebar beside category 
 - **Up to 768px** the sidebar sits above the sections. From 481px the category list has two columns
   (reading down each column, so a subcategory stays under its parent) and Brand and Price sit side
   by side.
+- **Search results (SCRUM-165):** the title is the quoted query in bold followed by "search
+  results" in normal weight (`heading-lg` at 400, the query at 600); the line under it reads "N
+  results" in `--muted` instead of "N products in M sections"; the breadcrumb ends with the quoted
+  query. Only sections with a match appear, and the sidebar counts the matches and leaves out
+  categories without one (the chosen category and its parents stay). Matching is by name or
+  description, as in `GET /api/products?search=`; out-of-stock products are found too. No match:
+  "No results for “xyz”." with the hint line "Check the spelling, try a shorter or more general
+  word, or clear the filters."
 - **States:** an empty catalog says "No products available yet. Please check back soon."; a chosen
   category without products "No products available in this category yet."; filters without a match
   "No products match these filters." with a hint line; a failed load "We couldn't load the
@@ -1256,7 +1271,7 @@ is the home page (SCRUM-126) and the items DESIGN.md marks [Belirsiz]; the rows 
 | Store name | Siesta | Header, footer and every page title; the invoice PDF still says "Online Store" (backend, outside SCRUM-164) | `Header.jsx`, `Footer.jsx`, `pages/*.jsx`, `index.html` |
 | Footer | `--footer` dark | Matches | `site-footer.css`, `Footer.jsx` |
 | Product card | 16px corners, product shadow, 1:1 image, CTA at the bottom | Matches: `Card`, 1:1 image, "Add to cart" `Button` | `components/ui/Card.css`, `products.css`, `ProductCard.jsx` |
-| Products page | Breadcrumb, title, status line, chips; 264px sidebar (category counts, brand, price, in stock, clear); category sections with their own sort and View all | Matches (SCRUM-165); the search heading comes with the next SCRUM-165 PR | `pages/ProductsPage.jsx`, `components/CatalogSidebar.jsx`, `CategorySection.jsx`, `lib/catalog-sections.js`, `products.css` |
+| Products page | Breadcrumb, title, status line, chips; 264px sidebar (category counts, brand, price, in stock, clear); category sections with their own sort and View all | Matches (SCRUM-165), search results heading and the header's × button included | `pages/ProductsPage.jsx`, `components/CatalogSidebar.jsx`, `CategorySection.jsx`, `lib/catalog-sections.js`, `products.css` |
 | Product card spec row | One `body-sm` row | Matches: brand, or the first line of the description | `ProductCard.jsx`, `lib/product-display.js` |
 | Discount badge | `--sale-bg`, 3px, 14px 600 | `Badge` matches; no page shows a discount yet | `components/ui/Badge.css` |
 | Modal | Form card over `--backdrop`, focus kept inside, Escape and veil close | `Modal` matches (SCRUM-134); no page uses it yet | `components/ui/Modal.jsx`, `Modal.css` |

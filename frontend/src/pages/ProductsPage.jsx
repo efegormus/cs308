@@ -5,7 +5,7 @@ import CategorySection from "../components/CategorySection.jsx";
 import Button from "../components/ui/Button.jsx";
 import { useCatalog, usePopularityOrder } from "../hooks/useCatalog.js";
 import {
-  activeFilterChips, buildSections, catalogHeading, catalogTree, categoryCounts, filterInStock, isSectionSort,
+  activeFilterChips, buildSections, catalogHeading, catalogTree, categoryCounts, filterInStock, isSectionSort, noResults,
   rankById, sectionsStatus, sidebarCategories, sortSection
 } from "../lib/catalog-sections.js";
 import {
@@ -78,8 +78,11 @@ export default function ProductsPage() {
     return null;
   }
 
+  // During a search the line under the heading is "N results" (or "No results for “…”."), not "N products in M sections".
+  const noMatch = searching ? noResults(search) : null;
   let message = "Loading products…";
   if (status === "error") message = "We couldn't load the products. Please try again.";
+  else if (status === "ready" && searching) message = sections.length > 0 ? heading.results : noMatch.message;
   else if (status === "ready") {
     message = sections.length > 0 ? sectionsStatus(sections)
       : products.length === 0 && !searching && !hasFilters ? "No products available yet. Please check back soon."
@@ -101,7 +104,9 @@ export default function ProductsPage() {
             ))}
           </ol>
         </nav>
-        <h1>{heading.title}</h1>
+        {heading.kind === "search"
+          ? <h1 className="catalog-search-title"><strong>“{heading.query}”</strong> search results</h1>
+          : <h1>{heading.title}</h1>}
         <p id="catalog-status" className="catalog-status" role="status" aria-live="polite">{message}</p>
         {chips.length > 0 && (
           <ul className="catalog-chips" aria-label="Active filters">
@@ -131,7 +136,9 @@ export default function ProductsPage() {
           <div id="catalog" className="catalog-results" aria-busy={status === "loading"}>
             {status === "error" && <Button variant="secondary" onClick={retry}>Try again</Button>}
             {empty && (
-              <p className="empty-hint">Try a different word, a wider price range or another category, or clear the filters to see everything.</p>
+              <p className="empty-hint">
+                {noMatch ? noMatch.hint : "Try a different word, a wider price range or another category, or clear the filters to see everything."}
+              </p>
             )}
             {status !== "error" && sections.map(section => {
               const sort = sortOf(section.id);

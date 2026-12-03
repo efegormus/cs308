@@ -172,6 +172,18 @@
   border: 1px solid var(--header-line); border-radius: var(--radius-field); color: var(--header-fg-soft);
   font: var(--type-caption); white-space: nowrap;
 }
+/* The × button (SCRUM-165): 44px inside the right end of the field, only while it has text. The browser's own clear
+   button of type="search" is hidden, so there is one. */
+.site-header .site-search .ui-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.site-header .site-search.has-text .ui-input { padding-right: var(--touch-target); }
+.site-header .site-search-clear {
+  position: absolute; top: 0; right: 0; display: flex; align-items: center; justify-content: center;
+  width: var(--touch-target); height: var(--touch-target); padding: 0; border: 0; border-radius: 10px;
+  background: transparent; color: var(--header-fg-soft); cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-standard);
+}
+.site-header .site-search-clear:hover { color: var(--header-fg); }
+.site-header .site-search-clear:focus-visible { outline: 3px solid var(--header-accent); outline-offset: -3px; }
 /* --header-accent instead of --accent: #024ad8 is never used on a dark surface (DESIGN.md, Colors). */
 .site-header .site-search .site-search-button {
   flex: none; width: var(--touch-target); padding: 0; border-radius: 10px; background: var(--header-accent); color: var(--header-fg);
@@ -284,6 +296,7 @@
   .site-header .site-actions { grid-area: actions; justify-self: end; margin: 0; }
   .site-header .site-search-kbd { display: none; }
   .site-header .site-search .ui-input { padding-right: 14px; }
+  .site-header .site-search.has-text .ui-input { padding-right: var(--touch-target); }
   .site-header .site-search-hint { right: 14px; }
   .site-header .category-panel { max-height: calc(100vh - 128px); }
   .site-header .category-panel-inner { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); padding: var(--space-md); }
