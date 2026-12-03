@@ -67,10 +67,10 @@ fills their own row from Jira and GitHub. Meeting participation is tracked separ
 
 | Member | Commits (not merges) | New unit test methods | New genuine bug reports | Sprint backlog items |
 | --- | --- | --- | --- | --- |
-| Tuna, 20 Nov to 27 Nov on `main` | 14 | 89 (53 backend, 36 frontend), plus 38 extra `InlineData` cases | to be filled from Jira | to be filled from Jira |
+| Tuna, 20 Nov to 27 Nov on `main` | 15 | 89 (53 backend, 36 frontend), plus 38 extra `InlineData` cases | to be filled from Jira | to be filled from Jira |
 | Other members | each member fills | each member fills | each member fills | each member fills |
 
-Tuna's numbers were counted from `git log --author` on `origin/main` since 20 November. Some of those backend tests are MySQL
+Tuna's numbers were counted from `git log --author=Tuna --no-merges` on `origin/main` since `2026-11-20 00:00` (without the time, git uses the current time of day and misses the morning's commits); the tests are the added `[Fact]`, `[MySqlFact]`, `[Theory]` and `test(` lines. Some of those backend tests are MySQL
 tests that are skipped without `ONLINESTORE_TEST_MYSQL` and run in the CI MySQL job.
 
 ## Demo setup and rehearsal
