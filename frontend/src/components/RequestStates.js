@@ -30,9 +30,10 @@ export function SkeletonState({ label = "Loading…", rows = 2 } = {}) {
     h("p", { className: "skeleton-label" }, label));
 }
 
-// A list with nothing in it yet: a title, one line of help and an optional action (a link or a button element).
-export function EmptyState({ title, children, action } = {}) {
+// A list with nothing in it yet: an optional decorative icon, a title, one line of help and an optional action (a link or a button element).
+export function EmptyState({ title, children, action, icon } = {}) {
   return h("div", { className: "request-state request-state--empty", role: "status" },
+    icon && h("span", { className: "empty-icon", "aria-hidden": true }, icon),
     h("p", { className: "empty-title" }, title),
     children && h("p", { className: "empty-text" }, children),
     action);

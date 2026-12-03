@@ -11,3 +11,15 @@ test("invalid metadata never becomes a sale label", () => {
   for (const [price, original] of [[-1, 100], [90, "100"], [90, Infinity], [NaN, 100], [100, 90]])
     assert.equal(hasDiscount(price, original), false);
 });
+
+test("the discount badge shows a whole percent, or nothing without a discount (SCRUM-181)", async () => {
+  const { discountPercent } = await import("./pricing.js");
+  assert.equal(discountPercent(12750, 15900), 20);
+  assert.equal(discountPercent(2700, 3000), 10);
+  assert.equal(discountPercent(0, 100), 100);
+  assert.equal(discountPercent(2100, 2100), null);
+  assert.equal(discountPercent(2200, 2100), null);
+  assert.equal(discountPercent(9999, 10000), null);
+  assert.equal(discountPercent(Number.NaN, 100), null);
+  assert.equal(discountPercent(100, undefined), null);
+});

@@ -53,3 +53,9 @@ test("the empty state has a title, an optional line and an optional action", () 
   assert.match(html, /<a href="\/products">Browse products<\/a>/);
   assert.doesNotMatch(renderToStaticMarkup(createElement(EmptyState, { title: "Nothing" })), /empty-text/);
 });
+
+test("the empty state shows a decorative icon only when it is given one (SCRUM-181)", () => {
+  const withIcon = renderToStaticMarkup(createElement(EmptyState, { icon: "♡", title: "Your wishlist is empty" }));
+  assert.match(withIcon, /<span class="empty-icon" aria-hidden="true">♡<\/span><p class="empty-title">Your wishlist is empty/);
+  assert.doesNotMatch(renderToStaticMarkup(createElement(EmptyState, { title: "No orders yet" })), /empty-icon/);
+});
