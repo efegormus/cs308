@@ -77,9 +77,10 @@
 .admin-page .admin-kpi-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-xs); min-height: 30px; }
 .admin-page .admin-kpi-change { margin: 0; padding: 2px var(--space-xs); border-radius: var(--radius-full); font: var(--type-caption); white-space: nowrap; }
 .admin-page .admin-kpi-change small { font: 400 12px/1.5 var(--font-body); color: var(--muted); }
-.admin-page .admin-kpi-change--good { color: var(--ok-fg); background: color-mix(in srgb, var(--ok-fg) 14%, var(--surface)); }
-.admin-page .admin-kpi-change--bad { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, var(--surface)); }
-.admin-page .admin-kpi-change--neutral { color: var(--muted); background: color-mix(in srgb, var(--muted) 14%, var(--surface)); }
+/* Text on its own tint: an 8% mix keeps --ok-fg at 4.57:1 in the light theme (14% was 4.20:1). */
+.admin-page .admin-kpi-change--good { color: var(--ok-fg); background: color-mix(in srgb, var(--ok-fg) 8%, var(--surface)); }
+.admin-page .admin-kpi-change--bad { color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, var(--surface)); }
+.admin-page .admin-kpi-change--neutral { color: var(--muted); background: color-mix(in srgb, var(--muted) 8%, var(--surface)); }
 /* The sparkline takes what the badge leaves, from 48px up to 96px, so a narrow card never cuts it. */
 .admin-page .admin-kpi-spark { flex: 1 1 48px; min-width: 48px; max-width: 96px; height: 30px; color: var(--kpi-c); overflow: visible; }
 
@@ -329,7 +330,7 @@
 .admin-page .admin-price-was { color: var(--muted); }
 .admin-page .admin-price-off {
   padding: 0 6px; border-radius: var(--radius-badge); font: var(--type-caption);
-  color: var(--ok-fg); background: color-mix(in srgb, var(--ok-fg) 14%, var(--surface));
+  color: var(--ok-fg); background: color-mix(in srgb, var(--ok-fg) 8%, var(--surface));
 }
 /* "No price" is a warning, in the --focus amber that stays readable in both themes. */
 .admin-page .admin-price-missing {
@@ -490,6 +491,7 @@
 .admin-page .admin-discount-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--ok-fg); }
 .admin-page .admin-discount-bar-now {
   position: absolute; top: -4px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: var(--fg);
+  box-shadow: 0 0 0 2px var(--surface);
 }
 .admin-page .admin-discount-card-dates { margin: 0; color: var(--muted); font: var(--type-caption); font-variant-numeric: tabular-nums; }
 .admin-page .admin-discount-card-meta {
@@ -502,7 +504,7 @@
   --tone: var(--muted);
   display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 2px var(--space-xs);
   border-radius: var(--radius-full); font: var(--type-caption); font-weight: 600; color: var(--tone);
-  background: color-mix(in srgb, var(--tone) 12%, var(--surface)); white-space: nowrap;
+  background: color-mix(in srgb, var(--tone) 8%, var(--surface)); white-space: nowrap;
 }
 .admin-page .admin-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .admin-page .admin-status--active { --tone: var(--ok-fg); }
