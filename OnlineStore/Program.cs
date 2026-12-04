@@ -72,6 +72,7 @@ var invoiceRoot = builder.Configuration["Invoices:StoragePath"];
 builder.Services.AddSingleton<IInvoiceStorage>(new FileInvoiceStorage(string.IsNullOrWhiteSpace(invoiceRoot)
     ? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "invoices") : invoiceRoot));
 builder.Services.AddScoped<InvoiceService>();
+builder.Services.AddScoped<InvoiceListService>();
 builder.Services.AddScoped<InvoiceEmailOutbox>();
 builder.Services.AddScoped<InvoiceEmailDispatcher>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
