@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatPrice, ratingSummary, safeImageUrl, specRow, stockLabel, stockStatus } from "./product-display.js";
+import { formatPrice, ratingSummary, safeImageUrl, specRow, stockLabel, stockPill, stockStatus, stockTone } from "./product-display.js";
 
 const base = "http://localhost:5173/products";
 
@@ -90,5 +90,27 @@ test("ratingSummary returns null for data that is not a rating", () => {
     { averageRating: null, ratingCount: 2 }, { averageRating: 0, ratingCount: 2 }, { averageRating: 5.1, ratingCount: 2 },
     { averageRating: "4", ratingCount: 2 }]) {
     assert.equal(ratingSummary(product), null, JSON.stringify(product));
+  }
+});
+
+// SCRUM-176: the stock pill on a product card.
+test("stockTone is out for 0 and anything that is not a count, low up to the threshold and in above it", () => {
+  for (const value of [0, -3, undefined, null, NaN, "5"]) assert.equal(stockTone(value), "out", String(value));
+  assert.equal(stockTone(1), "low");
+  assert.equal(stockTone(5), "low");
+  assert.equal(stockTone(6), "in");
+  assert.equal(stockTone(500), "in");
+});
+
+test("stockPill gives the tone and the text, and low stock can still be bought", () => {
+  assert.deepEqual(stockPill(0), { tone: "out", inStock: false, text: "Out of stock" });
+  assert.deepEqual(stockPill(3), { tone: "low", inStock: true, text: "Low stock" });
+  assert.deepEqual(stockPill(40), { tone: "in", inStock: true, text: "In stock" });
+});
+
+test("stockPill never shows the count on the card, and agrees with stockStatus about what is in stock", () => {
+  for (const quantity of [0, 1, 5, 6, 99]) {
+    assert.equal(stockPill(quantity).inStock, stockStatus(quantity).inStock, String(quantity));
+    assert.doesNotMatch(stockPill(quantity).text, /\d/);
   }
 });

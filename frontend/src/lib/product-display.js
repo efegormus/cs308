@@ -1,4 +1,5 @@
 // How a product is shown in the lists. Pure helpers, so Node can test them. Ported from wwwroot/js/products.js.
+import { LOW_STOCK_THRESHOLD } from "./stock-management.js";
 
 const priceFormat = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
 
@@ -28,6 +29,19 @@ export function stockLabel(stockQuantity) {
 export function stockStatus(stockQuantity) {
   const inStock = stockQuantity > 0;
   return { inStock, text: inStock ? "In stock" : "Out of stock" };
+}
+
+// SCRUM-176: the tone of the stock pill, "out", "low" (1 to the dashboard's low-stock threshold) or "in". Anything that is
+// not a count above 0 is "out", the same as stockStatus. The card shows the tone, never the count.
+export function stockTone(stockQuantity) {
+  if (!Number.isFinite(stockQuantity) || stockQuantity <= 0) return "out";
+  return stockQuantity <= LOW_STOCK_THRESHOLD ? "low" : "in";
+}
+
+// The pill on a product card: the tone and its text. "Low stock" still means the product can be added to the cart.
+export function stockPill(stockQuantity) {
+  const tone = stockTone(stockQuantity);
+  return { tone, inStock: tone !== "out", text: tone === "out" ? "Out of stock" : tone === "low" ? "Low stock" : "In stock" };
 }
 
 // The spec row of a product card: the brand, or else the first line of the description (CSS cuts it with "…").
