@@ -302,6 +302,74 @@ def verify(url, assembly, executable=None):
             expect(page).to_have_url(url + "/manage")
             print("PASS: sales manager menu, final KPI values at once with reduced motion, invoices, pricing and discounts")
 
+            # SCRUM-172: the period chips write ?days= (the default 30 leaves the URL clean) and load that period.
+            chips = page.get_by_role("group", name="Period")
+            expect(chips.get_by_role("button", name="30 days")).to_have_attribute("aria-pressed", "true")
+            with page.expect_response(lambda response: "/api/sales/dashboard?" in response.url and response.status == 200):
+                chips.get_by_role("button", name="7 days").click()
+            expect(page).to_have_url(url + "/manage?days=7")
+            expect(chips.get_by_role("button", name="7 days")).to_have_attribute("aria-pressed", "true")
+            expect(page.locator(".admin-lead").first).to_contain_text("The last 7 days")
+            chips.get_by_role("button", name="30 days").click()
+            expect(page).to_have_url(url + "/manage")
+            print("PASS: the Overview's period chips set ?days=7 and go back to /manage for the default 30 days")
+
+            # Pricing: ticking a product shows the bulk bar; its side sheet takes focus and gives it back on Escape.
+            # Nothing is submitted here.
+            page.goto(url + "/manage/pricing")
+            page.get_by_role("button", name=re.compile("^All products")).click()
+            page.locator("tbody .admin-check:not(:disabled)").first.check()
+            expect(page.get_by_role("status").filter(has_text="1 product selected")).to_be_attached()
+            opener = page.locator(".admin-bulk").get_by_role("button", name="Create discount")
+            opener.click()
+            sheet = page.locator("dialog[open]")
+            expect(sheet.get_by_role("heading", name="Discount for 1 product")).to_be_visible()
+            expect(sheet.get_by_label("Name", exact=True)).to_be_focused()
+            page.keyboard.press("Escape")
+            expect(page.locator("dialog[open]")).to_have_count(0)
+            expect(opener).to_be_focused()
+            no_sideways_scroll(page, "pricing with a selection")
+            print("PASS: Pricing's bulk bar opens the discount sheet, which focuses Name and returns focus on Escape")
+
+            # Discounts, against a route-mocked list so nothing is cancelled for real: the card's Cancel asks first,
+            # Escape keeps the discount, and confirming moves it to the history and focuses that heading.
+            starts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 86400))
+            ends = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 5 * 86400))
+            mocked = {"id": 990001, "name": "Browser check discount", "rate": 0.1, "startsAt": starts, "endsAt": ends,
+                      "status": "Active", "cancelledAt": None, "productIds": [1, 2], "createdAt": starts}
+            cancels = []
+
+            def discounts_route(route):
+                if route.request.method == "POST":
+                    cancels.append(route.request.url)
+                    route.fulfill(json={**mocked, "status": "Cancelled", "cancelledAt": ends})
+                else:
+                    route.fulfill(json={"discounts": [mocked], "nextBeforeId": None})
+
+            discounts_pattern = re.compile(r"/api/sales/discounts(\?beforeId=\d+|/990001/cancel)$")
+            page.route(discounts_pattern, discounts_route)
+            page.goto(url + "/manage/discounts")
+            expect(page.locator(".admin-lead").first).to_have_text("1 running · 0 scheduled")
+            cancel = page.get_by_role("button", name="Cancel Browser check discount")
+            cancel.click()
+            dialog = page.locator("dialog[open]")
+            expect(dialog.get_by_role("heading", name="Cancel “Browser check discount”?")).to_be_visible()
+            expect(dialog).to_contain_text("2 products lose this discount now.")
+            expect(dialog.get_by_role("button", name="Keep discount")).to_be_focused()
+            page.keyboard.press("Escape")
+            expect(page.locator("dialog[open]")).to_have_count(0)
+            expect(cancel).to_be_focused()
+            assert not cancels, cancels
+            cancel.click()
+            page.locator("dialog[open]").get_by_role("button", name="Cancel discount").click()
+            expect(page.locator("dialog[open]")).to_have_count(0)
+            expect(page.get_by_role("heading", name="History")).to_be_focused()
+            expect(page.get_by_text("No discount is running")).to_be_visible()
+            expect(page.locator(".admin-discounts-history tbody")).to_contain_text("Cancelled")
+            assert len(cancels) == 1, cancels
+            page.unroute(discounts_pattern, discounts_route)
+            print("PASS: cancelling a discount asks first, Escape keeps it, and a confirmed cancel moves it to the history")
+
             assert not errors, errors
             print("PASS: no browser exceptions")
         finally:
