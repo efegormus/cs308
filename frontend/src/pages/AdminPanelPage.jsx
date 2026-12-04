@@ -19,13 +19,14 @@ import { ErrorState } from "../components/RequestStates.js";
 import Button from "../components/ui/Button.jsx";
 import Table from "../components/ui/Table.js";
 import { fetchProductManagementDashboard, fetchSalesDashboard } from "../lib/admin-api.js";
-import { formatRate, formatShortDay, plural } from "../lib/admin-format.js";
+import { formatMoney, formatRate, formatShortDay, plural } from "../lib/admin-format.js";
 import { resolveSection } from "../lib/admin-menu.js";
 import { CONFLICT_ERROR, failureOutcome } from "../lib/approval-row.js";
 import { decideComment, fetchComments } from "../lib/moderation-api.js";
 import { fetchDeliveries } from "../lib/purchase-api.js";
 import { formatPrice } from "../lib/product-display.js";
 import { discountTiming } from "../lib/discount-cards.js";
+import { groupInvoicesByDay, invoiceSummary } from "../lib/invoice-groups.js";
 import { fetchProfitReport } from "../lib/profit-report.js";
 import { DEFAULT_DAYS, OVERVIEW_PERIODS, overviewPeriods, parseDays, percentChange } from "../lib/sales-overview.js";
 import { useRequest } from "../lib/useRequest.js";
@@ -251,12 +252,6 @@ function LowStockSection({ dashboard }) {
 
 // ---- Sales manager ----------------------------------------------------------------------------------------------
 
-const invoiceColumns = [
-  { key: "invoiceNumber", header: "Invoice", rowHeader: true },
-  { key: "orderId", header: "Order", render: row => `#${row.orderId}` },
-  { key: "issuedAt", header: "Issued", render: row => dateTime(row.issuedAt) },
-  { key: "total", header: "Total", align: "end", render: row => formatPrice(row.total) }
-];
 const discountColumns = [
   { key: "name", header: "Discount", rowHeader: true },
   { key: "rate", header: "Rate", align: "end", render: row => percent.format(row.rate) },
@@ -339,13 +334,35 @@ function SalesOverview({ dashboard, days, periods, onDays }) {
 
 const invoiceSkeleton = [{ key: "invoice", header: "Invoice" }, { key: "total", header: "Total", align: "end" }];
 
+// The latest invoices grouped by the manager's own calendar day (SCRUM-172). The data is the dashboard's list of the
+// ten newest invoices; the date filter and the open / print / PDF actions are SCRUM-154's.
 function InvoicesSection({ dashboard }) {
   const { data, error, loading, retry } = dashboard;
+  const groups = useMemo(() => groupInvoicesByDay(data?.recentInvoices ?? []), [data]);
+  const summary = invoiceSummary(data?.recentInvoices ?? []);
   return <>
     <SectionHead title="Invoices">The latest ten invoices, newest first.</SectionHead>
     <ErrorState error={error} onRetry={retry} retrying={loading} />
-    <Table columns={invoiceColumns} rows={data?.recentInvoices ?? []} loading={loading && !data} caption="Recent invoices"
-      loadingLabel="Loading invoices…" emptyText="No invoices yet." />
+    {loading && !data && <Table columns={invoiceSkeleton} loading loadingLabel="Loading invoices…" />}
+    {data && <section className="admin-card admin-invoices" aria-labelledby="invoices-summary">
+      <div className="admin-invoices-bar">
+        {/* SCRUM-154 adds the date filter here, on the left of the toolbar; the summary stays on the right. */}
+        <div className="admin-invoices-tools" />
+        <p id="invoices-summary" className="admin-invoices-sum">
+          <b>{plural(summary.count, "invoice")}</b> · <b>{formatMoney(summary.total)}</b>
+        </p>
+      </div>
+      {groups.length === 0 && <p className="admin-panel-empty admin-invoices-empty" role="status">No invoices yet.</p>}
+      {groups.map(group => <section key={group.key} className="admin-invoice-day" aria-labelledby={`invoices-${group.key}`}>
+        <div className="admin-invoice-day-head">
+          <h2 id={`invoices-${group.key}`}>{group.label}</h2>
+          <p>{plural(group.count, "invoice")} · {formatMoney(group.total)}</p>
+        </div>
+        <ul className="admin-invoice-list">
+          {group.invoices.map(invoice => <InvoiceRow key={invoice.orderId} invoice={invoice} />)}
+        </ul>
+      </section>)}
+    </section>}
   </>;
 }
 

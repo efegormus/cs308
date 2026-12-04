@@ -117,6 +117,33 @@
 .admin-page .admin-discount-item-name { font-weight: 600; overflow-wrap: anywhere; }
 .admin-page .admin-discount-item-count { color: var(--muted); white-space: nowrap; }
 
+/* Invoices (SCRUM-172): one card, a toolbar with the summary, then a header per day and its rows. No glow: a row's
+   hover is a light --accent tint and the menu's 3px inset line. */
+.admin-page .admin-invoices { overflow: hidden; }
+.admin-page .admin-invoices-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm);
+  min-height: 56px; padding: var(--space-sm) var(--space-md); border-bottom: 1px solid var(--line);
+}
+.admin-page .admin-invoices-sum { margin: 0 0 0 auto; font: var(--type-body-sm); color: var(--muted); }
+.admin-page .admin-invoices-sum b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.admin-page .admin-invoices-empty { padding: var(--space-md); }
+.admin-page .admin-invoice-day-head {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-xxs) var(--space-sm);
+  padding: 10px var(--space-md) 6px; border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 50%, var(--surface)); font: var(--type-caption); color: var(--muted);
+}
+.admin-page .admin-invoice-day-head h2 { margin: 0; font: var(--type-label); color: var(--muted); }
+.admin-page .admin-invoice-day-head p { margin: 0; font-variant-numeric: tabular-nums; }
+.admin-page .admin-invoices .admin-invoice {
+  padding: var(--space-sm) var(--space-md); border-top: 0; border-bottom: 1px solid var(--line);
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.admin-page .admin-invoice-day:last-child .admin-invoice:last-child { border-bottom: 0; }
+.admin-page .admin-invoices .admin-invoice:hover {
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface)); box-shadow: inset 3px 0 0 var(--accent);
+}
+.admin-page .admin-invoices .admin-invoice-total { font-size: 15px; }
+
 /* Soft glow (DESIGN.md, Elevation: the Overview exception). Only on the Overview: a hairline of light on each card's
    top edge, a corner glow on the Net revenue card, a soft halo behind the icons and sparklines, and on hover a 2px
    lift with a shadow in the card's own color. --glow-corner and --glow-halo are calmer in the light theme. The lift
@@ -251,7 +278,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .admin-page .admin-section, .admin-page .admin-kpi { animation: none; }
-  .admin-page .admin-overview .admin-kpi--rich, .admin-page .admin-chip { transition: none; }
+  .admin-page .admin-overview .admin-kpi--rich, .admin-page .admin-chip, .admin-page .admin-invoices .admin-invoice { transition: none; }
   .admin-page .admin-overview .admin-kpi--rich:hover { translate: none; }
   .admin-page .admin-nav-link, .admin-page .admin-review, .admin-page .admin-approve,
   .admin-page .admin-approve .admin-approve-tick, .admin-page .admin-approve.is-approved .admin-approve-tick,
