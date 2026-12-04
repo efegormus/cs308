@@ -26,4 +26,5 @@ The period is half-open `[from, to)`, like `GET /api/sales/dashboard`.
 - **Profit** = revenue - cost. A day with only refunds is negative.
 - Pending and failed refunds and unconfirmed payments are ignored.
 
-The chart screen of SCRUM-87 uses this endpoint.
+The chart screen of SCRUM-87 uses this endpoint; since SCRUM-172 the Overview's stacked area chart and Profit card
+use it, asking once for the chosen period (7, 30 or 90 days) and once for the previous period of the same length.
