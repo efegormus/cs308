@@ -1,0 +1,20 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { deliveryPreview, deliveryAction } from "./product-workload.js";
+
+test("preview counts only the two pending delivery states",()=>{
+  assert.deepEqual(deliveryPreview([{status:"Processing"},{status:"InTransit"},{status:"Processing"},{status:"Delivered"},{status:"Cancelled"}]),{processing:2,inTransit:1});
+});
+test("an empty preview does not invent counts",()=>assert.deepEqual(deliveryPreview(),{processing:0,inTransit:0}));
+test("shipping requires the server capability and processing status",()=>{
+  assert.deepEqual(deliveryAction({status:"Processing",canShip:true}),{status:"InTransit",label:"Mark in transit"});
+  assert.equal(deliveryAction({status:"Processing",canShip:false}),null);
+});
+test("delivery requires the server capability and in-transit status",()=>{
+  assert.deepEqual(deliveryAction({status:"InTransit",canDeliver:true}),{status:"Delivered",label:"Mark delivered"});
+  assert.equal(deliveryAction({status:"InTransit",canDeliver:false}),null);
+});
+test("terminal or inconsistent states never offer a mutation",()=>{
+  for(const status of ["Delivered","Cancelled","Unknown"])assert.equal(deliveryAction({status,canShip:true,canDeliver:true}),null);
+  assert.equal(deliveryAction({status:"Processing",canDeliver:true}),null);
+});

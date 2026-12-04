@@ -1,3 +1,7 @@
+import { OrderStatusBadge } from "../components/OrderStatus.js";
+import { deliveryPreview, deliveryAction } from "../lib/product-workload.js";
+import "../styles/order-status.css";
+import "../styles/product-operations.css";
 // The admin panel for product and sales managers (SCRUM-124) at /manage and /manage/<section>. It replaces the small
 // landing page of SCRUM-130. Data comes from the existing APIs only (docs/api-contract-dashboards.md and the
 // deliveries API); the Reviews section uses the moderation API (SCRUM-141, docs/reviews.md).
@@ -24,7 +28,7 @@ import { formatMoney, formatRate, formatShortDay, plural } from "../lib/admin-fo
 import { resolveSection } from "../lib/admin-menu.js";
 import { CONFLICT_ERROR, failureOutcome } from "../lib/approval-row.js";
 import { decideComment, fetchComments } from "../lib/moderation-api.js";
-import { fetchDeliveries } from "../lib/purchase-api.js";
+import { fetchDeliveries, transitionDelivery } from "../lib/purchase-api.js";
 import { formatPrice } from "../lib/product-display.js";
 import { discountTiming } from "../lib/discount-cards.js";
 import { groupInvoicesByDay, invoiceSummary } from "../lib/invoice-groups.js";
@@ -73,7 +77,7 @@ const lowStockColumns = [
 const pendingColumns = [
   { key: "id", header: "Delivery", rowHeader: true, render: row => `#${row.id}` },
   { key: "orderId", header: "Order", render: row => `#${row.orderId}` },
-  { key: "status", header: "Status", render: row => row.status === "InTransit" ? "In transit" : row.status },
+  { key: "status", header: "Status", render: row => <OrderStatusBadge status={row.status} /> },
   { key: "createdAt", header: "Created", render: row => dateTime(row.createdAt) }
 ];
 const reviewColumns = [
@@ -84,6 +88,7 @@ const reviewColumns = [
 
 function ProductOverview({ dashboard }) {
   const { data, error, loading, retry } = dashboard;
+  const preview = deliveryPreview(data?.pendingDeliveries);
   return <>
     <SectionHead title="Overview">Stock, deliveries and reviews that need you.</SectionHead>
     <ErrorState error={error} onRetry={retry} retrying={loading} />
@@ -92,6 +97,12 @@ function ProductOverview({ dashboard }) {
       <KpiCard index={1} label="Pending deliveries" value={data.pendingDeliveries.length} hint={capped(data.pendingDeliveries, 20)} />
       <KpiCard index={2} label="Reviews to approve" value={data.commentsWaitingForApproval.length} hint={capped(data.commentsWaitingForApproval, 10)} />
     </div>}
+    {data && <nav className="product-actions" aria-label="Product management actions">
+      <Link to="/manage/deliveries"><strong>Manage deliveries</strong><span>In this preview: {preview.processing} processing · {preview.inTransit} in transit</span></Link>
+      <Link to="/manage/reviews"><strong>Review comments</strong><span>Approve or reject customer comments</span></Link>
+      <Link to="/manage/stock"><strong>Update stock</strong><span>Check shortages and reconcile inventory</span></Link>
+      <Link to="/manage/catalog"><strong>Manage catalog</strong><span>Maintain products and categories</span></Link>
+    </nav>}
     <div className="admin-panels">
       <section aria-labelledby="pm-low-stock">
         <div className="admin-panel-head"><h2 id="pm-low-stock">Low stock</h2><Link to="/manage/low-stock">See all</Link></div>
@@ -113,38 +124,65 @@ function ProductOverview({ dashboard }) {
 }
 
 const deliveryColumns = [
-  { key: "id", header: "Delivery", rowHeader: true, render: row => `#${row.id}` },
+  { key: "id", header: "Delivery", rowHeader: true, render: row => <div className="product-delivery-id"><strong>#{row.id}</strong><small>Order #{row.orderId}</small></div> },
   { key: "customerId", header: "Customer", render: row => `#${row.customerId}` },
   { key: "items", header: "Products", render: row => <ul className="admin-cell-list">{row.items.map(item =>
     <li key={item.productId}>#{item.productId} {item.name} × {item.quantity}</li>)}</ul> },
   { key: "total", header: "Total", align: "end", render: row => formatPrice(row.total) },
   { key: "address", header: "Address" },
-  { key: "status", header: "Completed", render: row => row.status === "Delivered" ? `Yes, ${dateTime(row.deliveredAt)}`
-    : `No (${row.status === "InTransit" ? "in transit" : row.status.toLowerCase()})` }
+  { key: "status", header: "Status", render: row => <div className="product-delivery-status"><OrderStatusBadge status={row.status} />
+    <small>{row.deliveredAt ? `Delivered ${dateTime(row.deliveredAt)}` : "Awaiting completion"}</small></div> }
 ];
 
 function DeliveriesSection() {
-  const read = useRequest();
-  useSessionExpiry(read.error);
-  const [items, setItems] = useState(null);
-  const [cursor, setCursor] = useState(null);
+  const { csrfToken, refreshCsrf } = useAuth();
+  const read = useRequest(); const mutation = useRequest();
+  useSessionExpiry(read.error, mutation.error);
+  const [items, setItems] = useState(null); const [cursor, setCursor] = useState(null);
+  const [notice, setNotice] = useState(""); const [activeId, setActiveId] = useState(null);
+  const busy = useRef(false);
   const load = useCallback(async (afterId = 0) => {
+    mutation.reset();
     const result = await read.run(({ signal }) => fetchDeliveries(afterId, { signal }));
-    if (result.status !== "success") return;
+    if (result.status !== "success") {
+      if ([401,403].includes(result.error?.status)) setItems(null);
+      return;
+    }
     setItems(previous => afterId === 0 || !previous ? result.data.items
       : [...new Map([...previous, ...result.data.items].map(item => [item.id, item])).values()]);
     setCursor(result.data.nextAfterId);
-  }, [read.run]);
+  }, [read.run, mutation.reset]);
   useEffect(() => { void load(); return () => read.cancel(); }, [load, read.cancel]);
+  async function advance(delivery) {
+    const action = deliveryAction(delivery);
+    if (busy.current || !action) return;
+    busy.current = true; setActiveId(delivery.id); setNotice("");
+    try {
+      const result = await mutation.run(async ({ signal }) => transitionDelivery(delivery, action.status, await csrfToken(), { signal }));
+      if (result.status === "success") {
+        setItems(previous => previous?.map(item => item.id === delivery.id ? result.data : item));
+        setNotice(`Delivery #${delivery.id} updated.`);
+      } else if ([401,403].includes(result.error?.status)) setItems(null);
+      else if (result.error?.status === 400) await refreshCsrf();
+    } finally { busy.current = false; setActiveId(null); }
+  }
   const loading = read.status === "loading";
+  const disabled = loading || mutation.status === "loading" || !!mutation.error || !!read.error;
+  const columns = [...deliveryColumns, { key: "action", header: "Next step", render: row => {
+    const action = deliveryAction(row);
+    return action ? <Button variant="secondary" disabled={disabled} onClick={() => advance(row)}>
+      {activeId === row.id ? "Updating…" : action.label}</Button> : <span className="product-complete">{row.status === "Delivered" ? "Complete" : "No action available"}</span>;
+  } }];
   return <>
-    <SectionHead title="Deliveries">
-      Every order's delivery. To mark one in transit or delivered, use the <Link to="/deliveries">Deliveries page</Link>.
-    </SectionHead>
+    <SectionHead title="Deliveries">Review addresses and items, then advance each confirmed delivery. <Link to="/deliveries">Open detailed deliveries</Link>.</SectionHead>
     <ErrorState error={read.error} onRetry={() => load(0)} retrying={loading} />
-    <Table columns={deliveryColumns} rows={items ?? []} loading={loading && !items} caption="Deliveries"
+    <ErrorState error={mutation.error} onRetry={() => load(0)} retrying={loading} />
+    {notice && <p role="status" className="product-operation-notice">{notice}</p>}
+    <div className="product-table-tools"><p>Original purchase details · advance confirmed deliveries</p>
+      <Button variant="secondary" disabled={loading || mutation.status === "loading"} onClick={() => load(0)}>Refresh deliveries</Button></div>
+    <Table columns={columns} rows={items ?? []} loading={loading && !items} caption="Deliveries"
       loadingLabel="Loading deliveries…" emptyText="No deliveries yet." />
-    {cursor !== null && items && <Button className="admin-more" disabled={loading} onClick={() => load(cursor)}>Load more deliveries</Button>}
+    {cursor !== null && items && <Button className="admin-more" disabled={disabled} onClick={() => load(cursor)}>Load more deliveries</Button>}
   </>;
 }
 

@@ -1021,6 +1021,22 @@ four screens were redesigned in SCRUM-172: Overview, Invoices, Pricing and Disco
 
 Motion is listed under "Motion and reduced motion".
 
+### Product manager operations [Uyarlandı]
+
+SCRUM-173: the compact operations option was chosen on 4 December 2026 before
+implementation. ProductManager uses three aligned workload cards and quick links
+to deliveries, comments, stock and catalog. Dashboard preview counts are labelled
+as a preview rather than totals for unloaded data. Overview tables share white
+surfaces, spacing and borders; narrow screens use the shared accessible table
+scroller. Delivery rows show delivery/order IDs, address, original item details,
+status pills and the next allowed action. The existing versioned transition API
+is reused; a conflict requires refresh and a write is never retried automatically.
+Reviews keep their approval/rejection behavior; stock/catalog retain their forms,
+validation and data APIs. New rules live in product-operations.css under the
+admin-product role scope, preserving the sales layout and theme tokens. Motion
+on quick links is disabled for prefers-reduced-motion. Screenshots and validation:
+docs/review/product-manager/README.md.
+
 ### Customer profile [Uyarlandı]
 
 The customer's `/profile` page (SCRUM-103), where name, tax ID and home address are corrected. It is built
