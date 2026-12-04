@@ -39,24 +39,29 @@ export function percentChange(current, previous) {
 
 /** The badge tone of a change: an increase is good, except for refunds (higherIsBad), where it is bad. */
 export function changeTone(change, { higherIsBad = false } = {}) {
-  if (!change || change.kind === "flat") return "neutral";
-  if (change.kind === "new") return higherIsBad ? "bad" : "good";
+  // With no earlier data there is nothing to compare, so the badge is neither good nor bad.
+  if (!change || change.kind === "flat" || change.kind === "new") return "neutral";
   return (change.kind === "up") !== higherIsBad ? "good" : "bad";
 }
 
-/** The badge text, without the "vs prev. 30 days" part: "▲ 12%", "▼ 3%", "0%", "New". */
+/** The badge text, without the "vs prev. 30 days" part: "▲ 12%", "▼ 3%", "0%", "No earlier data". */
 export function changeText(change) {
   if (!change) return "";
-  if (change.kind === "new") return "New";
+  if (change.kind === "new") return "No earlier data";
   if (change.kind === "flat") return "0%";
   return `${change.kind === "up" ? "▲" : "▼"} ${change.percent}%`;
+}
+
+/** The small text after the badge: "vs prev. 30 days". Empty when the previous period had no data ("No earlier data" says it). */
+export function changeNote(change, days) {
+  return !change || change.kind === "new" ? "" : `vs prev. ${days} days`;
 }
 
 /** What a screen reader hears for the badge: "up 12% on the previous 30 days". */
 export function changeSpeech(change, days) {
   if (!change) return "";
   const against = `on the previous ${days} days`;
-  if (change.kind === "new") return `new: nothing in the previous ${days} days`;
+  if (change.kind === "new") return `no earlier data: nothing in the previous ${days} days`;
   if (change.kind === "flat") return `no change ${against}`;
   return `${change.kind} ${change.percent}% ${against}`;
 }
