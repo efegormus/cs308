@@ -380,6 +380,24 @@ only adds the column, the gap between the cards and the note. DESIGN.md's Custom
 
 With reduced motion nothing animates, the masks come off and the check shows at once without the fill.
 
+## Home page (SCRUM-143)
+
+After TA feedback that the home page was long and not appealing, `pages/HomePage.jsx` shows, top to bottom:
+
+| Part | What it shows |
+| --- | --- |
+| Hero | Eyebrow, headline, one line of text, "Start shopping" (`/products`) and "See the deals" (`#deals`, only when there are deals). Three product photos fanned out on the right, decorative (`aria-hidden`). Dark gradient from the header colors, so it reads the same in both themes |
+| Shop by category | One card per top-level category that has products, with its picture from `public/assets/catalog`, its name and its product count (subcategories included). Links to `/products?categoryId=<id>` |
+| Deals | In-stock discounted products, biggest discount first, at most 4, as product cards with a "−20%" badge |
+| Popular right now | The first 4 in-stock products in popularity order that are not in Deals |
+
+One `GET /api/categories` and one `GET /api/products?sort=popularity&order=desc` feed every section
+(`lib/home-sections.js`). Grids: 5 category columns and 4 product columns at full width, 3 and 2 up to 1024px,
+1 and 1 up to 480px (category cards turn into rows with a 64px picture).
+
+The coverflow below is no longer on the home page; `CategoryCoverflow.jsx`, `ViewCursor.jsx` and `lib/coverflow.js`
+are kept for now.
+
 ## Home page coverflow
 
 The home page (SCRUM-56) stacks one row per category, and each row sorts on its own. The
