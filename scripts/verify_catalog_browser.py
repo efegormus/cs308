@@ -158,13 +158,14 @@ def verify(base_url, executable=None, expect_seeded=False):
         own = {category_id: [p for p in products if p["categoryId"] == category_id] for category_id in ordered}
         with_products = [category_id for category_id in ordered if own[category_id]]
 
-        # The home page's "Browse tablets" link opens the page filtered to Tablets and its subcategories (SCRUM-165:
-        # the page loads every match in pages of 100 and groups them itself).
+        # The home page's Tablets category card (SCRUM-143) opens the page filtered to Tablets and its subcategories
+        # (SCRUM-165: the page loads every match in pages of 100 and groups them itself).
         page.goto(base_url)
         tablets = next((category for category in categories if category["name"] == "Tablets"), None)
         if tablets:
-            link = page.get_by_role("link", name="Browse tablets")
-            expect(link).to_have_attribute("href", f'/products?categoryId={tablets["id"]}')
+            link = page.locator(f'a.home-category-card[href="/products?categoryId={tablets["id"]}"]')
+            expect(link).to_have_count(1)
+            expect(link.locator(".home-category-name")).to_have_text("Tablets")
             with page.expect_response(
                 lambda response: is_products_api_url(response.url)
                 and parse_qs(urlparse(response.url).query).get("pageSize") == ["100"]
@@ -179,7 +180,7 @@ def verify(base_url, executable=None, expect_seeded=False):
             expect(page.locator(".category-section")).to_have_count(len(shown))
             expect(page.locator("#catalog-status")).to_have_text(
                 status_text(sum(len(own[category_id]) for category_id in shown), len(shown)))
-            print("PASS: the home page's Browse link opens /products filtered to the category and its subcategories")
+            print("PASS: the home page's category card opens /products filtered to the category and its subcategories")
 
         # All products: one section per category that has products of its own, in tree order, three cards each first.
         page.goto(base_url + "/products")
