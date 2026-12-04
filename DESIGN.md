@@ -370,6 +370,12 @@ from borders and one light shadow, not from heavy elevation.
 | `--footer-fg-soft` | `#e5e7eb` | [Uyarlandı] | New. Footer secondary text |
 | `--sale-bg` | `#b3262b` | [Uyarlandı] | New. Discount badge fill (HP bloom-deep) |
 | `--sale-fg` | `#ffffff` | [Uyarlandı] | New. Discount badge text |
+| `--chart-revenue` | `#2563eb` | [Uyarlandı] | New (SCRUM-172). Revenue drawn as its own line (the prototype's overlapping mode). The stacked chart draws revenue as the profit band's top edge in `--chart-profit`, so nothing uses this token yet |
+| `--chart-cost` | `#dc5b5b` | [Uyarlandı] | New (SCRUM-172). The sales chart's cost band and line. Softer than `--danger`: a cost is not an error |
+| `--chart-profit` | `#16a34a` | [Uyarlandı] | New (SCRUM-172). The sales chart's profit band, above the cost edge only |
+| `--chart-fill-top` | `0.32` | [Uyarlandı] | New. Top opacity of a band's fade (to 0 at the bottom) |
+| `--glow-corner` | `0.10` | [Uyarlandı] | New. Strength of the Net revenue card's corner glow (Overview only; see Elevation) |
+| `--glow-halo` | `0.35` | [Uyarlandı] | New. Strength of the halo behind Overview icons and sparklines and of the hover shadow |
 
 Non-color tokens that stay as they are [Proje]: `--shadow` `0 1px 3px rgba(31, 41, 55, 0.08)`,
 `--btn-glow` `rgba(255, 255, 255, 0.28)`, `--ring-glow` `rgba(23, 74, 139, 0.22)`. `--ring-glow`
@@ -413,6 +419,8 @@ now hold the dark values below, and the new `--header-*` tokens have one value f
 | `--footer-fg` | `#ffffff` | [Uyarlandı] New |
 | `--footer-fg-soft` | `#cfd5df` | [Uyarlandı] New |
 | `--sale-bg`, `--sale-fg` | `#b3262b`, `#ffffff` | [Uyarlandı] New; same as light, see Open questions |
+| `--chart-revenue`, `--chart-cost`, `--chart-profit` | `#6d8cff`, `#f47c7c`, `#3fb950` | [Uyarlandı] New (SCRUM-172) |
+| `--chart-fill-top`, `--glow-corner`, `--glow-halo` | `0.42`, `0.18`, `0.55` | [Uyarlandı] New; stronger than light, where the glow would look washed out |
 
 Never use `#024ad8` on a dark surface: it measures 2.64:1 on `--bg` `#0e131a`, 2.32:1 on
 `--surface` `#18202c` and 2.72:1 on `--header` `#0a0f17` (2.46:1 on HP's `#1a1a1a`). The dark
@@ -556,11 +564,20 @@ load at once.
 | 2, card | 1px `--line` border and `--shadow` `0 1px 3px rgba(31, 41, 55, 0.08)` | Form card, coverflow row | [Proje] |
 | 2, product card | `0 2px 8px rgba(26, 26, 26, 0.08)` | `/products` product card | [HP] |
 | 3, front card | `--card-shadow` `0 22px 44px rgba(31, 41, 55, 0.18)` | Coverflow front card | [Proje] |
-| 3, menu | `--shadow-menu` `0 10px 28px rgba(31, 41, 55, 0.18)`; dark `0 10px 28px rgba(0, 0, 0, 0.55)` | Header account menu, categories panel, Modal, Toast | [Uyarlandı] |
+| 3, menu | `--shadow-menu` `0 10px 28px rgba(31, 41, 55, 0.18)`; dark `0 10px 28px rgba(0, 0, 0, 0.55)` | Header account menu, categories panel, Modal, side sheet, Toast | [Uyarlandı] |
+| Soft glow | Level 2 plus a colored hairline, corner glow and halo (below) | The sales manager's Overview only | [Uyarlandı] |
 
 The product card shadow is the token `--shadow-product`. It has no dark value yet, so the dark
 theme uses the same value; see Open questions. HP's modal level
 (`0 8px 24px`) is not used: the Modal takes `--shadow-menu` over the `--backdrop` veil.
+
+**The Overview exception (SCRUM-172).** "Depth comes from borders and one light shadow" holds everywhere except
+the sales manager's Overview, the one dashboard screen. There, and only under `.admin-overview`, cards get a soft
+glow in their own KPI color (`--kpi-c`): a 1px hairline of light along the top edge, a radial corner glow on the
+Net revenue card (`--glow-corner`), a blurred halo behind the icon boxes and the sparklines (`--glow-halo`), and
+on hover a 2px lift (`translate`) with a colored shadow under the card. The glow is decoration: no text sits on
+it, and every number keeps its contrast against `--surface`. Other admin screens, Invoices, Pricing and Discounts
+included, stay flat. Reduced motion keeps the glow and drops the lift.
 
 ## Shapes
 
@@ -904,14 +921,14 @@ Requirements 11 and 14. Decision pending.
 
 ### Admin panel [Uyarlandı]
 
-The product and sales managers' panel at `/manage` (SCRUM-124; requirements 8, 11 and 12). Charts are
-still [Belirsiz]: the sales overview has no revenue chart yet.
+The product and sales managers' panel at `/manage` (SCRUM-124; requirements 8, 11 and 12). The sales manager's
+four screens were redesigned in SCRUM-172: Overview, Invoices, Pricing and Discounts.
 
 - **Frame.** From 768px up, a 240px menu on the left (`--surface`, 1px `--line`, 8px corners) and the
   content on the right. Page titles `heading-lg` (Poppins), text `body-md` (Open Sans). Inner width up to
   1280px.
 - **Menu.** Product manager: Overview, Deliveries, Reviews, Low stock, Stock, Catalog. Sales manager: Overview, Invoices,
-  Discounts. Every item is 44px high. Hover shows a 3px `--accent` line on the left (an inset shadow, 200ms).
+  Pricing, Discounts. Every item is 44px high. Hover shows a 3px `--accent` line on the left (an inset shadow, 200ms).
   The current page keeps `aria-current="page"`, the same line and a light `--accent` tint,
   `color-mix(in srgb, var(--accent) 10%, var(--surface))` (light `#e6edfb`, dark `#1a283c`). The tint is
   mixed from tokens, not a new token.
@@ -920,8 +937,9 @@ still [Belirsiz]: the sales overview has no revenue chart yet.
   one exception to "no hamburger drawer": it is not a drawer and does not cover the page, like the
   header's Categories panel.
 - **KPI cards.** `Card` with a 1px `--line` border, `--shadow` and 10px corners; label in `label`, value in
-  `heading-md` with tabular numbers, tr-TR format (amounts in TRY). 4 columns, 2 up to 1024px, 1 up to
-  480px.
+  `heading-md` with tabular numbers, tr-TR format (amounts in TRY, whole lira). 4 columns, 2 up to 1024px, 1 up
+  to 480px. No "name · role" line sits above the content any more (SCRUM-172); the header's account pill
+  already says who is signed in.
 - **Table.** The shared `Table` (`components/ui/Table.js`): an outline frame (1px `--line`, `--surface`,
   8px corners), a `label` caption, `th scope="col"` headers in `--muted`, a `th scope="row"` first column,
   `body-sm` cells, numbers right-aligned. A wide table scrolls sideways inside its frame, never the page.
@@ -935,6 +953,53 @@ still [Belirsiz]: the sales overview has no revenue chart yet.
   1px `--field-line` inset ring) with the same timings: a 44px `--muted` circle with a `--surface` cross and
   `aria-label` "Review rejected". Only the chosen button stays visible while the row waits.
 
+- **Sales Overview (SCRUM-172).** A title with the period under it ("The last 30 days, Nov 5 to Dec 4 (UTC)")
+  and three period chips, 7 / 30 / 90 days, in a `role="group"` named "Period"; the chosen chip has
+  `aria-pressed="true"`. The period is in the URL as `?days=7` or `?days=90`; 30 is the default and leaves the
+  URL as `/manage`. Then four KPI cards: Gross revenue, Refunds, Net revenue and Profit. Each has an icon in a
+  36px tinted box, a badge against the previous period of the same length ("▲ 12% vs prev. 30 days", words
+  for screen readers) and, for Net revenue and Profit, a sparkline of the daily values. A rise is `--ok-fg`
+  and a fall `--danger`, except for Refunds, where a rise is bad. A previous value of 0 shows "New" when the
+  current one is above 0 and no badge when both are 0; a previous value below 0 shows no badge. Then the
+  chart, and two panels side by side (one column below 768px): the five latest invoices and the running
+  discounts, each with "See all".
+- **Sales chart (SCRUM-172).** A stacked area chart of the period's days in a `Card`: the cost band
+  (`--chart-cost`) at the bottom, the profit band (`--chart-profit`) on top of it, so the band's top edge is
+  revenue, drawn as a 2px `--chart-profit` line (the legend's "Net revenue"); a 2px `--chart-cost` line marks
+  the cost edge. Curves are monotone, so they never overshoot a day's value. Each
+  band fades from `--chart-fill-top` to 0. On a loss day revenue drops under the cost edge; profit is only
+  painted above that edge, so nothing green shows there, and the tooltip gives the negative profit. Axis
+  amounts read ₺1.5M, ₺500K, ₺750. Hover or the arrow keys pick a day: a crosshair, two dots with a 14px halo,
+  a pill with the date on the x axis (the axis labels near it fade) and a tooltip with revenue, cost and
+  profit, kept inside the card. Below 448px wide the chart is 220px high and the numbers sit in a fixed row
+  above the plot instead of a tooltip. The chart is an `img` with a summary as its name, the chosen day is
+  announced in a live region, and "Show the numbers as a table" opens the same data as a `Table`.
+- **Invoices (SCRUM-172).** One card. A toolbar with a summary on the right ("10 invoices · ₺X"); its left side
+  is kept for SCRUM-154's date filter. The invoices are grouped by the manager's own calendar day under a
+  header with the day, the count and the total. A row has a document icon, the invoice number in a monospace
+  font, "Order #N · 19:51" and the total on the right; hover tints the row with a 3px `--accent` inset line.
+  Opening, printing and downloading an invoice are SCRUM-154's.
+- **Pricing (SCRUM-172).** A switch, "Needs a price (n)" / "All products", and a search over name and model.
+  The table has a checkbox column (the header box selects every product shown and shows the mixed state),
+  the product with its model, and the price: "No price" as an amber pill, or the list price struck through,
+  the price now and "−10%", and a 44px pencil. The pencil opens a price box in the same cell (Save, and a
+  cross or Escape to close; focus goes back to the pencil). A product with no price has the box open at
+  once. Ticking products shows a bar, "2 products selected", with Clear and "Create discount", which opens
+  the side sheet: name, the rate with 10 / 15 / 20% chips, start and end, and a preview of the new prices.
+  Products that are inactive or have no price cannot be ticked. Results come as toasts.
+- **Discounts (SCRUM-172).** The title with "2 running · 1 scheduled" under it and "Create discount", a link
+  to Pricing. Running and scheduled discounts are cards in a grid (`minmax(270px, 1fr)`), running ones ending
+  soonest first: a status badge, the name, the rate in `heading-lg` `--ok-fg`, a bar from start to end with
+  today marked, the dates, the time left ("9 days left", "Starts in 11 days") and the number of products, and
+  a secondary Cancel button. Cancel opens a `Modal` that says how many products lose the discount, with "Keep
+  discount" (focused) and "Cancel discount", a `--danger` button with `--surface` text. After the server's
+  answer the card moves to History and the focus to that heading. History is a `Table` of expired and
+  cancelled discounts, newest first, with "Load older discounts". With nothing running, a card says "No
+  discount is running" and offers "Create discount".
+- **Status badges.** A dot and a word on an 8% tint of the status color: Active `--ok-fg`, Scheduled
+  `--link`, Expired `--muted`, Cancelled `--danger`. The word is always there, so color is never the only
+  signal. KPI change badges and the "−10%" price pill use the same 8% tint.
+
 | Pair | Ratio | Need | Result |
 | --- | --- | --- | --- |
 | `--fg` `#222222` on the light tint `#e6edfb` | 13.54:1 | 4.5 | Pass |
@@ -944,6 +1009,15 @@ still [Belirsiz]: the sales overview has no revenue chart yet.
 | Dark `--accent` `#2d6bcf` line on the dark tint / on dark `--surface` | 2.91:1 / 3.21:1 | 3 | Below 3 on the tint; the tint and `aria-current` mark the item too |
 | Dark `--focus` `#f0a64a` on the dark tint | 7.26:1 | 3 | Pass |
 | `#ffffff` tick on `--ok` `#1a7f37` / dark `#238636` | 5.08:1 / 4.63:1 | 3 | Pass |
+| `--chart-revenue` on `--surface`, light / dark (not used by the stacked chart yet) | 5.17:1 / 5.34:1 | 3 | Pass |
+| `--chart-cost` on `--surface`, light / dark | 3.69:1 / 6.26:1 | 3 | Pass |
+| `--chart-profit` on `--surface`, light / dark | 3.30:1 / 6.45:1 | 3 | Pass |
+| `--chart-cost` against `--chart-profit`, light / dark | 1.12:1 / 1.03:1 | — | Told apart by order (cost always below), the revenue line between them, the legend and the tooltip, not by color |
+| Badge text on its 8% tint: `--ok-fg` / `--link` / `--muted` / `--danger`, light | 4.57 / 7.74 / 6.33 / 6.33:1 | 4.5 | Pass |
+| The same, dark | 5.71 / 7.05 / 6.35 / 6.31:1 | 4.5 | Pass |
+| Rate `--ok-fg` on `--surface`, light / dark | 5.08:1 / 6.45:1 | 3 (large) | Pass |
+| `--surface` text on the `--danger` button, light / dark | 7.21:1 / 7.13:1 | 4.5 | Pass |
+| `--ok-fg` progress against its track, light / dark | 3.63:1 / 4.18:1 | 3 | Pass; the bar is decoration, the time left is written under it |
 
 Motion is listed under "Motion and reduced motion".
 
@@ -983,7 +1057,7 @@ Support chat for guests and customers (requirement 13). Decision pending.
 ### Modal [Uyarlandı]
 
 The shared `Modal` (`components/ui/Modal.jsx`, SCRUM-134), for a question or a short form that must be answered
-before the page goes on. No page uses it yet; use it only where a page really needs one.
+before the page goes on. The order cancel and the Discounts cancel use it; use it only where a page really needs one.
 
 - **Frame.** The form card lifted over the page: `--surface`, 1px `--line`, 10px corners (`rounded.card`) and
   `--shadow-menu`. Up to 480px wide, with at least 16px around it on a narrow screen; the body scrolls when it
@@ -1004,11 +1078,25 @@ before the page goes on. No page uses it yet; use it only where a page really ne
 | Dark `--surface` `#18202c` panel / its `--line` on the dark veil (`#040608`) | 1.24:1 / 1.62:1 | — | Decorative; the page behind is inert and the panel holds the focus |
 | `--muted` close icon on `--surface` / dark | 7.09:1 / 7.30:1 | 3 | Pass |
 
+### Side sheet [Uyarlandı]
+
+The shared `Sheet` (`components/ui/Sheet.jsx`, SCRUM-172), for a form that needs more room than a Modal while the
+page behind stays in view: Pricing's "Create discount". It shares the Modal's behaviour (`useDialog.js`):
+`<dialog>` with `showModal()`, focus kept inside and returned to the opener, Escape, the close button and the veil
+close it.
+
+- **Frame.** A `--surface` panel on the right, full height, 400px wide, with a 1px `--line` left edge and
+  `--shadow-menu`, over the `--backdrop` veil. At 600px and below it takes the whole screen. A head with the
+  title (`heading-sm`) and the 44px close button, a body that scrolls, and a footer with the actions on the
+  right (Cancel, then the primary action).
+- **Motion.** The panel slides 24px in from the right and fades in (240ms, the entrance curve); the veil fades
+  in (200ms). Reduced motion shows it at once.
+
 ### Toast [Uyarlandı]
 
 The shared `Toast` (`components/ui/Toast.jsx`, SCRUM-134): `useToasts()` keeps the list and `ToastRegion` shows it.
-For a short notice that does not need an answer. No page uses it yet; the pages keep their inline
-`role="status"` lines, which stay on screen.
+For a short notice that does not need an answer. Pricing and Discounts use it for saved prices and created or
+cancelled discounts (SCRUM-172); other pages keep their inline `role="status"` lines, which stay on screen.
 
 - **Look.** A `--surface` card with a 1px `--line` border, 6px corners (`rounded.field`), `--shadow-menu` and a 3px
   line on the left (an inset shadow, as on the profile note): `--accent` for information, `--ok-fg` for success,
@@ -1041,6 +1129,11 @@ For a short notice that does not need an answer. No page uses it yet; the pages 
   (220ms, 80ms apart) and count from 0 (700ms, easeOutCubic), skeleton rows shimmer (1.2s), and the
   review approval runs 200ms (button to circle), 120ms + 250ms (tick), 800ms (hold) and 250ms (close).
   The values live in `frontend/src/lib/motion.js`; keyframes start with `admin-`.
+- Sales manager screens (SCRUM-172): the chart draws in from the left, a clip widening over 1.1s on
+  `cubic-bezier(0.85, 0, 0.15, 1)`, again when the period changes. The crosshair, dots, tooltip and numbers
+  glide to another day in 260ms (easeOutCubic, from where they are), and a changed tooltip number rolls up
+  8px (220ms). Axis labels near the date pill fade (200ms). Overview cards lift 2px on hover (200ms). The side
+  sheet slides in 24px (240ms). The values live in `frontend/src/lib/motion.js`.
 - Modal and Toast (SCRUM-134): the panel and a new toast rise 8px and fade in (200ms, the entrance curve); the
   veil fades in (200ms). Closing has no animation. Keyframes start with `ui-`.
 - Customer profile (SCRUM-103): the login and register motion (masked reveal of the title, text, note, every field
@@ -1059,7 +1152,8 @@ For a short notice that does not need an answer. No page uses it yet; the pages 
   masks must come off in that mode too, or they clip the focus ring. On the home page side cards
   scale instead of turning and the VIEW circle sits on the pointer. In the admin panel KPI values
   show their final value at once and an approved review's tick and green show at once; the row still
-  waits 800ms, then goes without a fade. On the profile page the cards do not rise, and after a save
+  waits 800ms, then goes without a fade. The sales chart appears whole, the hover jumps to the day, cards do
+  not lift and the side sheet appears without the slide. On the profile page the cards do not rise, and after a save
   the check and "Saved" show at once without the fill. A Modal and a toast appear at once, without the rise
   or the fade. In the header no animation or transition runs at all: the bar, panel, scrim, pill and menu
   change at once, and the search shows one hint term without the typing or the caret.
@@ -1284,9 +1378,10 @@ is the home page (SCRUM-126) and the items DESIGN.md marks [Belirsiz]; the rows 
 | Products page | Breadcrumb, title, status line, chips; 264px sidebar (category counts, brand, price, in stock, clear); category sections with their own sort and View all | Matches (SCRUM-165), search results heading and the header's × button included | `pages/ProductsPage.jsx`, `components/CatalogSidebar.jsx`, `CategorySection.jsx`, `lib/catalog-sections.js`, `products.css` |
 | Product card spec row | One `body-sm` row | Matches: brand, or the first line of the description | `ProductCard.jsx`, `lib/product-display.js` |
 | Discount badge | `--sale-bg`, 3px, 14px 600 | `Badge` matches; no page shows a discount yet | `components/ui/Badge.css` |
-| Modal | Form card over `--backdrop`, focus kept inside, Escape and veil close | `Modal` matches (SCRUM-134); no page uses it yet | `components/ui/Modal.jsx`, `Modal.css` |
-| Toast | `--surface` card, 3px tone line, 44px close, 5s, polite live region | `Toast` matches (SCRUM-134); no page uses it yet | `components/ui/Toast.jsx`, `Toast.css` |
-| Admin panel | Menu, KPI cards, `Table`, review approval | Matches (SCRUM-124) | `pages/AdminPanelPage.jsx`, `components/admin/`, `components/ui/Table.js`, `styles/admin.css` |
+| Modal | Form card over `--backdrop`, focus kept inside, Escape and veil close | `Modal` matches (SCRUM-134); order cancel and the Discounts cancel use it | `components/ui/Modal.jsx`, `Modal.css` |
+| Side sheet | 400px right panel over `--backdrop`, Modal behaviour | `Sheet` matches (SCRUM-172); Pricing's "Create discount" | `components/ui/Sheet.jsx`, `Sheet.css`, `useDialog.js` |
+| Toast | `--surface` card, 3px tone line, 44px close, 5s, polite live region | `Toast` matches (SCRUM-134); Pricing and Discounts use it | `components/ui/Toast.jsx`, `Toast.css` |
+| Admin panel | Menu, KPI cards, `Table`, review approval; the sales screens of SCRUM-172 | Matches (SCRUM-124, SCRUM-172) | `pages/AdminPanelPage.jsx`, `components/admin/`, `components/ui/Table.js`, `styles/admin.css` |
 | Customer profile | Form cards, neutral note, 32px title and 44px button | Matches: `Card` (form), `Input` and `Button` (SCRUM-134) | `pages/ProfilePage.jsx`, `styles/profile.css`, `auth.css` |
 | Purchase card | `--surface`, `--line` | Matches: `--surface`, 1px `--line`, `--shadow`, 10px corners | `purchases.css` |
 | Purchase input | 44px, 6px, `--field-line` | Matches: the checkout fields are `Input`, as is the header search | `components/ui/Input.css` |

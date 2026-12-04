@@ -7,7 +7,9 @@
   border: 1px solid var(--line); border-radius: var(--radius-tile);
   font: var(--type-body-sm);
 }
-.ui-table-scroll { max-width: 100%; overflow-x: auto; border-radius: inherit; }
+/* position: relative keeps absolutely placed screen-reader text in a cell inside the scroller, so it cannot widen the
+   page (SCRUM-172). */
+.ui-table-scroll { position: relative; max-width: 100%; overflow-x: auto; border-radius: inherit; }
 .ui-table-scroll:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .ui-table { width: 100%; min-width: 32rem; border-collapse: collapse; }
 .ui-table-caption {

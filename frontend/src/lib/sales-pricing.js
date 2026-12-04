@@ -105,3 +105,29 @@ export function pricingFailureMessage(error) {
     default: return "The change could not be saved. Please try again.";
   }
 }
+
+/** A product can join a discount when it is active and has a price. */
+export const isSelectable = product => Boolean(product?.isActive) && !isUnpriced(product);
+
+/** The header checkbox's state over the shown products that can be selected: "all", "some" or "none". */
+export function selectionState(shownProducts, selectedIds) {
+  const ids = shownProducts.filter(isSelectable).map(product => product.id);
+  const chosen = ids.filter(id => selectedIds.includes(id)).length;
+  return ids.length > 0 && chosen === ids.length ? "all" : chosen > 0 ? "some" : "none";
+}
+
+/**
+ * The header checkbox: when every selectable shown product is selected, it unselects them; otherwise it selects them
+ * all. Products selected earlier but not shown now (another search) stay selected.
+ */
+export function toggleAllShown(selectedIds, shownProducts) {
+  const ids = shownProducts.filter(isSelectable).map(product => product.id);
+  if (selectionState(shownProducts, selectedIds) === "all") return selectedIds.filter(id => !ids.includes(id));
+  return [...selectedIds, ...ids.filter(id => !selectedIds.includes(id))];
+}
+
+/** Keeps only the selected ids that are still selectable in a fresh product list (after a reload). */
+export function keepSelectable(selectedIds, products) {
+  const allowed = new Set(products.filter(isSelectable).map(product => product.id));
+  return selectedIds.filter(id => allowed.has(id));
+}

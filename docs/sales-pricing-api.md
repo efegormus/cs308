@@ -61,7 +61,8 @@ cancellation time.
 
 ## Not in this task
 
-- The React screen is SCRUM-156.
+- The React screen is SCRUM-156; SCRUM-172 split it into Pricing (prices and creating a discount) and
+  Discounts (the cards, the history and cancelling).
 - Notifying wishlist users about a discount is SCRUM-85. It will hook into
   `PricingService.CreateDiscountAsync` using the existing `WishlistDiscount` notification kind.
 - Revenue, cost and profit reporting is SCRUM-152.

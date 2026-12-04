@@ -303,17 +303,24 @@ search helpers in `lib/catalog-query.js`, the loaders in `lib/catalog-api.js` an
 
 ## Admin panel
 
-`pages/AdminPanelPage.jsx`, `components/admin/` (`AdminShell`, `KpiCard`, `ReviewApprovalRow`),
+`pages/AdminPanelPage.jsx`, `components/admin/` (`AdminShell`, `KpiCard`, `ReviewApprovalRow`; since SCRUM-172 also
+`ProfitChart`, `InvoiceRow`, `SalesPricing`, `SalesDiscounts` and `icons.jsx`), `components/ui/Sheet.jsx`,
 `styles/admin.css`, and the pure helpers `lib/admin-menu.js`, `lib/admin-api.js`, `lib/count-up.js`,
-`lib/approval-row.js`, `lib/moderation-api.js` and `lib/motion.js` (SCRUM-124, SCRUM-141). It replaces the SCRUM-130 landing page at `/manage`;
+`lib/approval-row.js`, `lib/moderation-api.js` and `lib/motion.js` (SCRUM-124, SCRUM-141), plus `lib/admin-format.js`,
+`lib/sales-overview.js`, `lib/profit-report.js`, `lib/invoice-groups.js`, `lib/discount-cards.js` and
+`lib/sales-pricing.js` (SCRUM-172). It replaces the SCRUM-130 landing page at `/manage`;
 DESIGN.md's Admin panel section holds the rules.
 
 | Part | Rule |
 | --- | --- |
-| Routes | `/manage` (Overview) and `/manage/<section>`. Product manager: `deliveries`, `reviews`, `low-stock`. Sales manager: `invoices`, `discounts`. Another role's section sends back to `/manage`; other roles get the `PurchaseAccess` message |
-| Data | `GET /api/product-management/dashboard` (one request serves Overview and Low stock), the moderation API for Reviews (below), `GET /api/product-management/deliveries` (the Deliveries table, read-only; status changes stay on `/deliveries`), `GET /api/sales/dashboard` for the last 30 days |
+| Routes | `/manage` (Overview) and `/manage/<section>`. Product manager: `deliveries`, `reviews`, `low-stock`. Sales manager: `invoices`, `pricing`, `discounts`; the Overview takes `?days=7` or `?days=90` (30, the default, is not written). Another role's section sends back to `/manage`; other roles get the `PurchaseAccess` message |
+| Data | `GET /api/product-management/dashboard` (one request serves Overview and Low stock), the moderation API for Reviews (below), `GET /api/product-management/deliveries` (the Deliveries table, read-only; status changes stay on `/deliveries`), `GET /api/sales/dashboard` and `GET /api/sales/reports/profit` for the chosen period and for the previous period of the same length (the KPI badges), whole UTC days with an explicit `Z`; `GET /api/sales/products` and `/api/sales/discounts` for Pricing and Discounts (`docs/sales-pricing-api.md`) |
 | Menu | 240px from 768px up; below 768px a 44px "Menu" disclosure (`aria-expanded`), closed by a choice or Escape. Hover: 3px `--accent` inset line; current page: the line, `aria-current="page"` and `color-mix(in srgb, var(--accent) 10%, var(--surface))` |
-| KPI cards | `Card`; product manager: low-stock products, pending deliveries, reviews to approve; sales manager: gross revenue, refunds, net revenue, active discounts. tr-TR numbers, TRY amounts. A list at the API's cap says "The first N are shown." |
+| KPI cards | `Card`; product manager: low-stock products, pending deliveries, reviews to approve; sales manager (SCRUM-172): gross revenue, refunds, net revenue and profit, each with an icon, a change badge against the previous period ("▲ 12% vs prev. 30 days"; "New" when the previous value was 0) and, for net revenue and profit, a daily sparkline. tr-TR numbers, TRY amounts in whole lira. A list at the API's cap says "The first N are shown." |
+| Sales chart | `ProfitChart` (SCRUM-172): stacked areas, cost at the bottom and profit above it, revenue as the line on top; monotone curves; profit only above the cost edge, so a loss day shows no green. 300px high (220px below 448px wide, with the numbers in a fixed row instead of a tooltip). Hover, arrow keys, Home and End pick a day; Escape clears it. Summary as the `img` name, the day in a live region, a "Show the numbers as a table" fallback |
+| Invoices | Grouped by the manager's calendar day (`groupInvoicesByDay`), a header per day with count and total, `InvoiceRow` rows. The toolbar's left side is kept for SCRUM-154's date filter |
+| Pricing | "Needs a price" / "All products", search, checkbox column with a mixed-state header box, price edited in place (pencil, Save, Escape), bulk bar with "Create discount" opening the `Sheet` with name, rate chips 10/15/20, dates and a preview. Writes are never retried; results are toasts |
+| Discounts | Cards for running and scheduled discounts (status badge, rate, start-to-end bar with today, time left, products, Cancel), a History `Table` with "Load older discounts" (`beforeId`), and a cancel `Modal` ("Keep discount" focused, "Cancel discount" in `--danger`). After a cancel the card moves to History and focus to its heading |
 | Review moderation | Since SCRUM-141 the Reviews section uses the moderation API (`docs/reviews.md`): `GET /api/product-management/comments?status=Pending&afterId=…`, 20 a page, oldest first, "Load more reviews" with `nextAfterId`, rows merged by ID. A row shows product, author, stars ("No rating" when none), text and date, as React text only. Approve (primary) and Reject (secondary: `--surface` fill, `--link` text) `POST …/comments/{id}/decision` with `X-CSRF-TOKEN`; the row changes only after the 200, both buttons are blocked while one waits (15s limit). 401 ends the session; 403 says a product manager account is required; 404 closes the row; 409 says another manager decided first and reloads the list, never retrying; 400 and network errors leave the row with a message. A decided comment is dropped from the dashboard at once and the dashboard reloads, so the Overview stays in step |
 
 ### Admin motion
@@ -333,9 +340,15 @@ turns all of it off.
 | Approve: tick drawn (`stroke-dashoffset`; Reject draws a cross) | 250ms | 120ms | ease |
 | Decided row waits (buttons blocked, `aria-label` "Review approved" or "Review rejected"; the other button is hidden) | 800ms | 0 | — |
 | Row closes: opacity, `max-height`, `min-height`, `border-top` to 0, then removed | 250ms | 0 | ease |
+| Sales chart draws in (`admin-chart-reveal`, a clip widening from the left), on load and on a new period | 1.1s | 0 | `cubic-bezier(0.85, 0, 0.15, 1)` |
+| Chart crosshair, dots and tooltip glide to another day (`startTween`, from where they are) | 260ms | 0 | easeOutCubic |
+| A changed tooltip number rolls up 8px (`admin-chart-roll`) | 220ms | 0 | `cubic-bezier(0.2, 0.8, 0.2, 1)` |
+| Axis labels near the date pill fade | 200ms | 0 | ease |
+| Overview card hover: 2px lift (`translate`) and colored shadow | 200ms | 0 | ease |
+| Side sheet: 24px in from the right and fade; veil fade | 240ms; 200ms | 0 | `cubic-bezier(0.22, 1, 0.36, 1)`; ease |
 
 With reduced motion the KPI value is final at once, the tick and green show at once, and the row goes
-800ms later without a fade. When the removed row held the focus, it moves to the next row's Approve
+800ms later without a fade. The chart appears whole, the hover jumps, cards do not lift and the sheet appears at once. When the removed row held the focus, it moves to the next row's Approve
 button, or to the heading when the list is empty.
 
 ## Customer profile
