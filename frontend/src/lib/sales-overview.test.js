@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { changeText, changeTone, overviewPeriods, parseDays, percentChange } from "./sales-overview.js";
+import { changeSpeech, changeText, changeTone, overviewPeriods, parseDays, percentChange, sparklinePath } from "./sales-overview.js";
 
 test("the period comes from ?days= and falls back to 30", () => {
   assert.equal(parseDays("7"), 7);
@@ -50,4 +50,25 @@ test("the badge reads ▲ 12%, ▼ 3%, 0% or New", () => {
   assert.equal(changeText({ kind: "flat", percent: 0 }), "0%");
   assert.equal(changeText({ kind: "new" }), "New");
   assert.equal(changeText(null), "");
+});
+
+test("the badge has words for screen readers instead of arrows", () => {
+  assert.equal(changeSpeech({ kind: "up", percent: 12 }, 30), "up 12% on the previous 30 days");
+  assert.equal(changeSpeech({ kind: "down", percent: 3 }, 7), "down 3% on the previous 7 days");
+  assert.equal(changeSpeech({ kind: "flat", percent: 0 }, 30), "no change on the previous 30 days");
+  assert.equal(changeSpeech({ kind: "new" }, 90), "new: nothing in the previous 90 days");
+  assert.equal(changeSpeech(null, 30), "");
+});
+
+test("the sparkline fits its box, keeps zero at the bottom and handles one or no value", () => {
+  const path = sparklinePath([0, 0, 281500, 0, 1077500, 115000]);
+  assert.ok(path.startsWith("M3 27 C"));
+  assert.ok(path.endsWith(" 93 " + path.split(" ").at(-1)));
+  const ys = [...path.matchAll(/-?\d+(?:\.\d+)?/g)].map(match => Number(match[0])).filter((_, index) => index % 2 === 1);
+  assert.ok(Math.min(...ys) >= 3 - 1e-9 && Math.max(...ys) <= 27 + 1e-9);
+  assert.equal(sparklinePath([]), "");
+  assert.equal(sparklinePath([5]), "M48 3");
+  assert.equal(sparklinePath([0, 0]), "M3 27 C33 27 63 27 93 27");
+  // A loss day sits below zero, so zero is no longer the bottom edge.
+  assert.ok(sparklinePath([100, -100]).startsWith("M3 3 C"));
 });

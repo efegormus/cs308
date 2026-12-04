@@ -1,12 +1,14 @@
 // The admin panel for product and sales managers (SCRUM-124) at /manage and /manage/<section>. It replaces the small
 // landing page of SCRUM-130. Data comes from the existing APIs only (docs/api-contract-dashboards.md and the
 // deliveries API); the Reviews section uses the moderation API (SCRUM-141, docs/reviews.md).
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, Navigate, useParams } from "react-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { useSessionExpiry } from "../auth/useSessionExpiry.js";
 import AdminShell from "../components/admin/AdminShell.jsx";
 import CatalogManagement from "../components/admin/CatalogManagement.jsx";
+import { CoinIcon, PercentIcon, RotateCcwIcon, TrendUpIcon, WalletIcon } from "../components/admin/icons.jsx";
+import InvoiceRow from "../components/admin/InvoiceRow.jsx";
 import KpiCard from "../components/admin/KpiCard.jsx";
 import ProfitChart from "../components/admin/ProfitChart.jsx";
 import ReviewApprovalRow from "../components/admin/ReviewApprovalRow.jsx";
@@ -16,13 +18,16 @@ import PurchaseAccess from "../components/PurchaseAccess.jsx";
 import { ErrorState } from "../components/RequestStates.js";
 import Button from "../components/ui/Button.jsx";
 import Table from "../components/ui/Table.js";
-import { fetchProductManagementDashboard, fetchSalesDashboard, salesPeriod } from "../lib/admin-api.js";
+import { fetchProductManagementDashboard, fetchSalesDashboard } from "../lib/admin-api.js";
+import { formatRate, formatShortDay, plural } from "../lib/admin-format.js";
 import { resolveSection } from "../lib/admin-menu.js";
 import { CONFLICT_ERROR, failureOutcome } from "../lib/approval-row.js";
 import { decideComment, fetchComments } from "../lib/moderation-api.js";
 import { fetchDeliveries } from "../lib/purchase-api.js";
 import { formatPrice } from "../lib/product-display.js";
-import { fetchProfitReport, profitPeriod, PROFIT_DAYS } from "../lib/profit-report.js";
+import { discountTiming } from "../lib/discount-cards.js";
+import { fetchProfitReport } from "../lib/profit-report.js";
+import { DEFAULT_DAYS, OVERVIEW_PERIODS, overviewPeriods, parseDays, percentChange } from "../lib/sales-overview.js";
 import { useRequest } from "../lib/useRequest.js";
 import "../components/ui/Table.css";
 import "../styles/request-states.css";
@@ -31,7 +36,6 @@ import "../styles/admin.css";
 const dateTime = value => value ? new Date(value).toLocaleString("tr-TR") : "—";
 const day = value => new Date(value).toLocaleDateString("tr-TR");
 const percent = new Intl.NumberFormat("tr-TR", { style: "percent", maximumFractionDigits: 1 });
-const SALES_DAYS = 30;
 
 /** A decision's loading state is bounded like every request (useRequest's 15s): after it the buttons come back. */
 const DECISION_TIMEOUT_MS = 15000;
@@ -261,30 +265,79 @@ const discountColumns = [
   { key: "productCount", header: "Products", align: "end" }
 ];
 
-const loadProfitReport = ({ signal }) => fetchProfitReport({ ...profitPeriod(new Date(), PROFIT_DAYS), signal });
+const OVERVIEW_ICONS = { gross: <TrendUpIcon />, refunds: <RotateCcwIcon />, net: <WalletIcon />, profit: <CoinIcon /> };
 
-function SalesOverview({ dashboard }) {
+// The sales manager's Overview (SCRUM-172): period chips, four KPI cards with the change against the previous period
+// of the same length, the chart, then the latest invoices and the running discounts. The current dashboard comes from
+// the panel (it also serves Invoices); the previous period and both profit reports are loaded here. A failed request
+// for the previous period only hides the badges.
+function SalesOverview({ dashboard, days, periods, onDays }) {
   const { data, error, loading, retry } = dashboard;
-  const profit = useResource(loadProfitReport);
-  return <>
-    <SectionHead title="Overview">Revenue for the last {SALES_DAYS} days, recent invoices and running discounts.</SectionHead>
+  const loadPrevious = useCallback(({ signal }) => fetchSalesDashboard({ ...periods.previous, signal }), [periods]);
+  const loadProfit = useCallback(({ signal }) => fetchProfitReport({ ...periods.current, signal }), [periods]);
+  const loadPreviousProfit = useCallback(({ signal }) => fetchProfitReport({ ...periods.previous, signal }), [periods]);
+  const previous = useResource(loadPrevious);
+  const profit = useResource(loadProfit);
+  const previousProfit = useResource(loadPreviousProfit);
+  const report = profit.data;
+  const change = (now, before) => now === undefined || before === undefined ? null : percentChange(now, before);
+  const first = formatShortDay(periods.current.from, "UTC");
+  const last = formatShortDay(new Date(Date.parse(periods.current.to) - 1), "UTC");
+
+  return <div className="admin-overview">
+    <header className="admin-section-head admin-overview-head">
+      <div>
+        <h1 tabIndex={-1}>Overview</h1>
+        <p className="admin-lead">The last {days} days, {first} to {last} (UTC).</p>
+      </div>
+      <div className="admin-chips" role="group" aria-label="Period">
+        {OVERVIEW_PERIODS.map(option => <button key={option} type="button" className="admin-chip" aria-pressed={option === days}
+          onClick={() => onDays(option)}>{option} days</button>)}
+      </div>
+    </header>
     <ErrorState error={error} onRetry={retry} retrying={loading} />
     {data && <div className="admin-kpis">
-      <KpiCard index={0} kind="money" label="Gross revenue" value={data.grossRevenue} />
-      <KpiCard index={1} kind="money" label="Refunds" value={data.refunds} />
-      <KpiCard index={2} kind="money" label="Net revenue" value={data.netRevenue} />
-      <KpiCard index={3} label="Active discounts" value={data.activeDiscounts.length} hint={capped(data.activeDiscounts, 10)} />
+      <KpiCard index={0} kind="money" label="Gross revenue" value={data.grossRevenue} icon={OVERVIEW_ICONS.gross} days={days}
+        change={change(data.grossRevenue, previous.data?.grossRevenue)} />
+      <KpiCard index={1} kind="money" label="Refunds" value={data.refunds} icon={OVERVIEW_ICONS.refunds} color="danger" days={days}
+        change={change(data.refunds, previous.data?.refunds)} higherIsBad />
+      <KpiCard index={2} kind="money" label="Net revenue" value={data.netRevenue} icon={OVERVIEW_ICONS.net} days={days} hero
+        change={change(data.netRevenue, previous.data?.netRevenue)} trend={report?.days.map(item => item.revenue)} />
+      <KpiCard index={3} kind="money" label="Profit" value={report ? report.profit : null} icon={OVERVIEW_ICONS.profit} color="ok-fg"
+        days={days} change={change(report?.profit, previousProfit.data?.profit)} trend={report?.days.map(item => item.profit)} />
     </div>}
-    <div className="admin-panels">
-      <section aria-labelledby="sm-invoices">
+    <ProfitChart report={report} loading={profit.loading} error={profit.error} onRetry={profit.retry} days={days} />
+    <div className="admin-overview-row">
+      <section className="admin-card admin-overview-panel" aria-labelledby="sm-invoices">
         <div className="admin-panel-head"><h2 id="sm-invoices">Recent invoices</h2><Link to="/manage/invoices">See all</Link></div>
-        <Table columns={invoiceColumns} rows={data?.recentInvoices ?? []} loading={loading && !data} caption="Newest first"
-          loadingLabel="Loading invoices…" emptyText="No invoices yet." />
+        {loading && !data && <Table columns={invoiceSkeleton} loading loadingLabel="Loading invoices…" skeletonRows={3} />}
+        {data && data.recentInvoices.length === 0 && <p className="admin-panel-empty" role="status">No invoices yet.</p>}
+        {data?.recentInvoices.length > 0 && <ul className="admin-invoice-list" aria-label="Newest first">
+          {data.recentInvoices.slice(0, 5).map(invoice => <InvoiceRow key={invoice.orderId} invoice={invoice} withDay />)}
+        </ul>}
+      </section>
+      <section className="admin-card admin-overview-panel" aria-labelledby="sm-discounts">
+        <div className="admin-panel-head"><h2 id="sm-discounts">Active discounts</h2><Link to="/manage/discounts">See all</Link></div>
+        {loading && !data && <Table columns={invoiceSkeleton} loading loadingLabel="Loading discounts…" skeletonRows={2} />}
+        {data && data.activeDiscounts.length === 0 && <p className="admin-panel-empty" role="status">
+          No discount is running. <Link to="/manage/pricing">Pick products on Pricing</Link> to start one.
+        </p>}
+        {data?.activeDiscounts.length > 0 && <ul className="admin-discount-list" aria-label="Ending soonest first">
+          {data.activeDiscounts.map(discount => <li key={discount.id} className="admin-discount-item">
+            <span className="admin-icon-box admin-icon-box--sm admin-icon-box--ok"><PercentIcon size={18} /></span>
+            <span className="admin-discount-item-text">
+              <span className="admin-discount-item-name">{discount.name}</span>
+              <span className="admin-discount-item-meta">{formatRate(discount.rate)} · {discountTiming({ ...discount, status: "Active" }).label}</span>
+            </span>
+            <span className="admin-discount-item-count">{plural(discount.productCount, "product")}</span>
+          </li>)}
+        </ul>}
       </section>
     </div>
-    <ProfitChart report={profit.data} loading={profit.loading} error={profit.error} onRetry={profit.retry} days={PROFIT_DAYS} />
-  </>;
+  </div>;
 }
+
+const invoiceSkeleton = [{ key: "invoice", header: "Invoice" }, { key: "total", header: "Total", align: "end" }];
 
 function InvoicesSection({ dashboard }) {
   const { data, error, loading, retry } = dashboard;
@@ -325,14 +378,19 @@ function ProductManagerPanel({ account, section }) {
 }
 
 function SalesManagerPanel({ account, section }) {
-  const [period] = useState(() => salesPeriod(new Date(), SALES_DAYS));
-  const load = useCallback(({ signal }) => fetchSalesDashboard({ ...period, signal }), [period]);
+  // The Overview's period lives in the URL (?days=7; the default 30 is left out). One dashboard request for it serves
+  // the Overview and Invoices; its invoice list does not depend on the period.
+  const [params, setParams] = useSearchParams();
+  const days = section.id === "overview" ? parseDays(params.get("days")) : DEFAULT_DAYS;
+  const periods = useMemo(() => overviewPeriods(new Date(), days), [days]);
+  const load = useCallback(({ signal }) => fetchSalesDashboard({ ...periods.current, signal }), [periods]);
   const dashboard = useResource(load);
+  const chooseDays = useCallback(next => setParams(next === DEFAULT_DAYS ? {} : { days: String(next) }, { replace: true }), [setParams]);
   return <AdminShell account={account} section={section}>
     {section.id === "invoices" ? <InvoicesSection dashboard={dashboard} />
       : section.id === "pricing" ? <SalesPricing />
       : section.id === "discounts" ? <DiscountsSection dashboard={dashboard} />
-      : <SalesOverview dashboard={dashboard} />}
+      : <SalesOverview dashboard={dashboard} days={days} periods={periods} onDays={chooseDays} />}
   </AdminShell>;
 }
 

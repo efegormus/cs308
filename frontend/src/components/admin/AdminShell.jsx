@@ -5,7 +5,8 @@ import { motionVars } from "../../lib/motion.js";
 
 // The admin panel frame (SCRUM-124): a 240px menu on the left from 768px up; below 768px the menu is a disclosure
 // button at the top that opens the same list (DESIGN.md, Admin panel). The section's content is keyed by its id,
-// so a new section replays the entrance animation.
+// so a new section replays the entrance animation. The account's name and role are in the header's account menu, so
+// the panel does not repeat them (SCRUM-172).
 export default function AdminShell({ account, section, children }) {
   const items = adminSections(account.role);
   const [open, setOpen] = useState(false);
@@ -39,7 +40,6 @@ export default function AdminShell({ account, section, children }) {
       </ul>
     </nav>
     <div className="admin-content">
-      <p className="admin-account">{account.name} · {account.role === "SalesManager" ? "Sales manager" : "Product manager"}</p>
       <div key={section.id} className="admin-section">{children}</div>
     </div>
   </div>;

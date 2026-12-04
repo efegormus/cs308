@@ -35,7 +35,6 @@
 }
 .admin-page .admin-nav-link:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 
-.admin-page .admin-account { margin: 0 0 var(--space-xs); font: var(--type-body-sm); color: var(--muted); }
 .admin-page .admin-section { animation: admin-section-in var(--admin-section-ms) var(--admin-ease) both; }
 @keyframes admin-section-in {
   from { opacity: 0; transform: translateY(-8px); }
@@ -63,6 +62,82 @@
 .admin-page .admin-kpi-label { margin: 0; font: var(--type-label); color: var(--muted); }
 .admin-page .admin-kpi-value { margin: 0; font: var(--type-heading-md); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .admin-page .admin-kpi-hint { margin: 0; font: var(--type-caption); color: var(--muted); }
+
+/* SCRUM-172: the sales Overview. A KPI card with an icon (--kpi-c is the card's color, a token), a change badge and a
+   sparkline. Icon boxes are a 15% tint of the color. Glow lives only under .admin-overview, further down. */
+.admin-page .admin-kpi--rich { gap: 0; padding: var(--space-md) var(--space-md) var(--space-sm); }
+.admin-page .admin-kpi-top { display: flex; align-items: center; gap: 10px; }
+.admin-page .admin-kpi--rich .admin-kpi-value { margin: var(--space-sm) 0 var(--space-xs); }
+.admin-page .admin-icon-box {
+  display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--radius-card);
+  color: var(--kpi-c, var(--accent)); background: color-mix(in srgb, var(--kpi-c, var(--accent)) 15%, var(--surface));
+}
+.admin-page .admin-icon-box--sm { width: 32px; height: 32px; border-radius: var(--radius-tile); }
+.admin-page .admin-icon-box--ok { --kpi-c: var(--ok-fg); }
+.admin-page .admin-kpi-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-xs); min-height: 30px; }
+.admin-page .admin-kpi-change { margin: 0; padding: 2px var(--space-xs); border-radius: var(--radius-full); font: var(--type-caption); white-space: nowrap; }
+.admin-page .admin-kpi-change small { font: 400 12px/1.5 var(--font-body); color: var(--muted); }
+.admin-page .admin-kpi-change--good { color: var(--ok-fg); background: color-mix(in srgb, var(--ok-fg) 14%, var(--surface)); }
+.admin-page .admin-kpi-change--bad { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, var(--surface)); }
+.admin-page .admin-kpi-change--neutral { color: var(--muted); background: color-mix(in srgb, var(--muted) 14%, var(--surface)); }
+/* The sparkline takes what the badge leaves, from 48px up to 96px, so a narrow card never cuts it. */
+.admin-page .admin-kpi-spark { flex: 1 1 48px; min-width: 48px; max-width: 96px; height: 30px; color: var(--kpi-c); overflow: visible; }
+
+.admin-page .admin-overview-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-md); }
+.admin-page .admin-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.admin-page .admin-chip {
+  min-height: var(--touch-target); padding: 0 var(--space-md); border: 1px solid var(--line); border-radius: var(--radius-full);
+  background: var(--surface); color: var(--fg); font: var(--type-body-sm); cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.admin-page .admin-chip:hover { border-color: var(--field-line); }
+.admin-page .admin-chip[aria-pressed="true"] {
+  border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--link); font-weight: 600;
+}
+.admin-page .admin-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.admin-page .admin-overview .admin-kpis { margin-bottom: var(--space-md); }
+.admin-page .admin-overview-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-md); margin-top: var(--space-md); }
+.admin-page .admin-overview-panel { padding: var(--space-sm) var(--space-md) var(--space-xs); }
+.admin-page .admin-overview-panel .admin-panel-head { margin-bottom: 0; }
+.admin-page .admin-overview-panel .ui-table-frame { margin-bottom: var(--space-sm); }
+.admin-page .admin-panel-empty { margin: 0; padding: var(--space-sm) 0 var(--space-md); color: var(--muted); font: var(--type-body-sm); }
+
+/* An invoice or discount in a list: icon, two lines of text, a value on the right. */
+.admin-page .admin-invoice-list, .admin-page .admin-discount-list { margin: 0; padding: 0; list-style: none; }
+.admin-page .admin-invoice, .admin-page .admin-discount-item {
+  display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) 0; border-top: 1px solid var(--line);
+  font: var(--type-body-sm);
+}
+.admin-page .admin-invoice-text, .admin-page .admin-discount-item-text { display: grid; flex: 1; min-width: 0; }
+.admin-page .admin-invoice-no {
+  font: 600 14px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere;
+}
+.admin-page .admin-invoice-meta, .admin-page .admin-discount-item-meta { color: var(--muted); }
+.admin-page .admin-invoice-total { font-weight: 600; font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+.admin-page .admin-discount-item-name { font-weight: 600; overflow-wrap: anywhere; }
+.admin-page .admin-discount-item-count { color: var(--muted); white-space: nowrap; }
+
+/* Soft glow (DESIGN.md, Elevation: the Overview exception). Only on the Overview: a hairline of light on each card's
+   top edge, a corner glow on the Net revenue card, a soft halo behind the icons and sparklines, and on hover a 2px
+   lift with a shadow in the card's own color. --glow-corner and --glow-halo are calmer in the light theme. The lift
+   uses `translate`, not `transform`, so it does not fight the cards' entrance animation. */
+.admin-page .admin-overview :is(.admin-kpi, .admin-card) { position: relative; overflow: hidden; }
+.admin-page .admin-overview :is(.admin-kpi, .admin-card)::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 1px; pointer-events: none; opacity: 0.8;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--kpi-c, var(--accent)) 80%, transparent), transparent);
+}
+.admin-page .admin-overview .admin-kpi--hero {
+  background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--kpi-c) calc(var(--glow-corner) * 100%), transparent), transparent 60%), var(--surface);
+}
+.admin-page .admin-overview .admin-icon-box { box-shadow: 0 0 18px color-mix(in srgb, var(--kpi-c, var(--accent)) calc(var(--glow-halo) * 60%), transparent); }
+.admin-page .admin-overview .admin-kpi-spark path { filter: drop-shadow(0 0 4px color-mix(in srgb, currentColor calc(var(--glow-halo) * 100%), transparent)); }
+.admin-page .admin-overview .admin-kpi--rich { transition: translate 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+.admin-page .admin-overview .admin-kpi--rich:hover {
+  translate: 0 -2px; border-color: color-mix(in srgb, var(--kpi-c) 60%, var(--line));
+  box-shadow: var(--shadow), 0 8px 28px -6px color-mix(in srgb, var(--kpi-c) calc(var(--glow-halo) * 100%), transparent);
+}
+/* The chart's tooltip must not be cut by the card's hairline overflow. */
+.admin-page .admin-overview .admin-chart { overflow: visible; }
 
 /* Lists under the KPIs. */
 /* minmax(0, 1fr): a wide table scrolls inside its frame instead of widening the column (and the page). */
@@ -152,6 +227,7 @@
 /* Below 768px the menu is a disclosure at the top: a 44px button opens the same list under it. */
 @media (max-width: 767.98px) {
   .admin-page .admin-shell { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+  .admin-page .admin-overview-row { grid-template-columns: minmax(0, 1fr); }
   .admin-page .admin-nav { position: static; }
   .admin-page .admin-nav-toggle {
     display: flex; align-items: center; gap: var(--space-xs); width: 100%; min-height: var(--touch-target);
@@ -175,6 +251,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .admin-page .admin-section, .admin-page .admin-kpi { animation: none; }
+  .admin-page .admin-overview .admin-kpi--rich, .admin-page .admin-chip { transition: none; }
+  .admin-page .admin-overview .admin-kpi--rich:hover { translate: none; }
   .admin-page .admin-nav-link, .admin-page .admin-review, .admin-page .admin-approve,
   .admin-page .admin-approve .admin-approve-tick, .admin-page .admin-approve.is-approved .admin-approve-tick,
   .admin-page .admin-reject.is-rejected .admin-approve-tick { transition: none; }

@@ -1,5 +1,5 @@
 // Logic of the sales manager's Overview (SCRUM-172). Pure, so Node can test it.
-import { profitPeriod } from "./profit-report.js";
+import { monotonePath, profitPeriod } from "./profit-report.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -50,4 +50,27 @@ export function changeText(change) {
   if (change.kind === "new") return "New";
   if (change.kind === "flat") return "0%";
   return `${change.kind === "up" ? "▲" : "▼"} ${change.percent}%`;
+}
+
+/** What a screen reader hears for the badge: "up 12% on the previous 30 days". */
+export function changeSpeech(change, days) {
+  if (!change) return "";
+  const against = `on the previous ${days} days`;
+  if (change.kind === "new") return `new: nothing in the previous ${days} days`;
+  if (change.kind === "flat") return `no change ${against}`;
+  return `${change.kind} ${change.percent}% ${against}`;
+}
+
+/**
+ * The small trend line of a KPI card: a monotone path through the daily values in a width × height box, with `pad`
+ * pixels kept free inside. The scale always includes zero, so a flat month sits on the bottom edge.
+ */
+export function sparklinePath(values, { width = 96, height = 30, pad = 3 } = {}) {
+  if (!values.length) return "";
+  const low = Math.min(0, ...values);
+  const high = Math.max(0, ...values);
+  const span = high - low || 1;
+  const x = index => pad + (values.length === 1 ? (width - 2 * pad) / 2 : (index / (values.length - 1)) * (width - 2 * pad));
+  const y = value => pad + (1 - (value - low) / span) * (height - 2 * pad);
+  return monotonePath(values.map((value, index) => [x(index), y(value)]));
 }
