@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildDiscountRequest, discountedPrice, isUnpriced, MAX_DISCOUNT_PRODUCTS, parsePercent, parsePrice, previewRows,
-  pricingFailureMessage, toggleSelection, visibleProducts
+  pricingFailureMessage, toggleSelection, visibleProducts, isSelectable, selectionState, toggleAllShown, keepSelectable
 } from "./sales-pricing.js";
 
 const NOW = new Date("2026-11-27T10:00:00");
@@ -117,4 +117,25 @@ test("pricingFailureMessage never forwards the server's body", () => {
   assert.match(pricingFailureMessage({ status: 403 }), /sales manager/);
   assert.match(pricingFailureMessage({ status: 404, detail: "secret" }), /no longer exists/);
   assert.doesNotMatch(pricingFailureMessage({ status: 500, detail: "secret" }), /secret/);
+});
+
+test("only active products with a price can be selected", () => {
+  assert.equal(isSelectable({ id: 1, isActive: true, listPrice: 10 }), true);
+  assert.equal(isSelectable({ id: 2, isActive: false, listPrice: 10 }), false);
+  assert.equal(isSelectable({ id: 3, isActive: true, listPrice: 0 }), false);
+});
+
+test("the header checkbox selects and unselects the shown selectable products, and reports all / some / none", () => {
+  const shown = [{ id: 1, isActive: true, listPrice: 10 }, { id: 2, isActive: true, listPrice: 20 }, { id: 3, isActive: true, listPrice: 0 }];
+  assert.equal(selectionState(shown, []), "none");
+  assert.equal(selectionState(shown, [1]), "some");
+  assert.equal(selectionState(shown, [1, 2]), "all");
+  assert.equal(selectionState([shown[2]], [9]), "none");
+  assert.deepEqual(toggleAllShown([9], shown), [9, 1, 2]);
+  assert.deepEqual(toggleAllShown([2], shown), [2, 1]);
+  assert.deepEqual(toggleAllShown([9, 1, 2], shown), [9]);
+});
+
+test("a reload drops selected products that can no longer be selected", () => {
+  assert.deepEqual(keepSelectable([1, 2, 5], [{ id: 1, isActive: true, listPrice: 10 }, { id: 2, isActive: false, listPrice: 10 }]), [1]);
 });

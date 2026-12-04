@@ -285,11 +285,104 @@
   .admin-page .admin-reject.is-rejected .admin-approve-tick { transition: none; }
 }
 
-/* SCRUM-156: pricing screen */
+/* SCRUM-156 pricing screen, laid out in SCRUM-172: one card with a toolbar (segmented switch and search), a bulk bar
+   once products are ticked, and the product table with prices edited in place. No glow. */
+/* These four also serve the product manager's Stock and Catalog screens. */
 .admin-pricing-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 16px; }
 .admin-pricing-set { display: flex; gap: 8px; align-items: flex-start; min-width: 240px; }
 .admin-pricing-form { display: grid; gap: 16px; max-width: 640px; }
 .admin-pricing-notice { margin: 0 0 16px; font-weight: 500; }
+.admin-page .admin-pricing { padding: var(--space-md); }
+.admin-page .admin-pricing-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm); }
+.admin-page .admin-pricing-search { flex: 1 1 220px; max-width: 360px; }
+.admin-page .admin-segment { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: var(--radius-tile); overflow: hidden; }
+.admin-page .admin-segment button {
+  min-height: var(--touch-target); padding: 0 var(--space-md); border: 0; background: transparent; color: var(--fg);
+  font: var(--type-body-sm); cursor: pointer;
+}
+.admin-page .admin-segment button + button { border-left: 1px solid var(--line); }
+.admin-page .admin-segment button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--link); font-weight: 600;
+}
+.admin-page .admin-segment button:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.admin-page .admin-bulk {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); margin-bottom: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-tile);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.admin-page .admin-bulk p { flex: 1 1 auto; margin: 0; font: var(--type-label); }
+.admin-page .admin-pricing-table .ui-table { min-width: 0; }
+.admin-page .admin-pricing-table .ui-table-cell { vertical-align: middle; }
+.admin-page .admin-pricing-table .ui-table-cell:first-child { width: 44px; padding-right: 0; }
+@media (max-width: 600px) {
+  .admin-page .admin-pricing-table .ui-table-cell { padding-left: var(--space-sm); padding-right: var(--space-sm); }
+  .admin-page .admin-pricing-table .ui-table-cell:first-child { width: 34px; padding-right: 0; }
+}
+.admin-page .admin-check { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.admin-page .admin-check:disabled { cursor: not-allowed; }
+.admin-page .admin-check:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.admin-page .admin-product-name { display: grid; }
+.admin-page .admin-product-inactive { font-weight: 400; color: var(--muted); }
+.admin-page .admin-product-model { font: var(--type-body-sm); font-weight: 400; color: var(--muted); }
+.admin-page .admin-price { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 2px var(--space-xs); font-variant-numeric: tabular-nums; }
+.admin-page .admin-price b, .admin-page b.admin-price { font-weight: 600; }
+.admin-page .admin-price-was { color: var(--muted); }
+.admin-page .admin-price-off {
+  padding: 0 6px; border-radius: var(--radius-badge); font: var(--type-caption);
+  color: var(--ok-fg); background: color-mix(in srgb, var(--ok-fg) 14%, var(--surface));
+}
+/* "No price" is a warning, in the --focus amber that stays readable in both themes. */
+.admin-page .admin-price-missing {
+  display: inline-block; padding: 0 var(--space-xs); border-radius: var(--radius-full); font: var(--type-caption);
+  color: var(--fg); background: color-mix(in srgb, var(--focus) 22%, var(--surface)); box-shadow: inset 0 0 0 1px var(--focus);
+}
+.admin-page .admin-icon-button {
+  display: inline-grid; place-items: center; flex: none; width: var(--touch-target); height: var(--touch-target); margin: 0; padding: 0;
+  border: 1px solid transparent; border-radius: var(--radius-tile); background: transparent; color: var(--link); cursor: pointer;
+}
+.admin-page .admin-icon-button:hover { border-color: var(--line); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.admin-page .admin-icon-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.admin-page .admin-price-cell { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: var(--space-xs); }
+.admin-page .admin-price-cell--open { flex-direction: column; align-items: flex-end; }
+.admin-page .admin-row-edit { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-start; gap: var(--space-xs); }
+.admin-page .admin-row-edit-actions { display: inline-flex; align-items: center; gap: var(--space-xs); }
+.admin-page .admin-price-field { width: 132px; text-align: start; }
+.admin-page .admin-price-field .ui-field-error { white-space: normal; max-width: 132px; }
+/* The lira sign sits inside the box, before the number. */
+.admin-page .admin-price-field::before {
+  content: "₺"; position: absolute; top: 0; left: var(--space-sm); line-height: var(--touch-target); color: var(--muted); pointer-events: none;
+}
+.admin-page .admin-price-field .ui-input { padding-left: 28px; }
+.admin-page .admin-price-field .ui-input[aria-invalid="true"] { padding-left: 27px; }
+.admin-page .admin-pricing .admin-more { margin-top: var(--space-sm); }
+
+/* The "Create discount" side sheet's form. The sheet is a <dialog>, so it is not inside .admin-page. */
+.admin-sheet-form { display: grid; gap: var(--space-lg); }
+.admin-sheet-form .admin-rate { display: grid; gap: var(--space-xs); }
+.admin-sheet-form .admin-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-sheet-form .admin-chip {
+  min-height: var(--touch-target); padding: 0 var(--space-md); border: 1px solid var(--line); border-radius: var(--radius-full);
+  background: var(--surface); color: var(--fg); font: var(--type-body-sm); cursor: pointer;
+}
+.admin-sheet-form .admin-chip[aria-pressed="true"] {
+  border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--link); font-weight: 600;
+}
+.admin-sheet-form .admin-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.admin-sheet-form .request-state { margin: 0; }
+.admin-preview h3 { margin: 0 0 var(--space-xs); font: var(--type-label); }
+.admin-preview ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--radius-tile); }
+.admin-preview li {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-xxs) var(--space-sm);
+  padding: var(--space-xs) var(--space-sm); font: var(--type-body-sm);
+}
+.admin-preview li + li { border-top: 1px solid var(--line); }
+.admin-preview-name { min-width: 0; overflow-wrap: anywhere; }
+.admin-preview .admin-price { display: inline-flex; gap: var(--space-xs); font-variant-numeric: tabular-nums; }
+.admin-preview .admin-price-was { color: var(--muted); }
+.admin-preview .admin-panel-empty { margin: 0; color: var(--muted); font: var(--type-body-sm); }
+.admin-sheet-form .admin-sr {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
 
 /* Catalog screen (SCRUM-77): the buttons at the end of a table row or form, and room between a table and its form. */
 .admin-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
