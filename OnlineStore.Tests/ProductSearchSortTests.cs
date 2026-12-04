@@ -40,6 +40,21 @@ public class ProductSearchSortTests
         }
     };
 
+    // Adds one active product next to SampleCatalog. CompleteDetails fills the required fields; the test can then change
+    // what it needs (a missing description, a model that must not be searched). Explicit ids avoid the in-memory key clash.
+    private static async Task AddProductAsync(SearchApplication factory, int id, string sku, string name, string? description,
+        Action<Product>? change = null, bool categoryActive = true)
+    {
+        var product = new Product { Id = id, Sku = sku, Name = name, Description = description, Price = 50, StockQuantity = 5 };
+        CatalogFixture.CompleteDetails(product);
+        product.Description = description;
+        change?.Invoke(product);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
+        db.Categories.Add(new Category { Id = id, Name = "Extras " + sku, IsActive = categoryActive, Products = new List<Product> { product } });
+        await db.SaveChangesAsync();
+    }
+
     private static async Task<string[]> NamesAsync(HttpClient client, string query)
     {
         var products = await client.GetFromJsonAsync<List<ProductListItemDto>>("/api/products" + query);
@@ -144,6 +159,116 @@ public class ProductSearchSortTests
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    // SCRUM-65: cases the first search and sort tests left out.
+
+    [Theory]
+    [InlineData("kirmizi")]
+    [InlineData("KIRMIZI")]
+    [InlineData("kırmızı")]
+    [InlineData("kirmizi kilif")]
+    public async Task Search_FindsTurkishDotlessI_WhicheverLetterIsTyped(string term)
+    {
+        using var factory = new SearchApplication();
+        using var client = factory.CreateClient();
+        await factory.SeedAsync(SampleCatalog());
+        await AddProductAsync(factory, 101, "TR-101", "Kırmızı Kılıf", "Telefon için kırmızı kılıf");
+
+        Assert.Equal(new[] { "Kırmızı Kılıf" }, await NamesAsync(client, "?search=" + Uri.EscapeDataString(term)));
+    }
+
+    [Theory]
+    [InlineData("iplik")]
+    [InlineData("İPLİK")]
+    [InlineData("İplik seti")]
+    public async Task Search_FindsTurkishDottedCapitalI_WhicheverLetterIsTyped(string term)
+    {
+        using var factory = new SearchApplication();
+        using var client = factory.CreateClient();
+        await factory.SeedAsync(SampleCatalog());
+        await AddProductAsync(factory, 102, "TR-102", "İplik Seti", "Dikiş için renkli iplikler");
+
+        Assert.Equal(new[] { "İplik Seti" }, await NamesAsync(client, "?search=" + Uri.EscapeDataString(term)));
+    }
+
+    [Fact]
+    public async Task Search_IgnoresSpacesAroundTheWord()
+    {
+        using var factory = new SearchApplication();
+        using var client = factory.CreateClient();
+        await factory.SeedAsync(SampleCatalog());
+
+        Assert.Equal(new[] { "Google Pixel 9" }, await NamesAsync(client, "?search=%20%20pixel%20%20"));
+        // Spaces inside the word still count: the search is for the text, not for its words.
+        Assert.Equal(new[] { "Google Pixel 9" }, await NamesAsync(client, "?search=google%20pixel"));
+        Assert.Empty(await NamesAsync(client, "?search=pixel%20google"));
+    }
+
+    [Fact]
+    public async Task Search_NeverFindsAProductThatIsOffSaleOrInAnInactiveCategory_EvenByItsDescription()
+    {
+        using var factory = new SearchApplication();
+        using var client = factory.CreateClient();
+        await factory.SeedAsync(SampleCatalog());
+        await AddProductAsync(factory, 103, "OFF-103", "Retired Lamp", "A unique glowworm lamp", product => product.IsActive = false);
+        await AddProductAsync(factory, 106, "HID-106", "Hidden Shelf", "A unique driftwood shelf", categoryActive: false);
+        await AddProductAsync(factory, 107, "ON-107", "Visible Stool", "A unique driftwood stool");
+
+        // The sample catalog already hides "Hidden Pixel" (inactive) whose description is "Draft".
+        Assert.Empty(await NamesAsync(client, "?search=draft"));
+        Assert.Empty(await NamesAsync(client, "?search=glowworm"));
+        Assert.Equal(new[] { "Visible Stool" }, await NamesAsync(client, "?search=driftwood"));
+        Assert.Empty(await NamesAsync(client, "?search=" + Uri.EscapeDataString("Retired Lamp")));
+    }
+
+    [Fact]
+    public async Task Search_LooksAtNameAndDescriptionOnly_NotAtModelOrSku()
+    {
+        using var factory = new SearchApplication();
+        using var client = factory.CreateClient();
+        await factory.SeedAsync(SampleCatalog());
+        await AddProductAsync(factory, 104, "SKU-ONLY-104", "Plain Cable", "A cable for desks",
+            product => product.Model = "ModelOnlyX");
+
+        Assert.Empty(await NamesAsync(client, "?search=ModelOnlyX"));
+        Assert.Empty(await NamesAsync(client, "?search=SKU-ONLY-104"));
+        Assert.Equal(new[] { "Plain Cable" }, await NamesAsync(client, "?search=cable"));
+    }
+
+    [Fact]
+    public async Task Search_ListsAProductOnceWhenNameAndDescriptionBothMatch()
+    {
+        using var factory = new SearchApplication();
+        using var client = factory.CreateClient();
+        await factory.SeedAsync(SampleCatalog());
+        await AddProductAsync(factory, 105, "CHG-105", "Pixel Charger", "A charger made for Pixel phones");
+
+        var names = await NamesAsync(client, "?search=pixel");
+
+        Assert.Equal(new[] { "Google Pixel 9", "Pixel Charger" }, names.Order().ToArray());
+        Assert.Equal(names.Length, names.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task Sort_ValuesAreNotCaseSensitive_AndTheOrderReallyChangesTheList()
+    {
+        using var factory = new SearchApplication();
+        using var client = factory.CreateClient();
+        await factory.SeedAsync(SampleCatalog());
+        await factory.AddOrdersAsync();
+
+        var priceDown = await NamesAsync(client, "?sort=price&order=desc");
+        var priceUp = await NamesAsync(client, "?sort=price&order=asc");
+        Assert.NotEqual(priceUp, priceDown);
+        Assert.Equal(priceDown, await NamesAsync(client, "?sort=PRICE&order=DESC"));
+        Assert.Equal(priceUp, await NamesAsync(client, "?sort=Price&order=Asc"));
+
+        var popularDown = await NamesAsync(client, "?sort=popularity");
+        var popularUp = await NamesAsync(client, "?sort=popularity&order=asc");
+        Assert.NotEqual(popularDown, popularUp);
+        Assert.Equal(popularUp, await NamesAsync(client, "?sort=POPULARITY&order=ASC"));
+        Assert.Equal(popularDown, await NamesAsync(client, "?sort=Popularity&order=DESC"));
     }
 
     [Fact]
