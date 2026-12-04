@@ -47,6 +47,9 @@ public class InvoiceListApiTests
     [InlineData("/api/sales/invoices?from=2026-11-16T00:00:00Z&to=2026-11-09T00:00:00Z")]
     [InlineData("/api/sales/invoices?from=2024-11-09T00:00:00Z&to=2026-11-16T00:00:00Z")]
     [InlineData("/api/sales/invoices?from=yesterday&to=today")]
+    [InlineData(Week + "&page=0")]
+    [InlineData(Week + "&pageSize=101")]
+    [InlineData(Week + "&page=abc")]
     public async Task ABadRangeAnswers400(string path)
     {
         await using var server = await TestServer.CreateAsync();
@@ -71,7 +74,25 @@ public class InvoiceListApiTests
         Assert.Equal(200m, invoice.Total);
         Assert.Equal($"/api/sales/invoices/{invoice.OrderId}", invoice.PdfUrl);
         Assert.Equal(1, list.Count);
+        Assert.Equal(1, list.Page);
+        Assert.Equal(InvoiceListService.DefaultPageSize, list.PageSize);
+        Assert.Equal(1, list.TotalPages);
         Assert.DoesNotContain("PRIVATE", body);
+    }
+
+    [Fact]
+    public async Task TheRequestedPageAndPageSizeAreUsed()
+    {
+        await using var server = await TestServer.CreateAsync(seedInvoice: true);
+
+        using var response = await server.GetAsync(Week + "&page=2&pageSize=1", RolePolicies.SalesManager);
+        var list = (await response.Content.ReadFromJsonAsync<InvoiceListResponse>())!;
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(2, list.Page);
+        Assert.Equal(1, list.PageSize);
+        Assert.Empty(list.Invoices);
+        Assert.Equal(1, list.Count);
     }
 
     [Theory]

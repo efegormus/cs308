@@ -37,8 +37,9 @@ public class InvoiceListServiceTests
         return invoice;
     }
 
-    private static Task<InvoiceListResponse> List(StoreDbContext db, DateTimeOffset? from = null, DateTimeOffset? to = null) =>
-        new InvoiceListService(db).ListAsync(from ?? From, to ?? To, default);
+    private static Task<InvoiceListResponse> List(StoreDbContext db, DateTimeOffset? from = null, DateTimeOffset? to = null,
+        int page = 1, int pageSize = InvoiceListService.DefaultPageSize) =>
+        new InvoiceListService(db).ListAsync(from ?? From, to ?? To, page, pageSize, default);
 
     [Fact]
     public async Task ListAsync_ReturnsOnlyInvoicesIssuedInsideTheRange()
@@ -103,7 +104,6 @@ public class InvoiceListServiceTests
         Assert.Equal(TimeSpan.Zero, row.IssuedAt.Offset);
         Assert.Equal($"/api/sales/invoices/{older.OrderId}", row.PdfUrl);
         Assert.Equal(195.75m, result.Total);
-        Assert.False(result.Truncated);
     }
 
     [Fact]
@@ -117,25 +117,80 @@ public class InvoiceListServiceTests
         Assert.Empty(result.Invoices);
         Assert.Equal(0, result.Count);
         Assert.Equal(0m, result.Total);
-        Assert.False(result.Truncated);
+        Assert.Equal(1, result.Page);
+        Assert.Equal(1, result.TotalPages);
         Assert.Equal(From, result.From);
         Assert.Equal(To, result.To);
     }
 
     [Fact]
-    public async Task ListAsync_CutsTheListButCountsAndAddsEveryInvoice()
+    public async Task ListAsync_SplitsTheRangeIntoPagesNewestFirst()
     {
         await using var db = NewDb();
-        for (var i = 0; i < InvoiceListService.MaximumInvoices + 2; i++)
-            await IssueAsync(db, Day1.AddMinutes(i), 1m);
+        var issued = new List<Invoice>();
+        for (var i = 0; i < 5; i++)
+            issued.Add(await IssueAsync(db, Day1.AddHours(i), 10m + i));
+        var newestFirst = issued.AsEnumerable().Reverse().Select(i => i.OrderId).ToList();
 
-        var result = await List(db);
+        var first = await List(db, page: 1, pageSize: 2);
+        var second = await List(db, page: 2, pageSize: 2);
+        var last = await List(db, page: 3, pageSize: 2);
 
-        Assert.Equal(InvoiceListService.MaximumInvoices, result.Invoices.Count);
-        Assert.Equal(InvoiceListService.MaximumInvoices + 2, result.Count);
-        Assert.Equal(InvoiceListService.MaximumInvoices + 2, result.Total);
-        Assert.True(result.Truncated);
-        Assert.Equal(Day1.AddMinutes(InvoiceListService.MaximumInvoices + 1), result.Invoices[0].IssuedAt.UtcDateTime);
+        Assert.Equal(newestFirst.Take(2), first.Invoices.Select(i => i.OrderId));
+        Assert.Equal(newestFirst.Skip(2).Take(2), second.Invoices.Select(i => i.OrderId));
+        Assert.Equal(newestFirst.Skip(4), last.Invoices.Select(i => i.OrderId));
+        Assert.All(new[] { first, second, last }, page =>
+        {
+            Assert.Equal(5, page.Count);
+            Assert.Equal(60m, page.Total);
+            Assert.Equal(3, page.TotalPages);
+            Assert.Equal(2, page.PageSize);
+        });
+        Assert.Equal(2, second.Page);
+    }
+
+    [Fact]
+    public async Task ListAsync_APagePastTheEndIsEmptyButKeepsTheTotals()
+    {
+        await using var db = NewDb();
+        await IssueAsync(db, Day1, 10m);
+        await IssueAsync(db, Day1.AddHours(1), 20m);
+
+        var result = await List(db, page: 4, pageSize: 2);
+
+        Assert.Empty(result.Invoices);
+        Assert.Equal(2, result.Count);
+        Assert.Equal(30m, result.Total);
+        Assert.Equal(1, result.TotalPages);
+        Assert.Equal(4, result.Page);
+    }
+
+    [Fact]
+    public async Task ListAsync_PagesInvoicesIssuedAtTheSameMomentByNewestId()
+    {
+        await using var db = NewDb();
+        var older = await IssueAsync(db, Day1, 10m);
+        var newer = await IssueAsync(db, Day1, 20m);
+
+        var first = await List(db, page: 1, pageSize: 1);
+        var second = await List(db, page: 2, pageSize: 1);
+
+        Assert.Equal(newer.OrderId, Assert.Single(first.Invoices).OrderId);
+        Assert.Equal(older.OrderId, Assert.Single(second.Invoices).OrderId);
+    }
+
+    [Theory]
+    [InlineData(1, 1, true)]
+    [InlineData(1, 100, true)]
+    [InlineData(10_000, 25, true)]
+    [InlineData(0, 25, false)]
+    [InlineData(-1, 25, false)]
+    [InlineData(10_001, 25, false)]
+    [InlineData(1, 0, false)]
+    [InlineData(1, 101, false)]
+    public void IsValidPage_AllowsPagesFrom1AndAtMost100Rows(int page, int pageSize, bool valid)
+    {
+        Assert.Equal(valid, InvoiceEndpoints.IsValidPage(page, pageSize));
     }
 
     [Theory]
