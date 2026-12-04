@@ -151,6 +151,12 @@
 .admin-page .admin-invoices-error { flex-basis: 100%; }
 .admin-page .admin-invoice-customer { font-weight: 600; overflow-wrap: anywhere; }
 .admin-page .admin-invoice-actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.admin-page .admin-invoices-pages {
+  display: flex; align-items: center; justify-content: center; gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md); border-top: 1px solid var(--line);
+}
+.admin-page .admin-invoices-pages p { margin: 0; font: var(--type-body-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.admin-page .admin-link-button { padding: 0; border: 0; background: none; color: var(--link); font: inherit; text-decoration: underline; cursor: pointer; }
 .admin-page .admin-invoice-actions .ui-button { gap: var(--space-xxs); padding: 0 var(--space-sm); text-decoration: none; }
 @media (max-width: 720px) {
   .admin-page .admin-invoices .admin-invoice { flex-wrap: wrap; }

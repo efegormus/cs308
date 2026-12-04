@@ -29,7 +29,7 @@ import { fetchDeliveries } from "../lib/purchase-api.js";
 import { formatPrice } from "../lib/product-display.js";
 import { discountTiming } from "../lib/discount-cards.js";
 import { groupInvoicesByDay } from "../lib/invoice-groups.js";
-import { defaultInvoiceDays, fetchInvoiceList, invoiceRange } from "../lib/invoice-list.js";
+import { defaultInvoiceDays, fetchInvoiceList, invoiceRange, parsePage } from "../lib/invoice-list.js";
 import { fetchProfitReport } from "../lib/profit-report.js";
 import { DEFAULT_DAYS, OVERVIEW_PERIODS, overviewPeriods, parseDays, percentChange } from "../lib/sales-overview.js";
 import { useRequest } from "../lib/useRequest.js";
@@ -330,14 +330,16 @@ const invoiceSkeleton = [{ key: "invoice", header: "Invoice" }, { key: "total", 
 
 // The invoices issued between two days, grouped by the manager's own calendar day (SCRUM-172, SCRUM-86). The days
 // live in the URL (?from=2026-11-01&to=2026-11-30; the last 30 days when left out or not valid), so a filtered list
-// can be refreshed and shared. Count and total come from the API, so they stay right when the list is cut.
+// can be refreshed and shared. The list comes one page at a time (?page=2, SCRUM-153); count and total come from the
+// API and cover every page.
 function InvoicesSection() {
   const [params, setParams] = useSearchParams();
   const fallback = useMemo(() => defaultInvoiceDays(), []);
   const asked = { from: params.get("from") ?? fallback.from, to: params.get("to") ?? fallback.to };
   const days = invoiceRange(asked.from, asked.to).error ? fallback : asked;
+  const page = parsePage(params.get("page"));
   const range = useMemo(() => invoiceRange(days.from, days.to), [days.from, days.to]);
-  const load = useCallback(({ signal }) => fetchInvoiceList({ ...range, signal }), [range]);
+  const load = useCallback(({ signal }) => fetchInvoiceList({ ...range, page, signal }), [range, page]);
   const { data, error, loading, retry } = useResource(load);
   const [draft, setDraft] = useState(days);
   const [formError, setFormError] = useState(null);
@@ -349,7 +351,13 @@ function InvoicesSection() {
     const checked = invoiceRange(draft.from, draft.to);
     setFormError(checked.error ?? null);
     if (checked.error) return;
+    // New dates start again from page 1.
     setParams(draft.from === fallback.from && draft.to === fallback.to ? {} : { from: draft.from, to: draft.to }, { replace: true });
+  };
+  const goToPage = next => {
+    const query = new URLSearchParams(params);
+    if (next === 1) query.delete("page"); else query.set("page", String(next));
+    setParams(query);
   };
 
   return <>
@@ -370,11 +378,11 @@ function InvoicesSection() {
         </p>}
       </div>
       {loading && !data && <Table columns={invoiceSkeleton} loading loadingLabel="Loading invoices…" />}
-      {data?.truncated && <p className="admin-panel-empty admin-invoices-empty" role="status">
-        Showing the newest {data.invoices.length} of {data.count}. Choose fewer days to see the rest.
-      </p>}
-      {data && groups.length === 0 && <p className="admin-panel-empty admin-invoices-empty" role="status">
+      {data && data.count === 0 && <p className="admin-panel-empty admin-invoices-empty" role="status">
         No invoices between {formatDay(range.from)} and {formatDay(new Date(Date.parse(range.to) - 1))}.
+      </p>}
+      {data && data.count > 0 && groups.length === 0 && <p className="admin-panel-empty admin-invoices-empty" role="status">
+        There is no page {data.page}. <button type="button" className="admin-link-button" onClick={() => goToPage(data.totalPages)}>Go to the last page</button>
       </p>}
       {groups.map(group => <section key={group.key} className="admin-invoice-day" aria-labelledby={`invoices-${group.key}`}>
         <div className="admin-invoice-day-head">
@@ -385,6 +393,11 @@ function InvoicesSection() {
           {group.invoices.map(invoice => <InvoiceRow key={invoice.orderId} invoice={invoice} actions />)}
         </ul>
       </section>)}
+      {data && data.totalPages > 1 && groups.length > 0 && <nav className="admin-invoices-pages" aria-label="Invoice pages">
+        <Button variant="secondary" disabled={loading || data.page <= 1} onClick={() => goToPage(data.page - 1)}>Previous</Button>
+        <p aria-live="polite">Page {data.page} of {data.totalPages}</p>
+        <Button variant="secondary" disabled={loading || data.page >= data.totalPages} onClick={() => goToPage(data.page + 1)}>Next</Button>
+      </nav>}
     </section>
   </>;
 }
