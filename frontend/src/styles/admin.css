@@ -144,6 +144,18 @@
   background: color-mix(in srgb, var(--accent) 7%, var(--surface)); box-shadow: inset 3px 0 0 var(--accent);
 }
 .admin-page .admin-invoices .admin-invoice-total { font-size: 15px; }
+/* SCRUM-86: the date filter on the left of the toolbar, the customer under the invoice number, and Open / Print / PDF
+   on the right of each row. On a narrow screen the actions wrap under the row. */
+.admin-page .admin-invoices-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm); margin: 0; }
+.admin-page .admin-invoices-tools .ui-field { width: 11rem; }
+.admin-page .admin-invoices-error { flex-basis: 100%; }
+.admin-page .admin-invoice-customer { font-weight: 600; overflow-wrap: anywhere; }
+.admin-page .admin-invoice-actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.admin-page .admin-invoice-actions .ui-button { gap: var(--space-xxs); padding: 0 var(--space-sm); text-decoration: none; }
+@media (max-width: 720px) {
+  .admin-page .admin-invoices .admin-invoice { flex-wrap: wrap; }
+  .admin-page .admin-invoice-actions { flex-basis: 100%; justify-content: flex-end; }
+}
 
 /* Soft glow (DESIGN.md, Elevation: the Overview exception). Only on the Overview: a hairline of light on each card's
    top edge, a corner glow on the Net revenue card, a soft halo behind the icons and sparklines, and on hover a 2px
