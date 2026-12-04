@@ -176,4 +176,19 @@ public class ReturnRequestMySqlTests(MySqlFixture fixture) : IClassFixture<MySql
         Assert.Equal(created.Id, (await service.ListMineAsync(p.Buyer.Id, null, default)).Items.Single().Id);
         Assert.Empty((await service.ListMineAsync(p.Other.Id, null, default)).Items);
     }
+
+    [MySqlFact]
+    public async Task MySql_Return_NewRequestAppearsInTheSalesManagersQueue()
+    {
+        var p = await PurchaseAsync();
+        var created = await RequestAsync(p, quantity: 2);
+        await using var db = fixture.Create();
+        var service = new ReturnService(db, TimeProvider.System);
+        var waiting = Assert.Single((await service.ListAsync(ReturnStatus.Requested, null, default)).Items);
+        Assert.Equal(created.Id, waiting.Id);
+        Assert.Equal("Return Buyer", waiting.CustomerName);
+        Assert.Equal(200m, waiting.RefundAmount);
+        Assert.Single((await service.ListAsync(null, null, default)).Items);
+        Assert.Empty((await service.ListAsync(ReturnStatus.Approved, null, default)).Items);
+    }
 }

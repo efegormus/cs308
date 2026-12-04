@@ -30,6 +30,7 @@ All responses are private (`Cache-Control: no-store`). Unknown input properties 
 | --- | --- | --- |
 | `POST /api/customer/orders/{id}/returns` | Customer + CSRF | 201 with the new request. 404 for another customer's order or a product that is not in the order; 409 when the order is not delivered, the 30-day window ended or every delivered unit is already in a request; 400 for a quantity above what can still be returned |
 | `GET /api/customer/returns?beforeId=` | Customer | The caller's own requests, newest first, 50 per page, with `nextBeforeId` |
+| `GET /api/sales/returns?status=Requested&beforeId=` | SalesManager | The queue: every customer's requests, newest first, 50 per page. `status` is optional (`Requested`, `Received`, `Approved`, `Rejected`); any other value answers 400 |
 
 Request body:
 

@@ -45,6 +45,11 @@ public sealed class ReturnService(StoreDbContext db, TimeProvider clock)
     public Task<ReturnRequestPage> ListMineAsync(long userId, long? beforeId, CancellationToken ct) =>
         PageAsync(db.ReturnRequests.Where(request => request.UserId == userId), beforeId, ct);
 
+    // The sales manager's queue, newest first. status = Requested shows only the requests that wait for a decision.
+    public Task<ReturnRequestPage> ListAsync(ReturnStatus? status, long? beforeId, CancellationToken ct) =>
+        PageAsync(status is { } wanted ? db.ReturnRequests.Where(request => request.Status == wanted) : db.ReturnRequests,
+            beforeId, ct);
+
     public async Task<ReturnRequestView> ViewAsync(long id, CancellationToken ct) =>
         (await PageAsync(db.ReturnRequests.Where(request => request.Id == id), null, ct)).Items.SingleOrDefault()
         ?? throw new PurchaseException(404, "Return request not found.");
