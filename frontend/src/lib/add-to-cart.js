@@ -33,7 +33,7 @@ export function settledQuantityText(text, max) {
 export function quantityLimitNote(text, max) {
   const number = Math.trunc(Number(String(text ?? "").trim()));
   if (!Number.isFinite(number) || number <= max) return null;
-  return `Only ${max} can be added. The amount will be set to ${max}.`;
+  return `Only ${max} available, so ${max} will be added.`;
 }
 
 // Runs send(token) with the current CSRF token. A token from before a login or logout is refused with 400: then it

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { addCartItem } from "../lib/cart-api.js";
@@ -17,6 +17,7 @@ export default function AddToCart({ product }) {
   const { csrfToken, refreshCsrf } = useAuth();
   const max = maxAddQuantity(product.stockQuantity);
   const [quantityText, setQuantityText] = useState("1");
+  const noteId = useId();
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState(null); // The cart after the last successful add.
   const [error, setError] = useState(null);
@@ -59,10 +60,11 @@ export default function AddToCart({ product }) {
   return (
     <div className="add-to-cart">
       <Input className="add-to-cart-quantity" label="Quantity" type="number" inputMode="numeric" min="1" max={max}
-        value={quantityText} disabled={busy} hint={limitNote ?? undefined}
+        value={quantityText} disabled={busy} aria-describedby={limitNote ? noteId : undefined}
         onChange={event => setQuantityText(event.target.value)}
         onBlur={() => setQuantityText(settledQuantityText(quantityText, max))} />
       <Button onClick={add} disabled={busy || quantity === null}>{busy ? "Adding…" : "Add to cart"}</Button>
+      {limitNote && <p id={noteId} className="add-to-cart-note">{limitNote}</p>}
       {added && (
         <p role="status" className="add-to-cart-ok">
           Added to your cart ({added.itemCount} {added.itemCount === 1 ? "item" : "items"} in total).{" "}

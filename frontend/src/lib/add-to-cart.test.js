@@ -60,7 +60,7 @@ test("quantityLimitNote warns only when the amount is above the maximum", () => 
   assert.equal(quantityLimitNote("5", 8), null);
   assert.equal(quantityLimitNote("8", 8), null);
   assert.equal(quantityLimitNote("", 8), null);
-  assert.match(quantityLimitNote("15", 8), /Only 8 can be added/);
+  assert.match(quantityLimitNote("15", 8), /Only 8 available, so 8 will be added/);
 });
 
 test("addToCartError gives a fixed sentence per status", () => {
