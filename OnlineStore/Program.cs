@@ -13,6 +13,7 @@ using OnlineStore.Hosting;
 using OnlineStore.Dashboards;
 using OnlineStore.Reviews;
 using OnlineStore.Pricing;
+using OnlineStore.Returns;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -62,6 +63,7 @@ builder.Services.AddScoped<ICheckoutPaymentGateway, MockPaymentGateway>();
 builder.Services.AddScoped<CheckoutService>();
 builder.Services.AddScoped<DeliveryService>();
 builder.Services.AddScoped<CancellationService>();
+builder.Services.AddScoped<ReturnService>();
 builder.Services.AddScoped<ReviewService>();
 builder.Services.AddScoped<ModerationService>();
 builder.Services.AddScoped<WishlistDiscountNotifier>();
@@ -130,6 +132,7 @@ app.MapCatalogEndpoints();
 app.MapProductEndpoints();
 app.MapAccountEndpoints();
 app.MapPurchaseEndpoints();
+app.MapReturnEndpoints();
 app.MapCartEndpoints();
 app.MapWishlistEndpoints();
 app.MapInvoiceEndpoints();
