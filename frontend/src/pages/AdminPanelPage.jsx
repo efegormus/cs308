@@ -22,9 +22,10 @@ import StockManagement from "../components/admin/StockManagement.jsx";
 import PurchaseAccess from "../components/PurchaseAccess.jsx";
 import { ErrorState } from "../components/RequestStates.js";
 import Button from "../components/ui/Button.jsx";
+import Input from "../components/ui/Input.jsx";
 import Table from "../components/ui/Table.js";
 import { fetchProductManagementDashboard, fetchSalesDashboard } from "../lib/admin-api.js";
-import { formatMoney, formatRate, formatShortDay, plural } from "../lib/admin-format.js";
+import { formatDay, formatMoney, formatRate, formatShortDay, plural } from "../lib/admin-format.js";
 import { resolveSection } from "../lib/admin-menu.js";
 import { CONFLICT_ERROR, failureOutcome } from "../lib/approval-row.js";
 import { decideComment, fetchComments } from "../lib/moderation-api.js";
@@ -32,6 +33,7 @@ import { fetchDeliveries, transitionDelivery } from "../lib/purchase-api.js";
 import { formatPrice } from "../lib/product-display.js";
 import { discountTiming } from "../lib/discount-cards.js";
 import { groupInvoicesByDay, invoiceSummary } from "../lib/invoice-groups.js";
+import { defaultInvoiceDays, fetchInvoiceList, invoiceRange, parsePage } from "../lib/invoice-list.js";
 import { fetchProfitReport, hasTrend } from "../lib/profit-report.js";
 import { DEFAULT_DAYS, OVERVIEW_PERIODS, overviewPeriods, parseDays, percentChange } from "../lib/sales-overview.js";
 import { useRequest } from "../lib/useRequest.js";
@@ -366,35 +368,77 @@ function SalesOverview({ dashboard, days, periods, onDays }) {
 
 const invoiceSkeleton = [{ key: "invoice", header: "Invoice" }, { key: "total", header: "Total", align: "end" }];
 
-// The latest invoices grouped by the manager's own calendar day (SCRUM-172). The data is the dashboard's list of the
-// ten newest invoices; the date filter and the open / print / PDF actions are SCRUM-154's.
-function InvoicesSection({ dashboard }) {
-  const { data, error, loading, retry } = dashboard;
-  const groups = useMemo(() => groupInvoicesByDay(data?.recentInvoices ?? []), [data]);
-  const summary = invoiceSummary(data?.recentInvoices ?? []);
+// The invoices issued between two days, grouped by the manager's own calendar day (SCRUM-172, SCRUM-86). The days
+// live in the URL (?from=2026-11-01&to=2026-11-30; the last 30 days when left out or not valid), so a filtered list
+// can be refreshed and shared. The list comes one page at a time (?page=2, SCRUM-153); count and total come from the
+// API and cover every page.
+function InvoicesSection() {
+  const [params, setParams] = useSearchParams();
+  const fallback = useMemo(() => defaultInvoiceDays(), []);
+  const asked = { from: params.get("from") ?? fallback.from, to: params.get("to") ?? fallback.to };
+  const days = invoiceRange(asked.from, asked.to).error ? fallback : asked;
+  const page = parsePage(params.get("page"));
+  const range = useMemo(() => invoiceRange(days.from, days.to), [days.from, days.to]);
+  const load = useCallback(({ signal }) => fetchInvoiceList({ ...range, page, signal }), [range, page]);
+  const { data, error, loading, retry } = useResource(load);
+  const [draft, setDraft] = useState(days);
+  const [formError, setFormError] = useState(null);
+  useEffect(() => setDraft(days), [days.from, days.to]);
+  const groups = useMemo(() => groupInvoicesByDay(data?.invoices ?? []), [data]);
+
+  const apply = event => {
+    event.preventDefault();
+    const checked = invoiceRange(draft.from, draft.to);
+    setFormError(checked.error ?? null);
+    if (checked.error) return;
+    // New dates start again from page 1.
+    setParams(draft.from === fallback.from && draft.to === fallback.to ? {} : { from: draft.from, to: draft.to }, { replace: true });
+  };
+  const goToPage = next => {
+    const query = new URLSearchParams(params);
+    if (next === 1) query.delete("page"); else query.set("page", String(next));
+    setParams(query);
+  };
+
   return <>
-    <SectionHead title="Invoices">The latest ten invoices, newest first.</SectionHead>
+    <SectionHead title="Invoices">Every invoice issued between two dates, newest first.</SectionHead>
     <ErrorState error={error} onRetry={retry} retrying={loading} />
-    {loading && !data && <Table columns={invoiceSkeleton} loading loadingLabel="Loading invoices…" />}
-    {data && <section className="admin-card admin-invoices" aria-labelledby="invoices-summary">
+    <section className="admin-card admin-invoices" aria-labelledby="invoices-summary">
       <div className="admin-invoices-bar">
-        {/* SCRUM-154 adds the date filter here, on the left of the toolbar; the summary stays on the right. */}
-        <div className="admin-invoices-tools" />
-        <p id="invoices-summary" className="admin-invoices-sum">
-          <b>{plural(summary.count, "invoice")}</b> · <b>{formatMoney(summary.total)}</b>
-        </p>
+        <form className="admin-invoices-tools" onSubmit={apply} aria-label="Invoice dates" noValidate>
+          <Input type="date" label="From" value={draft.from} max={draft.to || undefined}
+            onChange={event => setDraft(current => ({ ...current, from: event.target.value }))} />
+          <Input type="date" label="To" value={draft.to} min={draft.from || undefined}
+            onChange={event => setDraft(current => ({ ...current, to: event.target.value }))} />
+          <Button type="submit" variant="secondary" disabled={loading}>{loading ? "Loading…" : "Show"}</Button>
+          {formError && <p className="ui-field-error admin-invoices-error" role="alert">{formError}</p>}
+        </form>
+        {data && <p id="invoices-summary" className="admin-invoices-sum" aria-live="polite">
+          <b>{plural(data.count, "invoice")}</b> · <b>{formatMoney(data.total)}</b>
+        </p>}
       </div>
-      {groups.length === 0 && <p className="admin-panel-empty admin-invoices-empty" role="status">No invoices yet.</p>}
+      {loading && !data && <Table columns={invoiceSkeleton} loading loadingLabel="Loading invoices…" />}
+      {data && data.count === 0 && <p className="admin-panel-empty admin-invoices-empty" role="status">
+        No invoices between {formatDay(range.from)} and {formatDay(new Date(Date.parse(range.to) - 1))}.
+      </p>}
+      {data && data.count > 0 && groups.length === 0 && <p className="admin-panel-empty admin-invoices-empty" role="status">
+        There is no page {data.page}. <button type="button" className="admin-link-button" onClick={() => goToPage(data.totalPages)}>Go to the last page</button>
+      </p>}
       {groups.map(group => <section key={group.key} className="admin-invoice-day" aria-labelledby={`invoices-${group.key}`}>
         <div className="admin-invoice-day-head">
           <h2 id={`invoices-${group.key}`}>{group.label}</h2>
           <p>{plural(group.count, "invoice")} · {formatMoney(group.total)}</p>
         </div>
         <ul className="admin-invoice-list">
-          {group.invoices.map(invoice => <InvoiceRow key={invoice.orderId} invoice={invoice} />)}
+          {group.invoices.map(invoice => <InvoiceRow key={invoice.orderId} invoice={invoice} actions />)}
         </ul>
       </section>)}
-    </section>}
+      {data && data.totalPages > 1 && groups.length > 0 && <nav className="admin-invoices-pages" aria-label="Invoice pages">
+        <Button variant="secondary" disabled={loading || data.page <= 1} onClick={() => goToPage(data.page - 1)}>Previous</Button>
+        <p aria-live="polite">Page {data.page} of {data.totalPages}</p>
+        <Button variant="secondary" disabled={loading || data.page >= data.totalPages} onClick={() => goToPage(data.page + 1)}>Next</Button>
+      </nav>}
+    </section>
   </>;
 }
 
@@ -417,8 +461,8 @@ function ProductManagerPanel({ account, section }) {
 }
 
 function SalesManagerPanel({ account, section }) {
-  // The Overview's period lives in the URL (?days=7; the default 30 is left out). One dashboard request for it serves
-  // the Overview and Invoices; its invoice list does not depend on the period.
+  // The Overview's period lives in the URL (?days=7; the default 30 is left out). Invoices loads its own list for the
+  // chosen dates (SCRUM-86).
   const [params, setParams] = useSearchParams();
   const days = section.id === "overview" ? parseDays(params.get("days")) : DEFAULT_DAYS;
   const periods = useMemo(() => overviewPeriods(new Date(), days), [days]);
@@ -426,7 +470,7 @@ function SalesManagerPanel({ account, section }) {
   const dashboard = useResource(load);
   const chooseDays = useCallback(next => setParams(next === DEFAULT_DAYS ? {} : { days: String(next) }, { replace: true }), [setParams]);
   return <AdminShell account={account} section={section}>
-    {section.id === "invoices" ? <InvoicesSection dashboard={dashboard} />
+    {section.id === "invoices" ? <InvoicesSection />
       : section.id === "pricing" ? <SalesPricing />
       : section.id === "discounts" ? <SalesDiscounts />
       : <SalesOverview dashboard={dashboard} days={days} periods={periods} onDays={chooseDays} />}
