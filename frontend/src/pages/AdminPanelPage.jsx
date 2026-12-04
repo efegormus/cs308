@@ -22,6 +22,7 @@ import { CONFLICT_ERROR, failureOutcome } from "../lib/approval-row.js";
 import { decideComment, fetchComments } from "../lib/moderation-api.js";
 import { fetchDeliveries } from "../lib/purchase-api.js";
 import { formatPrice } from "../lib/product-display.js";
+import { fetchProfitReport, profitPeriod, PROFIT_DAYS } from "../lib/profit-report.js";
 import { useRequest } from "../lib/useRequest.js";
 import "../components/ui/Table.css";
 import "../styles/request-states.css";
@@ -260,8 +261,11 @@ const discountColumns = [
   { key: "productCount", header: "Products", align: "end" }
 ];
 
+const loadProfitReport = ({ signal }) => fetchProfitReport({ ...profitPeriod(new Date(), PROFIT_DAYS), signal });
+
 function SalesOverview({ dashboard }) {
   const { data, error, loading, retry } = dashboard;
+  const profit = useResource(loadProfitReport);
   return <>
     <SectionHead title="Overview">Revenue for the last {SALES_DAYS} days, recent invoices and running discounts.</SectionHead>
     <ErrorState error={error} onRetry={retry} retrying={loading} />
@@ -278,7 +282,7 @@ function SalesOverview({ dashboard }) {
           loadingLabel="Loading invoices…" emptyText="No invoices yet." />
       </section>
     </div>
-    <ProfitChart />
+    <ProfitChart report={profit.data} loading={profit.loading} error={profit.error} onRetry={profit.retry} days={PROFIT_DAYS} />
   </>;
 }
 

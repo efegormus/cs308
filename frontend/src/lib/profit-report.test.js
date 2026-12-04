@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  chartScales, fetchProfitReport, isProfitReport, labelledDays, linePath, nearestDayIndex, niceTicks, profitHighlights, profitPeriod
+  CHART_GAP, HALO_RADIUS, chartFrame, chartScales, chartSummary, fetchProfitReport, isProfitReport, labelHidden, labelledDays,
+  monotonePath, monotoneSegments, nearestDayIndex, niceTicks, pillTop, profitHighlights, profitPeriod, stackedPaths, tooltipPosition
 } from "./profit-report.js";
 
 const day = (date, revenue, cost) => ({ date, revenue, cost, profit: Math.round((revenue - cost) * 100) / 100 });
@@ -71,11 +72,103 @@ test("a single day is drawn in the middle", () => {
   assert.equal(scales.x(0), scales.left + scales.plotWidth / 2);
 });
 
-test("linePath starts with M and has one point per day", () => {
-  const scales = chartScales(report.days, { width: 400, height: 200 });
-  const path = linePath(report.days, "revenue", scales);
-  assert.ok(path.startsWith("M"));
-  assert.equal(path.split(/[ML]/).filter(Boolean).length, 3);
+// The y values of the "C x1 y1 x2 y2 x y" segments of a path, control points included.
+const segmentYs = path => [...path.matchAll(/C([^C]+)/g)].map(match => match[1].trim().split(/\s+/).map(Number))
+  .map(([, y1, , y2, , y]) => [y1, y2, y]);
+
+test("niceTicks can use 2.5 steps for about five rows", () => {
+  assert.deepEqual(niceTicks(0, 1077500, 6, [1, 2, 2.5, 5, 10]), [0, 250000, 500000, 750000, 1000000, 1250000]);
+  assert.deepEqual(niceTicks(0, 1077500), [0, 500000, 1000000, 1500000]);
+});
+
+test("the monotone curve passes through every point and never overshoots between two of them", () => {
+  const points = [[0, 100], [10, 100], [20, 20], [30, 100], [40, 100], [50, 60], [60, 0]];
+  const path = monotonePath(points);
+  assert.ok(path.startsWith("M0 100 C"));
+  const segments = segmentYs(path);
+  assert.equal(segments.length, points.length - 1);
+  segments.forEach(([y1, y2, y], index) => {
+    const low = Math.min(points[index][1], points[index + 1][1]);
+    const high = Math.max(points[index][1], points[index + 1][1]);
+    assert.equal(y, points[index + 1][1]);
+    for (const control of [y1, y2]) assert.ok(control >= low - 1e-9 && control <= high + 1e-9, `segment ${index}: ${control}`);
+  });
+});
+
+test("zero days stay flat on zero next to a sale (y grows downwards: zero is the largest y)", () => {
+  const zero = 200;
+  const points = [[0, zero], [10, zero], [20, 40], [30, zero], [40, zero]];
+  for (const [y1, y2, y] of segmentYs(monotonePath(points))) {
+    assert.ok(Math.max(y1, y2, y) <= zero, "never below the zero line");
+  }
+  assert.deepEqual(segmentYs(monotonePath([[0, zero], [10, zero]])), [[zero, zero, zero]]);
+});
+
+test("one point is a bare move, two points a single segment, none nothing", () => {
+  assert.equal(monotonePath([[5, 7]]), "M5 7");
+  assert.equal(monotoneSegments([[5, 7]]), "");
+  assert.equal(monotonePath([]), "");
+  assert.equal(segmentYs(monotonePath([[0, 0], [30, 90]])).length, 1);
+  assert.equal(monotonePath([[0, 0], [30, 90]]), "M0 0 C10 30 20 60 30 90");
+});
+
+test("the stacked bands share the cost line and close on the zero line", () => {
+  const days = [day("2026-11-09", 300, 180), day("2026-11-10", 0, 0), day("2026-11-11", 120, 60)];
+  const scales = chartScales(days, { width: 400, height: 200, left: 50, right: 10, top: 10, bottom: 30 });
+  const paths = stackedPaths(days, scales);
+  const zero = Math.round(scales.y(0) * 10) / 10;
+  assert.ok(paths.costArea.startsWith(paths.costLine));
+  assert.ok(paths.costArea.endsWith(`L390 ${zero} L50 ${zero} Z`));
+  assert.ok(paths.profitArea.startsWith(paths.revenueLine));
+  assert.ok(paths.profitArea.endsWith(" Z"));
+  // The profit band's lower edge is the cost line walked backwards: it ends at the first cost point.
+  assert.ok(paths.profitArea.includes(`50 ${Math.round(scales.y(180) * 10) / 10} Z`));
+  assert.ok(paths.aboveCost.endsWith(`L390 10 L50 10 Z`));
+});
+
+test("a single day still draws without errors", () => {
+  const days = [day("2026-11-09", 10, 5)];
+  const paths = stackedPaths(days, chartScales(days, { width: 400, height: 200 }));
+  assert.match(paths.revenueLine, /^M\S+ \S+$/);
+});
+
+test("the frame is compact under 448px of chart width, with a fixed height", () => {
+  assert.deepEqual(chartFrame(900), { compact: false, width: 900, height: 300, left: 64, right: 12, top: 12, bottom: 52, labels: 5 });
+  assert.equal(chartFrame(447).compact, true);
+  assert.equal(chartFrame(320).height, 220);
+  assert.equal(chartFrame(300).labels, 3);
+});
+
+test("the date pill keeps 8px under the halo of a point on the zero line", () => {
+  assert.equal(HALO_RADIUS, 14);
+  assert.equal(CHART_GAP, 8);
+  assert.equal(pillTop(236), 258);
+  assert.ok(pillTop(236) - (236 + HALO_RADIUS) >= 8);
+});
+
+test("the hover box sits right of the crosshair, flips left near the edge and stays 8px above the pill", () => {
+  const box = { width: 800, boxWidth: 190, boxHeight: 130, pill: 258 };
+  assert.deepEqual(tooltipPosition({ ...box, x: 100, anchorY: 120 }), { left: 116, top: 80 });
+  assert.deepEqual(tooltipPosition({ ...box, x: 700, anchorY: 120 }), { left: 494, top: 80 });
+  // A point near the bottom: the box is clamped so its bottom is 8px above the pill.
+  assert.deepEqual(tooltipPosition({ ...box, x: 100, anchorY: 236 }), { left: 116, top: 120 });
+  assert.equal(tooltipPosition({ ...box, x: 100, anchorY: 236 }).top + box.boxHeight, box.pill - 8);
+  assert.equal(tooltipPosition({ ...box, x: 100, anchorY: 10 }).top, 0);
+  assert.equal(tooltipPosition({ ...box, width: 150, x: 20, anchorY: 50 }).left, 0);
+});
+
+test("an axis label fades only while the crosshair is near it", () => {
+  assert.equal(labelHidden(100, 130), true);
+  assert.equal(labelHidden(100, 160), false);
+  assert.equal(labelHidden(100, null), false);
+});
+
+test("the summary names the period, the totals and the best day", () => {
+  assert.equal(chartSummary(report).replace(/\s/g, " "),
+    "Stacked area chart of net revenue per day from Nov 9 to Nov 11, split into cost and profit. Net revenue ₺200, cost ₺120, "
+    + "profit ₺80. Best day Nov 9. Use the left and right arrow keys to read a day; the same numbers are in the table below.");
+  const quiet = { ...report, revenue: 0, cost: 0, profit: 0, days: [day("2026-11-09", 0, 0)] };
+  assert.match(chartSummary(quiet), /No sales in this period\./);
 });
 
 test("nearestDayIndex snaps the pointer to a day and clamps at the ends", () => {

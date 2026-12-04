@@ -190,32 +190,79 @@
 .admin-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .admin-section .ui-table-frame + .admin-pricing-form, .admin-section .admin-more + .admin-pricing-form { margin-top: 24px; }
 
-/* SCRUM-87: revenue / cost / profit chart. Series 1-3 of the validated categorical palette (blue, orange, aqua). */
-.admin-profit { --series-revenue: #257de0; --series-cost: #f47230; --series-profit: #00b894; margin-top: 24px; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .admin-profit { --series-revenue: #338ced; --series-cost: #e76624; --series-profit: #00a888; }
+/* SCRUM-172: the sales chart, a stacked area chart (DESIGN.md, Admin panel > Sales chart). Cost is the soft red band at
+   the bottom, profit the green band on it; their top edge is net revenue. Colors and the fill's top opacity are the
+   --chart-* tokens. The SVG is drawn in real pixels (the component measures its width). */
+.admin-page .admin-card {
+  position: relative; background: var(--surface); color: var(--fg);
+  border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow);
 }
-:root[data-theme="dark"] .admin-profit { --series-revenue: #338ced; --series-cost: #e76624; --series-profit: #00a888; }
-.admin-profit-legend { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0 0 8px; padding: 0; list-style: none; }
-.admin-profit-swatch { display: inline-block; width: 16px; height: 4px; margin-right: 8px; border-radius: 2px; vertical-align: middle; }
-.admin-profit-swatch--revenue { background: var(--series-revenue); }
-.admin-profit-swatch--cost { background: var(--series-cost); }
-.admin-profit-swatch--profit { background: var(--series-profit); }
-.admin-profit-note { margin: 0 0 8px; color: var(--muted); }
-.admin-profit-plot { position: relative; }
-.admin-profit-plot svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
-.admin-profit-grid { stroke: var(--line); stroke-width: 1; }
-.admin-profit-zero { stroke: var(--field-line); stroke-width: 1; }
-.admin-profit-tick { fill: var(--muted); font-size: 12px; }
-.admin-profit-line { stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.admin-profit-line--revenue { stroke: var(--series-revenue); }
-.admin-profit-line--cost { stroke: var(--series-cost); }
-.admin-profit-line--profit { stroke: var(--series-profit); }
-.admin-profit-cursor { stroke: var(--field-line); stroke-width: 1; stroke-dasharray: 4 3; }
-.admin-profit-dot { stroke: var(--surface); stroke-width: 2; }
-.admin-profit-dot--revenue { fill: var(--series-revenue); }
-.admin-profit-dot--cost { fill: var(--series-cost); }
-.admin-profit-dot--profit { fill: var(--series-profit); }
-.admin-profit-tip { position: absolute; top: 8px; transform: translateX(-50%); display: grid; gap: 2px; padding: 8px 12px;
-  background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--shadow); pointer-events: none; font-size: 14px; }
-.admin-profit-table { margin-top: 12px; }
+.admin-page .admin-chart { padding: var(--space-md) var(--space-md) var(--space-xs); }
+.admin-page .admin-chart-head h2 { margin: 0; font: var(--type-heading-sm); }
+.admin-page .admin-chart-lead { margin: var(--space-xxs) 0 0; font: var(--type-body-sm); color: var(--muted); }
+.admin-page .admin-chart-legend {
+  display: flex; flex-wrap: wrap; gap: var(--space-xxs) var(--space-md); margin: var(--space-sm) 0 0; padding: 0; list-style: none;
+  font: var(--type-body-sm); color: var(--muted);
+}
+.admin-page .admin-chart-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.admin-page .admin-chart-legend b, .admin-page .admin-chart-tip b, .admin-page .admin-chart-row b {
+  color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.admin-page .admin-chart-swatch { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.admin-page .admin-chart-swatch--profit { background: var(--chart-profit); }
+.admin-page .admin-chart-swatch--cost { background: var(--chart-cost); }
+/* The profit band: the profit color, lighter, so the top edge (net revenue) and the band read apart. */
+.admin-page .admin-chart-swatch--profit-band { background: color-mix(in srgb, var(--chart-profit) 45%, var(--surface)); box-shadow: inset 0 0 0 1px var(--chart-profit); }
+.admin-page .admin-chart-note { margin: var(--space-xxs) 0 0; font: var(--type-body-sm); color: var(--muted); }
+.admin-page .admin-chart-plot { position: relative; margin-top: var(--space-sm); touch-action: pan-y; }
+.admin-page .admin-chart-plot svg { display: block; max-width: 100%; overflow: visible; }
+.admin-page .admin-chart-plot svg:focus { outline: none; }
+.admin-page .admin-chart-plot svg:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-button); }
+.admin-page .admin-chart-grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 4; }
+.admin-page .admin-chart-tick { fill: var(--muted); font: 400 12px var(--font-body); }
+.admin-page .admin-chart-xtick { transition: opacity 0.2s ease; }
+.admin-page .admin-chart-xtick.is-hidden { opacity: 0; }
+.admin-page .admin-chart-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.admin-page .admin-chart-line--cost { stroke: var(--chart-cost); }
+.admin-page .admin-chart-line--revenue { stroke: var(--chart-profit); }
+/* The reveal: the clip grows from the left once per period. */
+.admin-page .admin-chart-reveal {
+  transform-box: fill-box; transform-origin: left center;
+  animation: admin-chart-reveal var(--admin-chart-reveal-ms, 1100ms) var(--admin-chart-ease, cubic-bezier(0.85, 0, 0.15, 1)) both;
+}
+@keyframes admin-chart-reveal { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.admin-page .admin-chart-cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.admin-page .admin-chart-dot--profit { color: var(--chart-profit); }
+.admin-page .admin-chart-dot--cost { color: var(--chart-cost); }
+.admin-page .admin-chart-dot-core { fill: currentColor; stroke: var(--surface); stroke-width: 2; }
+.admin-page .admin-chart-tip {
+  position: absolute; top: 0; left: 0; z-index: 1; min-width: 190px; pointer-events: none;
+  display: grid; background: var(--surface); color: var(--fg); font: var(--type-body-sm);
+  border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-menu);
+}
+.admin-page .admin-chart-tip-head { display: block; padding: 10px 14px; border-bottom: 1px solid var(--line); font: var(--type-label); overflow: hidden; }
+.admin-page .admin-chart-tip-row { display: flex; justify-content: space-between; gap: var(--space-md); padding: 6px 14px; }
+.admin-page .admin-chart-tip-row:last-child { padding-bottom: 10px; }
+.admin-page .admin-chart-tip-name { display: inline-flex; align-items: center; gap: var(--space-xs); color: var(--muted); }
+.admin-page .admin-chart-pill {
+  position: absolute; z-index: 1; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
+  padding: 2px 12px; border-radius: var(--radius-full); background: var(--fg); color: var(--surface); font: 600 13px/1.5 var(--font-body);
+}
+.admin-page .admin-chart-roll { display: inline-block; animation: admin-chart-roll 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes admin-chart-roll { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* Compact (under 448px of chart width): the numbers sit in one fixed row above the plot. */
+.admin-page .admin-chart-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xxs) var(--space-sm); min-height: 52px;
+  margin: var(--space-sm) 0 0; padding: var(--space-xs) var(--space-sm); font: var(--type-body-sm);
+  background: var(--bg); border-radius: var(--radius-tile); overflow: hidden;
+}
+.admin-page .admin-chart-row strong { flex-basis: 100%; font: var(--type-label); }
+.admin-page .admin-chart-row .admin-chart-tip-row { padding: 0; gap: 6px; }
+.admin-page .admin-chart-row-hint { color: var(--muted); }
+.admin-page .admin-chart-table { margin-top: var(--space-sm); padding-bottom: var(--space-xs); }
+.admin-page .admin-chart-table summary { min-height: var(--touch-target); display: flex; align-items: center; cursor: pointer; color: var(--link); }
+.admin-page .admin-chart-table summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .admin-page .admin-chart-reveal, .admin-page .admin-chart-roll { animation: none; }
+  .admin-page .admin-chart-xtick { transition: none; }
+}

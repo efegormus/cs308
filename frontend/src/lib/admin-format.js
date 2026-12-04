@@ -11,13 +11,13 @@ export function formatMoney(value) {
   return wholeLira.format(Math.round(value));
 }
 
-const trimmed = (value, digits) => value.toFixed(digits).replace(/\.0+$/, "");
+const trimmed = (value, digits) => value.toFixed(digits).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
 
-/** A chart axis value: "₺1.5M", "₺500K", "₺2.5K", "₺750", "₺0"; negatives get a minus sign. */
+/** A chart axis value: "₺1.5M", "₺1.25M", "₺500K", "₺2.5K", "₺750", "₺0"; negatives get a minus sign. */
 export function formatAxis(value) {
   const size = Math.abs(value);
   const sign = value < 0 ? "-" : "";
-  if (size >= 1e6) return `${sign}₺${trimmed(size / 1e6, size >= 1e7 ? 0 : 1)}M`;
+  if (size >= 1e6) return `${sign}₺${trimmed(size / 1e6, size >= 1e7 ? 0 : 2)}M`;
   if (size >= 1e3) return `${sign}₺${trimmed(size / 1e3, size >= 1e4 ? 0 : 1)}K`;
   return size === 0 ? "₺0" : `${sign}₺${Math.round(size)}`;
 }

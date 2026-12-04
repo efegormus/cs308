@@ -16,6 +16,8 @@ test("money is whole Turkish lira with tr-TR grouping", () => {
 test("axis values are short: ₺1.5M, ₺500K, ₺0", () => {
   assert.equal(formatAxis(1500000), "₺1.5M");
   assert.equal(formatAxis(1000000), "₺1M");
+  assert.equal(formatAxis(1250000), "₺1.25M");
+  assert.equal(formatAxis(750000), "₺750K");
   assert.equal(formatAxis(12000000), "₺12M");
   assert.equal(formatAxis(500000), "₺500K");
   assert.equal(formatAxis(2500), "₺2.5K");

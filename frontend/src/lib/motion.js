@@ -90,6 +90,8 @@ export function motionVars() {
     "--admin-approve-morph-ms": `${MOTION.approveMorph}ms`,
     "--admin-approve-tick-delay-ms": `${MOTION.approveTickDelay}ms`,
     "--admin-approve-tick-ms": `${MOTION.approveTickDraw}ms`,
-    "--admin-approve-collapse-ms": `${MOTION.approveCollapse}ms`
+    "--admin-approve-collapse-ms": `${MOTION.approveCollapse}ms`,
+    "--admin-chart-reveal-ms": `${MOTION.chartReveal}ms`,
+    "--admin-chart-ease": CHART_EASE
   };
 }
