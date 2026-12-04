@@ -134,6 +134,7 @@ app.MapPurchaseEndpoints();
 app.MapCartEndpoints();
 app.MapWishlistEndpoints();
 app.MapInvoiceEndpoints();
+app.MapInvoiceListEndpoints();
 app.MapDashboardEndpoints();
 OnlineStore.Reporting.ProfitReportEndpoints.MapProfitReportEndpoints(app);
 app.MapReviewEndpoints();

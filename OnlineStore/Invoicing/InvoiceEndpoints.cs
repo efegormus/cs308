@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Accounts;
+using OnlineStore.Dashboards;
 using OnlineStore.Data;
 using OnlineStore.Purchasing;
 
@@ -8,6 +9,8 @@ namespace OnlineStore.Invoicing;
 
 public static class InvoiceEndpoints
 {
+    public static readonly TimeSpan MaximumListRange = TimeSpan.FromDays(366);
+
     public static void MapInvoiceEndpoints(this WebApplication app)
     {
         app.MapCustomerApi().AddEndpointFilter<PurchaseErrorFilter>().MapGet("/orders/{id:long}/invoice/details",
@@ -34,6 +37,50 @@ public static class InvoiceEndpoints
             staff.AddEndpointFilter<PurchaseErrorFilter>().MapGet("/invoices/{orderId:long}",
                 async (long orderId, InvoiceService invoices, CancellationToken ct) => Pdf(await invoices.GetPdfAsync(orderId, ct)));
         }
+    }
+
+    // SCRUM-86: the invoices issued between two dates, for the sales manager's Invoices screen.
+    public static void MapInvoiceListEndpoints(this WebApplication app)
+    {
+        var sales = app.MapSalesManagerApi().AddEndpointFilter<DashboardErrorFilter>();
+        sales.MapGet("/invoices", async (DateTimeOffset? from, DateTimeOffset? to, HttpRequest request,
+            InvoiceListService invoices, CancellationToken ct) =>
+        {
+            if (!IsValidRange(from, to, request.Query["from"].ToString(), request.Query["to"].ToString()))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["dateRange"] = [$"Provide from and to with explicit UTC offsets, from < to, and a range no greater than {MaximumListRange.TotalDays:0} days."]
+                });
+            }
+            return Results.Ok(await invoices.ListAsync(from!.Value, to!.Value, ct));
+        })
+            .WithName("ListSalesInvoices")
+            .WithSummary("List the invoices issued in a date range")
+            .Produces<InvoiceListResponse>()
+            .ProducesValidationProblem()
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status503ServiceUnavailable)
+            .WithMetadata(PrivateResponseMetadata.Instance);
+    }
+
+    // The range is half-open [from, to). Both ends need an explicit offset so the server never guesses a time zone.
+    public static bool IsValidRange(DateTimeOffset? from, DateTimeOffset? to, string rawFrom, string rawTo) =>
+        from is not null && to is not null && from.Value < to.Value && to.Value - from.Value <= MaximumListRange
+        && HasExplicitOffset(rawFrom) && HasExplicitOffset(rawTo);
+
+    private static bool HasExplicitOffset(string value)
+    {
+        value = value.Trim();
+        if (value.EndsWith('Z') || value.EndsWith('z')) return true;
+
+        var offsetStart = value.Length - 6;
+        return offsetStart >= 0
+            && value[offsetStart] is '+' or '-'
+            && char.IsAsciiDigit(value[offsetStart + 1]) && char.IsAsciiDigit(value[offsetStart + 2])
+            && value[offsetStart + 3] == ':'
+            && char.IsAsciiDigit(value[offsetStart + 4]) && char.IsAsciiDigit(value[offsetStart + 5]);
     }
 
     private static IResult Pdf(InvoiceFile? file) =>
