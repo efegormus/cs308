@@ -8,21 +8,25 @@ public sealed record InvoiceListItem(long OrderId, string InvoiceNumber, DateTim
     decimal Total, string CurrencyCode, string PdfUrl);
 
 /// <summary>
-/// The invoices issued in a half-open UTC period, newest first. Count and Total cover every invoice in the period,
-/// even when the list is cut at <see cref="InvoiceListService.MaximumInvoices"/> (then Truncated is true).
+/// One page of the invoices issued in a half-open UTC period, newest first. Count and Total cover every invoice in the
+/// period, not only this page; TotalPages is at least 1, so an empty period still has page 1.
 /// </summary>
-public sealed record InvoiceListResponse(DateTimeOffset From, DateTimeOffset To, string CurrencyCode, int Count,
-    decimal Total, bool Truncated, IReadOnlyList<InvoiceListItem> Invoices);
+public sealed record InvoiceListResponse(DateTimeOffset From, DateTimeOffset To, string CurrencyCode, int Page,
+    int PageSize, int TotalPages, int Count, decimal Total, IReadOnlyList<InvoiceListItem> Invoices);
 
 // Sales managers list the invoices issued between two dates (SCRUM-86). Only the customer name snapshot is read;
 // tax ID and address stay on the PDF.
 public sealed class InvoiceListService(StoreDbContext db)
 {
-    public const int MaximumInvoices = 500;
+    public const int DefaultPageSize = 25;
+    public const int MaximumPageSize = 100;
+    public const int MaximumPage = 10_000;
 
     public static string PdfUrlFor(long orderId) => $"/api/sales/invoices/{orderId}";
 
-    public async Task<InvoiceListResponse> ListAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+    // A page past the last one answers an empty list with the right count, so the screen can go back.
+    public async Task<InvoiceListResponse> ListAsync(DateTimeOffset from, DateTimeOffset to, int page, int pageSize,
+        CancellationToken ct)
     {
         var start = from.UtcDateTime;
         var end = to.UtcDateTime;
@@ -32,7 +36,7 @@ public sealed class InvoiceListService(StoreDbContext db)
         var total = count == 0 ? 0m : await inPeriod.SumAsync(invoice => invoice.GrandTotal, ct);
         var rows = await inPeriod
             .OrderByDescending(invoice => invoice.IssuedAt).ThenByDescending(invoice => invoice.Id)
-            .Take(MaximumInvoices)
+            .Skip((page - 1) * pageSize).Take(pageSize)
             .Select(invoice => new
             {
                 invoice.OrderId, invoice.InvoiceNumber, invoice.IssuedAt, invoice.CustomerNameSnapshot,
@@ -43,6 +47,7 @@ public sealed class InvoiceListService(StoreDbContext db)
         var invoices = rows.Select(row => new InvoiceListItem(row.OrderId, row.InvoiceNumber,
             new DateTimeOffset(DateTime.SpecifyKind(row.IssuedAt, DateTimeKind.Utc)), row.CustomerNameSnapshot,
             row.GrandTotal, row.CurrencyCode, PdfUrlFor(row.OrderId))).ToList();
-        return new InvoiceListResponse(from, to, InvoiceService.Currency, count, total, count > invoices.Count, invoices);
+        var totalPages = Math.Max(1, (count + pageSize - 1) / pageSize);
+        return new InvoiceListResponse(from, to, InvoiceService.Currency, page, pageSize, totalPages, count, total, invoices);
     }
 }

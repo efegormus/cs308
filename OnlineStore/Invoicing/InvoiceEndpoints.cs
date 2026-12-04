@@ -46,20 +46,21 @@ public static class InvoiceEndpoints
     public static void MapInvoiceListEndpoints(this WebApplication app)
     {
         var sales = app.MapSalesManagerApi().AddEndpointFilter<DashboardErrorFilter>();
-        sales.MapGet("/invoices", async (DateTimeOffset? from, DateTimeOffset? to, HttpRequest request,
-            InvoiceListService invoices, CancellationToken ct) =>
+        sales.MapGet("/invoices", async (DateTimeOffset? from, DateTimeOffset? to, int? page, int? pageSize,
+            HttpRequest request, InvoiceListService invoices, CancellationToken ct) =>
         {
+            var errors = new Dictionary<string, string[]>();
             if (!IsValidRange(from, to, request.Query["from"].ToString(), request.Query["to"].ToString()))
-            {
-                return Results.ValidationProblem(new Dictionary<string, string[]>
-                {
-                    ["dateRange"] = [$"Provide from and to with explicit UTC offsets, from < to, and a range no greater than {MaximumListRange.TotalDays:0} days."]
-                });
-            }
-            return Results.Ok(await invoices.ListAsync(from!.Value, to!.Value, ct));
+                errors["dateRange"] = [$"Provide from and to with explicit UTC offsets, from < to, and a range no greater than {MaximumListRange.TotalDays:0} days."];
+            var requestedPage = page ?? 1;
+            var requestedPageSize = pageSize ?? InvoiceListService.DefaultPageSize;
+            if (!IsValidPage(requestedPage, requestedPageSize))
+                errors["page"] = [$"page must be 1 to {InvoiceListService.MaximumPage} and pageSize 1 to {InvoiceListService.MaximumPageSize}."];
+            if (errors.Count > 0) return Results.ValidationProblem(errors);
+            return Results.Ok(await invoices.ListAsync(from!.Value, to!.Value, requestedPage, requestedPageSize, ct));
         })
             .WithName("ListSalesInvoices")
-            .WithSummary("List the invoices issued in a date range")
+            .WithSummary("List the invoices issued in a date range, one page at a time")
             .Produces<InvoiceListResponse>()
             .ProducesValidationProblem()
             .Produces(StatusCodes.Status401Unauthorized)
@@ -72,6 +73,9 @@ public static class InvoiceEndpoints
     public static bool IsValidRange(DateTimeOffset? from, DateTimeOffset? to, string rawFrom, string rawTo) =>
         from is not null && to is not null && from.Value < to.Value && to.Value - from.Value <= MaximumListRange
         && HasExplicitOffset(rawFrom) && HasExplicitOffset(rawTo);
+
+    public static bool IsValidPage(int page, int pageSize) =>
+        page is >= 1 and <= InvoiceListService.MaximumPage && pageSize is >= 1 and <= InvoiceListService.MaximumPageSize;
 
     private static bool HasExplicitOffset(string value)
     {
