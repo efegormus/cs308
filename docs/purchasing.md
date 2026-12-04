@@ -23,6 +23,7 @@ require `X-CSRF-TOKEN` obtained from `/api/auth/csrf` for the current identity.
 | `GET /api/customer/checkout/attempts/{UUID}` | Customer | Recover the owner's completed attempt after a lost response; 404 otherwise |
 | `GET /api/customer/orders/{id}` | Customer | Owner-only order snapshot and current payment/fulfillment; 404 for another owner |
 | `POST /api/customer/orders/{id}/cancel` | Customer + CSRF | Owner cancels an order that is still Processing (SCRUM-157); stock goes back in the same transaction; 404 for another owner, 409 once the order is InTransit or Delivered; repeating it answers `alreadyCancelled: true` and changes nothing |
+| `POST /api/customer/orders/{id}/returns` | Customer + CSRF | Return request for delivered units within 30 days of the purchase (SCRUM-89); see [returns.md](returns.md) |
 | `GET /api/product-management/deliveries?afterId=0` | ProductManager | Up to 50 deliveries, snapshot lines/totals/address and `nextAfterId` |
 | `POST /api/product-management/deliveries/{id}/status` | ProductManager | Guarded transition and refreshed version/view |
 

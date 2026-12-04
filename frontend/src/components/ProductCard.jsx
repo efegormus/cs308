@@ -5,8 +5,10 @@ import { useAuth } from "../auth/AuthProvider.jsx";
 import { addCartItem } from "../lib/cart-api.js";
 import { addToCartError, withCsrfRetry } from "../lib/add-to-cart.js";
 import { formatPrice, ratingSummary, safeImageUrl, specRow, stockStatus } from "../lib/product-display.js";
+import { discountPercent } from "../lib/pricing.js";
 import { canUseCart } from "../lib/role-routes.js";
 import { starRow } from "../lib/stars.js";
+import Badge from "./ui/Badge.jsx";
 import Button from "./ui/Button.jsx";
 import Card from "./ui/Card.jsx";
 
@@ -14,7 +16,8 @@ import Card from "./ui/Card.jsx";
 // can sit directly in a <ul>. Top to bottom: 1:1 image, name, spec row, price, stock status, then the actions.
 // Out-of-stock products are shown and found by search too (requirement 7), but their button is disabled; the server
 // checks the stock again. The card shows the stock status only; the product page shows the count (requirement 3).
-export default function ProductCard({ product }) {
+// showDiscount puts a "−20%" badge on the image corner, as in the home page's Deals (SCRUM-143).
+export default function ProductCard({ product, showDiscount = false }) {
   const { account, csrfToken, refreshCsrf } = useAuth();
   const nameId = useId();
   const [imageFailed, setImageFailed] = useState(false);
@@ -25,6 +28,7 @@ export default function ProductCard({ product }) {
   const spec = specRow(product);
   const stock = stockStatus(product.stockQuantity);
   const rating = ratingSummary(product);
+  const percent = showDiscount ? discountPercent(product.price, product.listPrice) : null;
   // The cart API answers 403 to staff, so they get no cart button (the header hides their cart the same way).
   const showCart = canUseCart(account?.role ?? null);
 
@@ -46,6 +50,7 @@ export default function ProductCard({ product }) {
   return (
     <li>
       <Card as="article" className="product-card">
+        {percent && <Badge className="product-card-badge" aria-label={`${percent} percent off`}>−{percent}%</Badge>}
         {imageUrl && !imageFailed ? (
           <img className="product-image" src={imageUrl} alt={product.name} loading="lazy"
             onError={() => setImageFailed(true)} />

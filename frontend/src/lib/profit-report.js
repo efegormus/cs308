@@ -213,6 +213,19 @@ export function labelledDays(count, limit = 6) {
   return indexes;
 }
 
+/** Fewer days with sales than this and a line or area chart is one spike, not a trend (SCRUM-191). */
+export const MIN_TREND_DAYS = 3;
+
+/** How many days of the period had any sales. */
+export function salesDayCount(days) {
+  return days.filter(day => day.revenue !== 0 || day.cost !== 0).length;
+}
+
+/** Whether there are enough days with sales to draw a trend line or chart. */
+export function hasTrend(days) {
+  return salesDayCount(days) >= MIN_TREND_DAYS;
+}
+
 /** The headline of the period: the best and worst profit day, or null when no day had any sales. */
 export function profitHighlights(days) {
   const active = days.filter(day => day.revenue !== 0 || day.cost !== 0);

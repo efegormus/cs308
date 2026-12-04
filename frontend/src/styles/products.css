@@ -119,7 +119,9 @@
   margin: 0; padding: 0; list-style: none; }
 @media (max-width: 1024px) { .catalog-page .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .catalog-page .product-grid { grid-template-columns: minmax(0, 1fr); } }
-.catalog-page .product-card { height: 100%; overflow-wrap: anywhere; }
+.catalog-page .product-card { position: relative; height: 100%; overflow-wrap: anywhere; }
+/* SCRUM-143: the discount badge on the image corner (ProductCard showDiscount). */
+.catalog-page .product-card-badge { position: absolute; top: calc(var(--space-lg) + var(--space-xs)); left: calc(var(--space-lg) + var(--space-xs)); z-index: 1; }
 .catalog-page .product-card .product-image, .catalog-page .product-card .image-placeholder {
   height: auto; aspect-ratio: 1 / 1; border-radius: var(--radius-tile); background: var(--bg); }
 .catalog-page .product-card .image-placeholder { padding: var(--space-md); font: var(--type-body-sm); text-align: center; }

@@ -20,8 +20,6 @@ public static class DemoSeedCommand
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
         var accounts = scope.ServiceProvider.GetRequiredService<AccountService>();
-        var checkout = scope.ServiceProvider.GetRequiredService<CheckoutService>();
-        var deliveryService = scope.ServiceProvider.GetRequiredService<DeliveryService>();
         var invoices = scope.ServiceProvider.GetRequiredService<InvoiceService>();
         var outbox = scope.ServiceProvider.GetRequiredService<InvoiceEmailOutbox>();
         var directory = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", ".local", "db-redesign"));
@@ -44,6 +42,7 @@ public static class DemoSeedCommand
             }
             users[role] = user;
         }
+        var reference = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime.Date.AddDays(-1);
         var customer = users[UserRole.Customer];
         var productManager = users[UserRole.ProductManager];
         var salesManager = users[UserRole.SalesManager];
@@ -64,33 +63,48 @@ public static class DemoSeedCommand
             await db.SaveChangesAsync();
         }
 
-        async Task<Order> Purchase(string marker, string sku, int quantity, OrderStatus target, User? buyer = null)
+        async Task<Order> Purchase(string marker, string sku, int quantity, OrderStatus target, User? buyer = null, int daysAgo = 0)
         {
             buyer ??= customer;
             var existing = await db.Orders.Include(o => o.OrderItems).SingleOrDefaultAsync(o => o.OrderNumber == marker);
             if (existing is not null) return existing;
             var product = await db.Products.SingleAsync(p => p.Sku == sku);
-            // An interrupted previous fixture run can reuse its open cart.
-            var cart = await db.Carts.Include(c => c.Items).SingleOrDefaultAsync(c => c.UserId == buyer.Id && c.State == CartState.Open);
-            if (cart is null) { cart = new Cart { UserId = buyer.Id }; db.Carts.Add(cart); }
-            db.CartItems.RemoveRange(cart.Items);
-            cart.Items = [new CartItem { ProductId = product.Id, Quantity = quantity }];
+            // Retain the demo customer's live draft while the fixture uses a temporary checkout cart.
+            var savedCart = await db.Carts.SingleOrDefaultAsync(c => c.UserId == buyer.Id && c.State == CartState.Open);
+            if (savedCart is not null) { savedCart.State = CartState.Abandoned; await db.SaveChangesAsync(); }
+            var cart = new Cart { UserId = buyer.Id, Items = [new CartItem { ProductId = product.Id, Quantity = quantity }] };
+            db.Carts.Add(cart);
             await db.SaveChangesAsync();
-            var quote = await checkout.QuoteAsync(buyer.Id, default);
-            var receipt = await checkout.CompleteAsync(buyer.Id, new(quote.CartId, Guid.NewGuid().ToString("D"), quote.QuoteToken,
-                new MockCard { Number = "4242424242424242", ExpiryMonth = 12, ExpiryYear = DateTime.UtcNow.Year + 1, SecurityCode = "123" }), default);
-            var order = await db.Orders.Include(o => o.OrderItems).SingleAsync(o => o.Id == receipt.Receipt.OrderId);
-            order.OrderNumber = marker;
-            await db.SaveChangesAsync();
-            if (target is OrderStatus.InTransit or OrderStatus.Delivered)
+            try
             {
-                var view = (await deliveryService.ListAsync(0, default)).Items.Single(d => d.OrderId == order.Id);
-                view = await deliveryService.TransitionAsync(view.Id, new("InTransit", view.Version), default);
-                if (target == OrderStatus.Delivered) await deliveryService.TransitionAsync(view.Id, new("Delivered", view.Version), default);
+                // Only newly created fixture purchases use the demo clock. Existing paid snapshots are never rewritten.
+                var demoClock = new DemoClock(reference.AddDays(-daysAgo).AddHours(10));
+                var demoCheckout = new CheckoutService(db, scope.ServiceProvider.GetRequiredService<ICheckoutPaymentGateway>(), demoClock);
+                var demoDelivery = new DeliveryService(db, demoClock);
+                var demoInvoices = new InvoiceService(db, scope.ServiceProvider.GetRequiredService<IInvoiceStorage>(), demoClock);
+                var quote = await demoCheckout.QuoteAsync(buyer.Id, default);
+                var receipt = await demoCheckout.CompleteAsync(buyer.Id, new(quote.CartId, Guid.NewGuid().ToString("D"), quote.QuoteToken,
+                    new MockCard { Number = "4242424242424242", ExpiryMonth = 12, ExpiryYear = DateTime.UtcNow.Year + 1, SecurityCode = "123" }), default);
+                var order = await db.Orders.Include(o => o.OrderItems).SingleAsync(o => o.Id == receipt.Receipt.OrderId);
+                order.OrderNumber = marker;
+                await db.SaveChangesAsync();
+                if (target is OrderStatus.InTransit or OrderStatus.Delivered)
+                {
+                    var view = (await demoDelivery.ListAsync(0, default)).Items.Single(d => d.OrderId == order.Id);
+                    view = await demoDelivery.TransitionAsync(view.Id, new("InTransit", view.Version), default);
+                    if (target == OrderStatus.Delivered) await demoDelivery.TransitionAsync(view.Id, new("Delivered", view.Version), default);
+                }
+                await demoInvoices.EnsureAsync(order.Id, default);
+                await outbox.EnqueueAsync(order.Id, default);
+                return order;
             }
-            await invoices.EnsureAsync(order.Id, default);
-            await outbox.EnqueueAsync(order.Id, default);
-            return order;
+            finally
+            {
+                // Checkout updates cart state through SQL; reload before deciding whether the temporary cart is still open.
+                await db.Entry(cart).ReloadAsync();
+                if (cart.State == CartState.Open) { cart.State = CartState.Abandoned; await db.SaveChangesAsync(); }
+                if (savedCart is not null) { savedCart.State = CartState.Open; await db.SaveChangesAsync(); }
+            }
         }
 
         var delivered = await Purchase("DEMO-DELIVERED-001", "PHONE-001", 2, OrderStatus.Delivered);
@@ -180,6 +194,40 @@ public static class DemoSeedCommand
                     new ChatMessage { SenderUserId = support.Id, SenderKind = "Agent", Body = "Demo: I can help with that." }] });
             await db.SaveChangesAsync();
         }
+        // Separate stable markers extend older seeds without changing their existing orders or moderator decisions.
+        await Purchase("DEMO-REPORT-21D", "MONITORS-001", 1, OrderStatus.Delivered, daysAgo: 21);
+        await Purchase("DEMO-REPORT-14D", "WEARABLES-001", 1, OrderStatus.Delivered, daysAgo: 14);
+        await Purchase("DEMO-REPORT-7D", "ACCESSORIES-001", 1, OrderStatus.Delivered, daysAgo: 7);
+        var returnOrder = await Purchase("DEMO-RETURN-PENDING-001", "AUDIO-001", 1, OrderStatus.Delivered, daysAgo: 2);
+        var returnLine = returnOrder.OrderItems.Single();
+        if (!await db.ReturnRequests.AnyAsync(r => r.OrderItemId == returnLine.Id))
+        {
+            returnLine.ReturnRequestedQuantity = 1;
+            db.ReturnRequests.Add(new ReturnRequest { OrderItemId = returnLine.Id, UserId = customer.Id,
+                ProductId = returnLine.ProductId, Quantity = 1, Reason = "Demo: awaiting return receipt and review",
+                Status = ReturnStatus.Requested, RequestedAt = reference.AddHours(12) });
+            await db.SaveChangesAsync();
+        }
+        var waitingId = Guid.Parse("00000000-0000-4000-8000-000000000177");
+        if (!await db.Conversations.AnyAsync(c => c.PublicId == waitingId))
+        {
+            db.Conversations.Add(new Conversation { PublicId = waitingId, CustomerUserId = reviewer.Id,
+                Status = ConversationStatus.Waiting, CreatedAt = reference.AddHours(11),
+                Messages = [new ChatMessage { SenderUserId = reviewer.Id, SenderKind = "Customer",
+                    Body = "Demo: I need help with my delivered order.", SentAt = reference.AddHours(11) }] });
+            await db.SaveChangesAsync();
+        }
+        var tablet = await db.Products.SingleAsync(p => p.Sku == "TABLET-001");
+        if (!await db.Discounts.AnyAsync(d => d.Name == "Demo tablet discount"))
+        {
+            db.Discounts.Add(new Discount { Name = "Demo tablet discount", CreatedByUserId = salesManager.Id,
+                Rate = .15m, StartsAt = reference.AddDays(-1), EndsAt = reference.AddDays(30),
+                Products = [new DiscountProduct { ProductId = tablet.Id }] });
+            await db.SaveChangesAsync();
+        }
+        foreach (var productId in new[] { phone.Id, tablet.Id })
+            if (!await db.WishlistItems.AnyAsync(w => w.UserId == reviewer.Id && w.ProductId == productId))
+            { db.WishlistItems.Add(new WishlistItem { UserId = reviewer.Id, ProductId = productId }); await db.SaveChangesAsync(); }
         if (!await db.Carts.AnyAsync(c => c.UserId == customer.Id && c.State == CartState.Open))
         {
             db.Carts.Add(new Cart { UserId = customer.Id, Items = [new CartItem { ProductId = phone.Id, Quantity = 1 }] });
@@ -187,5 +235,10 @@ public static class DemoSeedCommand
         }
         Console.WriteLine("Demo fixtures ready. Private login credentials: .local/db-redesign/demo-accounts.json");
         return 0;
+    }
+
+    private sealed class DemoClock(DateTime utc) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(DateTime.SpecifyKind(utc, DateTimeKind.Utc));
     }
 }

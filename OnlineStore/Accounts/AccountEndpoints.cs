@@ -93,8 +93,9 @@ public static class AccountEndpoints
             return Results.NoContent();
         }).RequireAuthorization().AddEndpointFilter<CsrfFilter>();
 
-        auth.MapGet("/me", CurrentAccount).RequireAuthorization()
-            .WithMetadata(PrivateResponseMetadata.Instance);
+        // The page's session check (SCRUM-192). Not being logged in is a normal state, so it answers 200 with `null` and
+        // not 401: a browser prints every 401 in the console, whatever the page does with it. /api/me stays 401.
+        auth.MapGet("/me", CurrentSession).AllowAnonymous().WithMetadata(PrivateResponseMetadata.Instance);
 
         app.MapGet("/api/me", CurrentAccount)
             .WithName("GetCurrentAccount")
@@ -148,12 +149,24 @@ public static class AccountEndpoints
         }).AddEndpointFilter<CsrfFilter>();
     }
 
+    /// <summary>The current account, or the JSON value <c>null</c> when nobody is logged in (no, expired or revoked session).</summary>
+    private static async Task<IResult> CurrentSession(ClaimsPrincipal principal, StoreDbContext db, CancellationToken ct)
+    {
+        var account = await FindCurrentAccountAsync(principal, db, ct);
+        return account is null ? Results.Content("null", "application/json") : Results.Ok(account);
+    }
+
     private static async Task<IResult> CurrentAccount(ClaimsPrincipal principal, StoreDbContext db, CancellationToken ct)
     {
-        if (!long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
-            return Results.Unauthorized();
+        var account = await FindCurrentAccountAsync(principal, db, ct);
+        return account is null ? Results.Unauthorized() : Results.Ok(account);
+    }
+
+    private static async Task<CurrentAccountDto?> FindCurrentAccountAsync(ClaimsPrincipal principal, StoreDbContext db, CancellationToken ct)
+    {
+        if (!long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return null;
         var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Id == id, ct);
-        return user is null ? Results.Unauthorized() : Results.Ok(CurrentAccountDto.FromUser(user));
+        return user is null ? null : CurrentAccountDto.FromUser(user);
     }
 
     private static async ValueTask<object?> PrivateRequest(EndpointFilterInvocationContext context, EndpointFilterDelegate next)

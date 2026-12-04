@@ -2,5 +2,7 @@
    ("Out of stock" is the unavailable Button). Colors only from tokens. */
 .add-to-cart { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm); margin: var(--space-md) 0; }
 .add-to-cart .add-to-cart-quantity { width: 6rem; }
-.add-to-cart-ok, .add-to-cart-error { flex-basis: 100%; margin: 0; }
+.add-to-cart-ok, .add-to-cart-error, .add-to-cart-note { flex-basis: 100%; margin: 0; }
+/* SCRUM-163: shown while the typed amount is more than can be added. */
+.add-to-cart-note { color: var(--muted); font-size: 0.875rem; }
 .add-to-cart-error { color: var(--danger); }

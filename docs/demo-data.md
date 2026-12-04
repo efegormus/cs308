@@ -117,3 +117,43 @@ The CI MySQL job already sets the disposable connection and runs these tests.
 Without the variable, MySQL tests are skipped; a unit-only pass is not database
 verification. Review APIs/screens remain SCRUM-80/81/137/141; fixtures alone do not
 implement those features.
+
+## Sprint 4 role-screen extension (SCRUM-177)
+
+The full seed now adds four purchases to the original eight, retaining all older
+fixtures: three reporting orders (`DEMO-REPORT-21D`, `-14D`, `-7D`) and one delivered
+`DEMO-RETURN-PENDING-001` order with a Requested return. The new dates are relative
+to the preceding UTC day, with fixed hours, so no purchase is in the future and
+invoice/revenue views have several dates. The Requested return starts within
+30 days of its confirmed purchase, has no receipt/approval/refund yet, and leaves
+inventory unchanged until actual processing. The old approved return stays intact.
+
+A second support conversation, with stable public ID ending `000177`, waits for
+an agent and contains a customer message. The existing active conversation and
+PDF attachment are retained. Attachment download/UI depends on SCRUM-166; this
+seed does not implement that feature. Two campaigns cover the phone and tablet,
+and the second customer has wishlist entries for both. Sold-out products and all
+required product fields remain in the original catalog.
+
+Named markers make repeat runs idempotent: existing purchase dates and paid prices,
+passwords, review/return decisions, agent assignments and stock edits are retained.
+Temporary fixture checkout carts preserve the demo customer's existing draft.
+The new purchases are backdated only when first created through the checkout,
+delivery and invoice services with an isolated fixture clock. Existing issued
+invoices and payment snapshots are never rewritten. As with the original 30-day
+campaign, time-sensitive examples age naturally; reseeding does not falsify history.
+
+For a clean rehearsal with the documented private native MySQL setup, use this
+single **destructive local reset** command only when you intend to replace the demo:
+
+```sh
+.local/db-redesign/venv/bin/python scripts/redesign_db.py reset --reset-local
+```
+
+It backs up the local `onlinestore` database, private account/key files and invoices,
+then recreates that local database, migrates and runs `--seed-demo`. For an additive
+upgrade use the same helper's `seed` command instead. Keep the backup private.
+The five role/customer credentials remain in ignored
+`.local/db-redesign/demo-accounts.json`; never put their passwords in a PR.
+Every machine uses the same SKU/order markers, scenarios and relative UTC dates;
+passwords remain independently generated per machine for security.
