@@ -10,9 +10,10 @@ test("the product manager's menu is Overview, Deliveries, Reviews, Low stock, St
   ]);
 });
 
-test("the sales manager's menu is Overview, Invoices, Pricing and Discounts, in that order", () => {
+test("the sales manager's menu is Overview, Invoices, Pricing, Discounts and Returns, in that order", () => {
   assert.deepEqual(adminSections("SalesManager").map(item => [item.label, item.path]), [
-    ["Overview", "/manage"], ["Invoices", "/manage/invoices"], ["Pricing", "/manage/pricing"], ["Discounts", "/manage/discounts"]
+    ["Overview", "/manage"], ["Invoices", "/manage/invoices"], ["Pricing", "/manage/pricing"], ["Discounts", "/manage/discounts"],
+    ["Returns", "/manage/returns"]
   ]);
 });
 
@@ -49,4 +50,9 @@ test("a section segment resolves only to the role's own sections", () => {
 test("only the sales manager has the Pricing section", () => {
   assert.equal(resolveSection("SalesManager", "pricing").id, "pricing");
   assert.equal(resolveSection("ProductManager", "pricing"), null);
+});
+
+test("only the sales manager has the Returns section", () => {
+  assert.equal(resolveSection("SalesManager", "returns").id, "returns");
+  assert.equal(resolveSection("ProductManager", "returns"), null);
 });
