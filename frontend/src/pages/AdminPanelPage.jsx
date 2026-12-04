@@ -28,7 +28,7 @@ import { fetchDeliveries } from "../lib/purchase-api.js";
 import { formatPrice } from "../lib/product-display.js";
 import { discountTiming } from "../lib/discount-cards.js";
 import { groupInvoicesByDay, invoiceSummary } from "../lib/invoice-groups.js";
-import { fetchProfitReport } from "../lib/profit-report.js";
+import { fetchProfitReport, hasTrend } from "../lib/profit-report.js";
 import { DEFAULT_DAYS, OVERVIEW_PERIODS, overviewPeriods, parseDays, percentChange } from "../lib/sales-overview.js";
 import { useRequest } from "../lib/useRequest.js";
 import "../components/ui/Table.css";
@@ -267,6 +267,8 @@ function SalesOverview({ dashboard, days, periods, onDays }) {
   const profit = useResource(loadProfit);
   const previousProfit = useResource(loadPreviousProfit);
   const report = profit.data;
+  // A sparkline of one or two days with sales is a spike, so the cards draw one only from MIN_TREND_DAYS days up.
+  const trendOf = key => report && hasTrend(report.days) ? report.days.map(item => item[key]) : undefined;
   const change = (now, before) => now === undefined || before === undefined ? null : percentChange(now, before);
   const first = formatShortDay(periods.current.from, "UTC");
   const last = formatShortDay(new Date(Date.parse(periods.current.to) - 1), "UTC");
@@ -289,9 +291,9 @@ function SalesOverview({ dashboard, days, periods, onDays }) {
       <KpiCard index={1} kind="money" label="Refunds" value={data.refunds} icon={OVERVIEW_ICONS.refunds} color="danger" days={days}
         change={change(data.refunds, previous.data?.refunds)} higherIsBad />
       <KpiCard index={2} kind="money" label="Net revenue" value={data.netRevenue} icon={OVERVIEW_ICONS.net} days={days} hero
-        change={change(data.netRevenue, previous.data?.netRevenue)} trend={report?.days.map(item => item.revenue)} />
+        change={change(data.netRevenue, previous.data?.netRevenue)} trend={trendOf("revenue")} />
       <KpiCard index={3} kind="money" label="Profit" value={report ? report.profit : null} icon={OVERVIEW_ICONS.profit} color="ok-fg"
-        days={days} change={change(report?.profit, previousProfit.data?.profit)} trend={report?.days.map(item => item.profit)} />
+        days={days} change={change(report?.profit, previousProfit.data?.profit)} trend={trendOf("profit")} />
     </div>}
     <ProfitChart report={report} loading={profit.loading} error={profit.error} onRetry={profit.retry} days={days} />
     <div className="admin-overview-row">

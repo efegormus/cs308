@@ -2,8 +2,8 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import { formatAxis, formatMoney, formatShortDay, formatWeekdayDay, utcDay } from "../../lib/admin-format.js";
 import { MOTION, reducedMotion, startTween } from "../../lib/motion.js";
 import {
-  chartFrame, chartScales, chartSummary, labelHidden, labelledDays, nearestDayIndex, pillTop, profitHighlights, SERIES,
-  stackedPaths, tooltipPosition
+  chartFrame, chartScales, chartSummary, hasTrend, labelHidden, labelledDays, nearestDayIndex, pillTop, profitHighlights,
+  salesDayCount, SERIES, stackedPaths, tooltipPosition
 } from "../../lib/profit-report.js";
 import { formatPrice } from "../../lib/product-display.js";
 import { ErrorState } from "../RequestStates.js";
@@ -55,6 +55,9 @@ export default function ProfitChart({ report, loading, error, onRetry, days }) {
     [report, frame.width, frame.compact]);
   const paths = useMemo(() => scales ? stackedPaths(series, scales) : null, [scales]);
   const highlights = useMemo(() => profitHighlights(series), [report]);
+  // One or two days with sales draw one sharp spike, not a trend: say so and show the table instead (SCRUM-191).
+  const salesDays = salesDayCount(series);
+  const sparse = salesDays > 0 && !hasTrend(series);
   const plotBottom = frame.height - frame.bottom;
   const pill = pillTop(plotBottom);
 
@@ -130,15 +133,20 @@ export default function ProfitChart({ report, loading, error, onRetry, days }) {
         <li><i className="admin-chart-swatch admin-chart-swatch--cost" aria-hidden="true" />Cost <b>{formatMoney(report.cost)}</b></li>
         <li><i className="admin-chart-swatch admin-chart-swatch--profit-band" aria-hidden="true" />Profit <b>{formatMoney(report.profit)}</b></li>
       </ul>
-      {highlights ? <p className="admin-chart-note">Best day {dayLabel(highlights.best.date)} ({formatMoney(highlights.best.profit)} profit);
+      {highlights && highlights.best.date === highlights.worst.date
+        ? <p className="admin-chart-note">Sales on {dayLabel(highlights.best.date)} only ({formatMoney(highlights.best.profit)} profit).</p>
+        : highlights ? <p className="admin-chart-note">Best day {dayLabel(highlights.best.date)} ({formatMoney(highlights.best.profit)} profit);
         weakest day {dayLabel(highlights.worst.date)} ({formatMoney(highlights.worst.profit)}).</p>
         : <p className="admin-chart-note" role="status">No sales in this period yet.</p>}
+      {sparse && <p className="admin-chart-sparse" role="status">
+        Not enough data yet to draw a trend: only {salesDays} {salesDays === 1 ? "day" : "days"} with sales in this period. The numbers are in the table below.
+      </p>}
       {/* Compact: the numbers sit in a fixed row above the plot, so they never cover the title or the legend. */}
-      {frame.compact && <p className="admin-chart-row" aria-hidden="true">
+      {!sparse && frame.compact && <p className="admin-chart-row" aria-hidden="true">
         {day && shown ? <><strong key={active} className="admin-chart-roll">{formatWeekdayDay(utcDay(day.date), "UTC")}</strong>{values}</>
           : <span className="admin-chart-row-hint">Touch the chart to read a day.</span>}
       </p>}
-      <div className="admin-chart-plot">
+      {!sparse && <div className="admin-chart-plot">
         <svg ref={svg} width={frame.width} height={frame.height} viewBox={`0 0 ${frame.width} ${frame.height}`} role="img" tabIndex={0}
           aria-label={chartSummary(report)} onPointerMove={pick} onPointerDown={pick} onPointerLeave={event => { if (event.pointerType !== "touch") setActive(null); }}
           onKeyDown={keyDown} onBlur={() => setActive(null)}>
@@ -189,8 +197,8 @@ export default function ProfitChart({ report, loading, error, onRetry, days }) {
         </span>}
         {/* Screen readers hear the chosen day once, with its final numbers. */}
         <p className="admin-sr" role="status">{day ? `${formatWeekdayDay(utcDay(day.date), "UTC")}: revenue ${formatMoney(day.revenue)}, cost ${formatMoney(day.cost)}, profit ${formatMoney(day.profit)}` : ""}</p>
-      </div>
-      <details className="admin-chart-table">
+      </div>}
+      <details className="admin-chart-table" open={sparse}>
         <summary>Show the numbers as a table</summary>
         <Table columns={tableColumns} rows={series} rowKey={row => row.date} caption="Revenue, cost and profit per day" />
       </details>
