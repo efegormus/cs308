@@ -5,6 +5,7 @@ using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -71,6 +72,36 @@ public class InvoiceListApiTests
         Assert.Equal($"/api/sales/invoices/{invoice.OrderId}", invoice.PdfUrl);
         Assert.Equal(1, list.Count);
         Assert.DoesNotContain("PRIVATE", body);
+    }
+
+    [Theory]
+    [InlineData(false, "attachment")]
+    [InlineData(true, "inline")]
+    public async Task ThePdfIsSavedByDefaultAndShownInlineOnRequest(bool inline, string disposition)
+    {
+        var context = new DefaultHttpContext
+        {
+            RequestServices = new ServiceCollection().AddLogging().BuildServiceProvider(),
+            Response = { Body = new MemoryStream() }
+        };
+
+        await InvoiceEndpoints.Pdf(new InvoiceFile("INV-2026-000001.pdf", [1, 2, 3]), inline).ExecuteAsync(context);
+
+        Assert.Equal("application/pdf", context.Response.ContentType);
+        var header = context.Response.Headers.ContentDisposition.ToString();
+        Assert.StartsWith(disposition, header);
+        Assert.Contains("INV-2026-000001.pdf", header);
+        Assert.Equal(3, context.Response.Body.Length);
+    }
+
+    [Fact]
+    public async Task AMissingInvoiceAnswers404()
+    {
+        var context = new DefaultHttpContext { RequestServices = new ServiceCollection().AddLogging().BuildServiceProvider() };
+
+        await InvoiceEndpoints.Pdf(null, inline: true).ExecuteAsync(context);
+
+        Assert.Equal(StatusCodes.Status404NotFound, context.Response.StatusCode);
     }
 
     private sealed class TestServer : IAsyncDisposable

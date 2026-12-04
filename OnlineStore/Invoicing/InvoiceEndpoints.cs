@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Net.Http.Headers;
 using OnlineStore.Accounts;
 using OnlineStore.Dashboards;
 using OnlineStore.Data;
@@ -34,8 +35,10 @@ public static class InvoiceEndpoints
         // Sales managers (invoice lists, SCRUM-75) and product managers (delivery department) may read any invoice.
         foreach (var staff in new[] { app.MapSalesManagerApi(), app.MapProductManagerApi() })
         {
+            // ?inline=true shows the PDF in the browser (open in a tab, print) instead of saving it (SCRUM-86).
             staff.AddEndpointFilter<PurchaseErrorFilter>().MapGet("/invoices/{orderId:long}",
-                async (long orderId, InvoiceService invoices, CancellationToken ct) => Pdf(await invoices.GetPdfAsync(orderId, ct)));
+                async (long orderId, bool? inline, InvoiceService invoices, CancellationToken ct) =>
+                    Pdf(await invoices.GetPdfAsync(orderId, ct), inline == true));
         }
     }
 
@@ -83,6 +86,20 @@ public static class InvoiceEndpoints
             && char.IsAsciiDigit(value[offsetStart + 4]) && char.IsAsciiDigit(value[offsetStart + 5]);
     }
 
-    private static IResult Pdf(InvoiceFile? file) =>
-        file is null ? Results.NotFound() : Results.File(file.Content, "application/pdf", file.FileName);
+    public static IResult Pdf(InvoiceFile? file, bool inline = false) =>
+        file is null ? Results.NotFound()
+        : inline ? new InlinePdfResult(file)
+        : Results.File(file.Content, "application/pdf", file.FileName);
+
+    // Content-Disposition: inline keeps the file name, so saving from the browser's viewer still names it INV-....pdf.
+    private sealed class InlinePdfResult(InvoiceFile file) : IResult
+    {
+        public Task ExecuteAsync(HttpContext httpContext)
+        {
+            var disposition = new ContentDispositionHeaderValue("inline");
+            disposition.SetHttpFileName(file.FileName);
+            httpContext.Response.Headers.ContentDisposition = disposition.ToString();
+            return Results.File(file.Content, "application/pdf").ExecuteAsync(httpContext);
+        }
+    }
 }
