@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addToCartError, clampQuantity, maxAddQuantity, withCsrfRetry } from "./add-to-cart.js";
+import {
+  addToCartError, clampQuantity, maxAddQuantity, quantityLimitNote, quantityToAdd, settledQuantityText, withCsrfRetry
+} from "./add-to-cart.js";
 
 test("maxAddQuantity is the stock, capped at 99, and 0 when there is nothing to add", () => {
   assert.equal(maxAddQuantity(5), 5);
@@ -19,6 +21,46 @@ test("clampQuantity keeps the box between 1 and the maximum", () => {
   assert.equal(clampQuantity("", 5), 1);
   assert.equal(clampQuantity("abc", 5), 1);
   assert.equal(clampQuantity("2.9", 5), 2);
+});
+
+test("quantityToAdd lets the box be empty while the customer types", () => {
+  assert.equal(quantityToAdd("", 8), null);
+  assert.equal(quantityToAdd("   ", 8), null);
+  assert.equal(quantityToAdd(undefined, 8), null);
+});
+
+test("deleting the 1 and typing 5 adds 5, not 15 (SCRUM-163)", () => {
+  // Stock 8: the box holds "1", Backspace leaves "", then the customer types "5".
+  let text = "1";
+  text = text.slice(0, -1);
+  assert.equal(quantityToAdd(text, 8), null);
+  text += "5";
+  assert.equal(text, "5");
+  assert.equal(quantityToAdd(text, 8), 5);
+});
+
+test("quantityToAdd keeps a typed amount between 1 and the maximum", () => {
+  assert.equal(quantityToAdd("3", 8), 3);
+  assert.equal(quantityToAdd("15", 8), 8);
+  assert.equal(quantityToAdd("2.9", 8), 2);
+  assert.equal(quantityToAdd("0", 8), null);
+  assert.equal(quantityToAdd("-2", 8), null);
+  assert.equal(quantityToAdd("abc", 8), null);
+});
+
+test("settledQuantityText puts a valid amount in the box when it loses focus", () => {
+  assert.equal(settledQuantityText("", 8), "1");
+  assert.equal(settledQuantityText("0", 8), "1");
+  assert.equal(settledQuantityText("5", 8), "5");
+  assert.equal(settledQuantityText("12", 8), "8");
+  assert.equal(settledQuantityText(" 4 ", 8), "4");
+});
+
+test("quantityLimitNote warns only when the amount is above the maximum", () => {
+  assert.equal(quantityLimitNote("5", 8), null);
+  assert.equal(quantityLimitNote("8", 8), null);
+  assert.equal(quantityLimitNote("", 8), null);
+  assert.match(quantityLimitNote("15", 8), /Only 8 can be added/);
 });
 
 test("addToCartError gives a fixed sentence per status", () => {
