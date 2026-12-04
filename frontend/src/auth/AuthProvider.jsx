@@ -1,6 +1,6 @@
 // The React version of window.StoreAuth from wwwroot/js/auth.js. The API contract is in docs/authentication.md.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { parseAccount, runHooks } from "../lib/auth-utils.js";
+import { fetchCurrentAccount, runHooks } from "../lib/auth-utils.js";
 import { mergeGuestCart } from "../lib/purchase-api.js";
 
 const REQUEST_TIMEOUT_MS = 10000;
@@ -16,19 +16,6 @@ async function fetchToken() {
   const { token } = await response.json();
   if (typeof token !== "string" || !token) throw new Error("Invalid CSRF response.");
   return token;
-}
-
-// Never rejects.
-async function fetchAccount() {
-  try {
-    const response = await fetch("/api/auth/me", {
-      headers: { Accept: "application/json" }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-    });
-    // 401 is the normal answer for a guest.
-    return response.ok ? parseAccount(await response.json()) : null;
-  } catch {
-    return null;
-  }
 }
 
 async function postLogout(token) {
@@ -146,7 +133,7 @@ export function AuthProvider({ children }) {
     // StrictMode runs effects twice in development. As on the old pages, there is one check per page load.
     if (sessionChecked.current) return;
     sessionChecked.current = true;
-    fetchAccount().then(async found => {
+    fetchCurrentAccount({ timeoutMs: REQUEST_TIMEOUT_MS }).then(async found => {
       if (found?.role === "Customer") await restoreGuestCart();
       setAccount(found);
       setAuthReady(true);

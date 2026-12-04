@@ -44,7 +44,8 @@ All paths use the same origin as the site, JSON and camelCase properties.
 | GET /api/auth/csrf | Public | 200 `{ "token": "..." }`, plus CSRF cookie |
 | POST /api/auth/register | Public + CSRF | Name/email/taxId/homeAddress/password → 201 account; 400 invalid input; 409 duplicate |
 | POST /api/auth/login | Public + CSRF | Email/password → 200 account + session cookie; 401 bad credentials |
-| GET /api/auth/me, GET /api/me | Authenticated | 200 id/name/email/role/roles; 401 without valid session |
+| GET /api/me | Authenticated | 200 id/name/email/role/roles; 401 without valid session |
+| GET /api/auth/me | Public | The page's session check. 200 id/name/email/role/roles when logged in; 200 with the JSON value `null` when nobody is logged in (no, expired or revoked session). Not a 401, because a browser prints every 401 in the console (SCRUM-192) |
 | POST /api/auth/logout | Authenticated + CSRF | 204; revokes sessions and clears cookie |
 | GET /api/customer/profile | Customer only | Own id/name/email/taxId/homeAddress; 401/403 otherwise |
 | PUT /api/customer/profile | Customer only + CSRF | Name/taxId/homeAddress → 200 own profile (same shape as GET); 400 invalid input or unknown property (`email`, `id`, `role` …); 409 changed at the same time; 401/403 otherwise |
@@ -91,7 +92,8 @@ There are no browser-stored bearer tokens and no wildcard credentialed CORS.
 
 `AuthProvider` in `frontend/src/auth/AuthProvider.jsx` is the shared client for this
 API. It wraps the whole React app, so a component reads it with `useAuth()`. It checks
-`/api/auth/me` once per page load; a guest gets 401, which is normal and shows no error.
+`/api/auth/me` once per page load; a guest gets 200 with `null`, which is normal and shows no error and no console
+message. A real failure (a 5xx status, a network error) is reported once in the console and treated as logged out.
 
 ```js
 const {

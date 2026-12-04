@@ -79,7 +79,7 @@ public class AccountTests
         // 2. Kayıt başarılı olsa bile kullanıcı henüz giriş yapmış olmamalı.
         var beforeLogin = await client.GetAsync("/api/auth/me");
 
-        Assert.Equal(HttpStatusCode.Unauthorized, beforeLogin.StatusCode);
+        await AssertNoSessionAsync(beforeLogin);
         var anonymousCurrent = await client.GetAsync("/api/me");
         Assert.Equal(HttpStatusCode.Unauthorized, anonymousCurrent.StatusCode);
         Assert.Equal("no-store", anonymousCurrent.Headers.CacheControl!.ToString());
@@ -185,7 +185,7 @@ public class AccountTests
         Assert.Equal("no-store", (await client.GetAsync("/api/auth/me")).Headers.CacheControl!.ToString());
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/management/session")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await PostAsync(client, "/api/auth/logout", new { })).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/auth/me")).StatusCode);
+        await AssertNoSessionAsync(await client.GetAsync("/api/auth/me"));
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public class AccountTests
         var unknown = await PostAsync(client, "/api/auth/login", new LoginRequest("unknown@example.com", "wrong"));
         Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
         Assert.Equal(await wrong.Content.ReadAsStringAsync(), await unknown.Content.ReadAsStringAsync());
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/auth/me")).StatusCode);
+        await AssertNoSessionAsync(await client.GetAsync("/api/auth/me"));
     }
 
     [Theory]
@@ -213,7 +213,7 @@ public class AccountTests
         await PostAsync(client, "/api/auth/login", new LoginRequest(Registration.Email, Password));
         using (var scope = app.Services.CreateScope())
             Assert.True(await scope.ServiceProvider.GetRequiredService<AccountService>().SetRoleAsync(Registration.Email!, role));
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/auth/me")).StatusCode);
+        await AssertNoSessionAsync(await client.GetAsync("/api/auth/me"));
         Assert.Equal(HttpStatusCode.OK, (await PostAsync(client, "/api/auth/login", new LoginRequest(Registration.Email, Password))).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/management/session")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/customer/profile")).StatusCode);
@@ -234,7 +234,7 @@ public class AccountTests
             scope.ServiceProvider.GetRequiredService<PasswordService>().SetPassword(user, "A different long password!");
             await db.SaveChangesAsync();
         }
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/auth/me")).StatusCode);
+        await AssertNoSessionAsync(await client.GetAsync("/api/auth/me"));
         Assert.Equal(HttpStatusCode.Unauthorized, (await PostAsync(client, "/api/auth/login", new LoginRequest(Registration.Email, Password))).StatusCode);
     }
 
@@ -269,7 +269,7 @@ public class AccountTests
         Assert.Equal(HttpStatusCode.NoContent, (await PostAsync(client, "/api/auth/logout", new { })).StatusCode);
         using var replay = app.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
         replay.DefaultRequestHeaders.Add("Cookie", oldCookie);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await replay.GetAsync("/api/auth/me")).StatusCode);
+        await AssertNoSessionAsync(await replay.GetAsync("/api/auth/me"));
     }
 
     [Fact]
@@ -380,9 +380,18 @@ public class AccountTests
 
         // Çıkıştan sonra oturum artık aktif olmamalı.
         var afterLogout = await client.GetAsync("/api/auth/me");
-        Assert.Equal(HttpStatusCode.Unauthorized, afterLogout.StatusCode);
+        await AssertNoSessionAsync(afterLogout);
     }
 
+
+    // SCRUM-192: "nobody is logged in" is a normal answer of the page's session check, not an error, so it is 200 with the
+    // JSON value null. A browser prints every 401 in the console, whatever the page does with it.
+    private static async Task AssertNoSessionAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("null", (await response.Content.ReadAsStringAsync()).Trim());
+        Assert.Equal("no-store", response.Headers.CacheControl!.ToString());
+    }
 
     private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string path, object body)
     {
