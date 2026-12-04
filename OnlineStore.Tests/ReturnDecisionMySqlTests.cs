@@ -8,7 +8,7 @@ using static OnlineStore.Tests.ReturnRequestMySqlTests;
 namespace OnlineStore.Tests;
 
 // SCRUM-90 on real MySQL: the sales manager approves (stock back, paid price refunded once, customer told) or rejects
-// (units returnable again, customer told) a return request.
+// (units returnable again, customer told) a return request. The refund email goes through the email outbox (SCRUM-161).
 [Collection("MySql")]
 public class ReturnDecisionMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixture>
 {
@@ -33,6 +33,23 @@ public class ReturnDecisionMySqlTests(MySqlFixture fixture) : IClassFixture<MySq
         await using var db = fixture.Create();
         var service = new ReturnDecisionService(db, TimeProvider.System, new ReturnService(db, TimeProvider.System), mail);
         return approve ? await service.ApproveAsync(p.Manager.Id, id, default) : await service.RejectAsync(p.Manager.Id, id, note, default);
+    }
+
+    private sealed class TimeoutSender : IDiscountEmailSender
+    {
+        public Task SendAsync(DiscountEmailMessage message, CancellationToken ct) => throw new TimeoutException();
+    }
+
+    private async Task<bool> DispatchAsync(IDiscountEmailSender mail)
+    {
+        await using var db = fixture.Create();
+        return await new RefundNoticeDispatcher(db, mail, TimeProvider.System).DispatchOneAsync(default);
+    }
+
+    private async Task<InvoiceEmailDelivery> ReadOutboxAsync()
+    {
+        await using var db = fixture.Create();
+        return await db.InvoiceEmailDeliveries.AsNoTracking().SingleAsync();
     }
 
     private async Task<int> StockAsync(Purchase p)
@@ -69,9 +86,22 @@ public class ReturnDecisionMySqlTests(MySqlFixture fixture) : IClassFixture<MySq
         var notification = await check.Notifications.AsNoTracking().SingleAsync();
         Assert.Equal(NotificationKind.RefundApproved, notification.Kind);
         Assert.Equal(p.Buyer.Id, notification.UserId);
+
+        // SCRUM-161: the refund email is not sent inline; it waits in the email outbox, tied to the refund.
+        Assert.Empty(mail.Messages);
+        var queued = await check.InvoiceEmailDeliveries.AsNoTracking().SingleAsync();
+        Assert.Equal("RefundNotice", queued.Kind);
+        Assert.Equal(refund.Id, queued.RefundId);
+        Assert.Null(queued.InvoiceId);
+        Assert.Equal("Pending", queued.Status);
+
+        Assert.True(await DispatchAsync(mail));
         var email = Assert.Single(mail.Messages);
         Assert.Equal("return-buyer@example.com", email.Recipient);
         Assert.Contains("170.00 TRY", email.Body);
+        Assert.Equal("Sent", (await ReadOutboxAsync()).Status);
+        Assert.False(await DispatchAsync(mail));
+        Assert.Single(mail.Messages);
     }
 
     [MySqlFact]
@@ -84,6 +114,7 @@ public class ReturnDecisionMySqlTests(MySqlFixture fixture) : IClassFixture<MySq
         await using var check = fixture.Create();
         Assert.Equal(1, await check.Refunds.CountAsync());
         Assert.Equal(1, await check.Notifications.CountAsync());
+        Assert.Equal(1, await check.InvoiceEmailDeliveries.CountAsync());
     }
 
     [MySqlFact]
@@ -132,11 +163,43 @@ public class ReturnDecisionMySqlTests(MySqlFixture fixture) : IClassFixture<MySq
     }
 
     [MySqlFact]
-    public async Task MySql_Approve_MailFailure_KeepsTheApproval()
+    public async Task MySql_RefundEmail_UnexpectedFailureStopsWithoutUndoingTheApproval()
     {
         var (p, id) = await RequestedAsync();
-        var result = await DecideAsync(p, id, approve: true, mail: new FailingSender());
+        var result = await DecideAsync(p, id, approve: true);
         Assert.Equal("Approved", result.Request.Status);
+
+        Assert.True(await DispatchAsync(new FailingSender()));
+        var failed = await ReadOutboxAsync();
+        Assert.Equal("Failed", failed.Status); // An unexpected error is not retried forever, like invoice emails.
+        Assert.Equal(1, failed.AttemptCount);
+        Assert.Equal("unexpected_failure", failed.LastErrorCode);
         Assert.Equal(StockAfterPurchase + 1, await StockAsync(p));
+        await using var check = fixture.Create();
+        Assert.Equal(ReturnStatus.Approved, (await check.ReturnRequests.AsNoTracking().SingleAsync()).Status);
+    }
+
+    [MySqlFact]
+    public async Task MySql_RefundEmail_TransientFailureIsRetriedLater()
+    {
+        var (p, id) = await RequestedAsync();
+        await DecideAsync(p, id, approve: true);
+        Assert.True(await DispatchAsync(new TimeoutSender()));
+        var pending = await ReadOutboxAsync();
+        Assert.Equal("Pending", pending.Status);
+        Assert.Equal("send_timeout", pending.LastErrorCode);
+        Assert.True(pending.NextAttemptAt > DateTime.UtcNow);
+        Assert.False(await DispatchAsync(new LocalDiscountEmailSender())); // Not due yet.
+    }
+
+    [MySqlFact]
+    public async Task MySql_Reject_HasNoRefundSoItsEmailIsSentDirectly()
+    {
+        var (p, id) = await RequestedAsync();
+        var mail = new LocalDiscountEmailSender();
+        await DecideAsync(p, id, approve: false, mail: mail);
+        Assert.Single(mail.Messages);
+        await using var check = fixture.Create();
+        Assert.Empty(await check.InvoiceEmailDeliveries.ToListAsync());
     }
 }

@@ -24,7 +24,8 @@ public sealed record ReturnDecisionInput(string? Note)
 public sealed record ReturnDecision(ReturnRequestView Request, bool AlreadyDecided, int StockRestored, decimal Refunded);
 
 // SCRUM-90: the sales manager approves a return once the product is back (stock goes up, the paid price is refunded)
-// or rejects it (the units become returnable again). The customer gets an in-app notification and an email.
+// or rejects it (the units become returnable again). The customer gets an in-app notification and an email: the refund
+// email goes through the email outbox (SCRUM-161), the rejection email is sent directly.
 public sealed class ReturnDecisionService(StoreDbContext db, TimeProvider clock, ReturnService returns,
     IDiscountEmailSender? mail = null, ILogger<ReturnDecisionService>? log = null)
 {
@@ -73,8 +74,8 @@ public sealed class ReturnDecisionService(StoreDbContext db, TimeProvider clock,
         request.ReviewNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
 
         var amount = ReturnPolicy.RefundAmount(line.UnitPrice, request.Quantity);
-        var money = amount.ToString("0.00", CultureInfo.InvariantCulture);
         string title, body;
+        var queued = false;
         if (approve)
         {
             // Approving confirms that the product arrived back, so receipt and approval are stored together.
@@ -88,20 +89,31 @@ public sealed class ReturnDecisionService(StoreDbContext db, TimeProvider clock,
 
             // Like a cancellation, the mock gateway has no refund call, so the refund is Completed right away. One refund
             // per return request is enforced by UX_Refunds_ReturnRequest and the idempotency key.
+            (title, body) = ApprovalText(request.Quantity, line.ProductName, order.Id, amount);
             if (amount > 0)
             {
                 var payment = await db.Payments.SingleAsync(value => value.OrderId == order.Id
                     && value.Status == PaymentStatus.Confirmed, ct);
-                db.Refunds.Add(new Refund
+                var refund = new Refund
                 {
                     OrderId = order.Id, PaymentId = payment.Id, ReturnRequest = request, Reason = "Return", Amount = amount,
                     IdempotencyKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"return:{returnId}"))),
                     Status = "Completed", CreatedAt = now, RefundedAt = now
-                });
+                };
+                db.Refunds.Add(refund);
+                await db.SaveChangesAsync(ct);
+                // SCRUM-161: the refund email is queued in the email outbox in the same transaction, so it is sent (and
+                // retried) by RefundNoticeDispatcher even if the process stops right after the commit.
+                if (!string.IsNullOrWhiteSpace(order.EmailSnapshot))
+                {
+                    db.InvoiceEmailDeliveries.Add(new InvoiceEmailDelivery
+                    {
+                        Kind = RefundNoticeDispatcher.Kind, RefundId = refund.Id, DedupKey = $"refund:{refund.Id}",
+                        RecipientUserId = order.UserId, RecipientSnapshot = order.EmailSnapshot, CreatedAt = now, NextAttemptAt = now
+                    });
+                    queued = true;
+                }
             }
-            title = "Your return was approved";
-            body = $"We received {request.Quantity} x {line.ProductName} from order #{order.Id} and refunded {money} TRY, "
-                + "the price you paid, to your card.";
         }
         else
         {
@@ -119,13 +131,19 @@ public sealed class ReturnDecisionService(StoreDbContext db, TimeProvider clock,
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
 
-        var email = string.IsNullOrWhiteSpace(order.EmailSnapshot) ? null
+        // An approval's email is already in the outbox; a rejection has no refund to point to, so it is sent directly.
+        var email = queued || string.IsNullOrWhiteSpace(order.EmailSnapshot) ? null
             : new DiscountEmailMessage(order.EmailSnapshot, title, body, $"<return-{returnId}-{wanted.ToString().ToLowerInvariant()}@onlinestore.invalid>");
         return (new ReturnDecision(await returns.ViewAsync(returnId, ct), false, approve ? request.Quantity : 0,
             approve ? amount : 0m), email);
     }
 
-    // The email goes out after the commit, through the same plain-text sender (Local or SMTP) as the wishlist discount
+    public static (string Subject, string Body) ApprovalText(int quantity, string productName, long orderId, decimal amount) =>
+        ("Your return was approved",
+         $"We received {quantity} x {productName} from order #{orderId} and refunded "
+            + $"{amount.ToString("0.00", CultureInfo.InvariantCulture)} TRY, the price you paid, to your card.");
+
+    // A rejection email goes out after the commit, through the same plain-text sender (Local or SMTP) as the wishlist discount
     // emails. A mail problem never undoes the decision: the in-app notification is already stored.
     private async Task SendAsync(DiscountEmailMessage? email, long returnId, CancellationToken ct)
     {
