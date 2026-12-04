@@ -64,6 +64,7 @@ builder.Services.AddScoped<CheckoutService>();
 builder.Services.AddScoped<DeliveryService>();
 builder.Services.AddScoped<CancellationService>();
 builder.Services.AddScoped<ReturnService>();
+builder.Services.AddScoped<ReturnDecisionService>();
 builder.Services.AddScoped<ReviewService>();
 builder.Services.AddScoped<ModerationService>();
 builder.Services.AddScoped<WishlistDiscountNotifier>();
