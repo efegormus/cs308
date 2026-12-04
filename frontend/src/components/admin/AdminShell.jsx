@@ -24,7 +24,7 @@ export default function AdminShell({ account, section, children }) {
     }
   }
 
-  return <div className="admin-shell" style={motionVars()}>
+  return <div className={`admin-shell${account.role === "ProductManager" ? " admin-product" : ""}`} style={motionVars()}>
     <nav className="admin-nav" aria-label="Management sections" onKeyDown={onKeyDown}>
       <button ref={toggle} type="button" className="admin-nav-toggle" aria-expanded={open} aria-controls={listId}
         onClick={() => setOpen(value => !value)}>
