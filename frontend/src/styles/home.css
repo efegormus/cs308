@@ -1,4 +1,5 @@
-/* The home page: one sortable 3D coverflow per category. Decisions and values: docs/ui-design.md.
+/* The home page. Since SCRUM-143 it is a hero, category cards, deals and popular products (rules at the end of this
+   file). The coverflow rules below are from the earlier one-coverflow-per-category page. Decisions: docs/ui-design.md.
    The approved source is docs/design/home-coverflow-prototype.html. Every rule is scoped to .home-page.
    Keyframes cannot be scoped, so their names start with home-. */
 .home-page {
@@ -195,4 +196,88 @@
   .home-page .ri, .home-page .cf-row, .home-page .cf-face, .home-page .cf-count span { animation: none !important; }
   .home-page .cf-card, .home-page .cf-face, .home-page .cf-halo, .home-page .cf-floor, .home-page .cf-panel, .home-page .cf-sub,
   .home-page .cf-arrow, .home-page .view-cursor .dot, .home-page .view-cursor .label { transition: none !important; }
+}
+
+/* SCRUM-143 (TA feedback): hero, category cards, deals and popular products. The deals and popular grids reuse the
+   /products product card (catalog-page), with 4 columns here because there is no sidebar. */
+.home-page main { display: flex; flex-direction: column; gap: 48px; }
+.home-page .home-hero {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: center; gap: var(--space-xxl);
+  min-height: 380px; padding: 48px; box-sizing: border-box; overflow: hidden;
+  border-radius: var(--radius-product); color: var(--header-fg);
+  background:
+    radial-gradient(circle at 85% 20%, rgba(59, 120, 245, 0.55), transparent 55%),
+    linear-gradient(135deg, var(--header) 0%, var(--header-panel) 55%, #12306e 100%);
+}
+.home-page .home-hero-text { display: flex; flex-direction: column; gap: var(--space-md); max-width: 34rem; }
+.home-page .home-hero-eyebrow { margin: 0; font: var(--type-label); color: var(--header-fg-soft); text-transform: uppercase; letter-spacing: 0.08em; }
+.home-page .home-hero h1 { margin: 0; font: 600 clamp(32px, 4.4vw, 52px)/1.1 var(--font-display); text-wrap: balance; }
+.home-page .home-hero-lead { margin: 0; font: var(--type-body-md); font-size: 18px; color: var(--header-fg-soft); }
+.home-page .home-hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-xs); }
+.home-page .home-hero a.ui-button { color: var(--accent-fg); text-decoration: none; }
+.home-page .home-hero a.home-hero-start { padding-inline: var(--space-xxl); background: var(--header-accent); }
+.home-page .home-hero a.home-hero-start:hover { background: var(--accent); box-shadow: 0 0 0 4px var(--header-accent-ring); }
+.home-page .home-hero a.ui-button--secondary { background: transparent; color: var(--header-fg); box-shadow: inset 0 0 0 1px var(--header-fg-soft); }
+.home-page .home-hero a.ui-button--secondary:hover { background: var(--header-hover); }
+.home-page .home-hero :focus-visible { outline-color: #ffb547; }
+
+/* Three product photos on white tiles, fanned out. Decoration only (aria-hidden). */
+.home-page .home-hero-visual { position: relative; height: 300px; }
+.home-page .home-hero-shot {
+  position: absolute; width: 46%; aspect-ratio: 1 / 1; object-fit: contain; padding: var(--space-md); box-sizing: border-box;
+  background: #ffffff; border-radius: var(--radius-product); box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
+}
+.home-page .home-hero-shot--1 { left: 27%; top: 0; z-index: 3; }
+.home-page .home-hero-shot--2 { left: 0; top: 18%; transform: rotate(-8deg) scale(0.85); z-index: 2; }
+.home-page .home-hero-shot--3 { right: 0; top: 18%; transform: rotate(8deg) scale(0.85); z-index: 1; }
+
+.home-page .home-section { display: flex; flex-direction: column; gap: var(--space-lg); }
+.home-page .home-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); flex-wrap: wrap; }
+.home-page .home-section-head h2 { margin: 0; font: var(--type-heading-md); }
+.home-page .home-section-head p { margin: 0; color: var(--muted); }
+.home-page .home-section-head a { display: inline-flex; align-items: center; min-height: var(--touch-target); font-weight: 600; }
+.home-page .home-empty { margin: 0; color: var(--muted); }
+
+.home-page .home-category-grid {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-md); margin: 0; padding: 0; list-style: none;
+}
+.home-page .home-category-card {
+  display: flex; flex-direction: column; gap: var(--space-xxs); height: 100%; box-sizing: border-box; padding: var(--space-sm);
+  border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow);
+  color: var(--fg); text-decoration: none; transition: transform var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
+}
+.home-page a.home-category-card { color: var(--fg); }
+.home-page .home-category-card:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: var(--shadow-menu); }
+.home-page .home-category-card img, .home-page .home-category-letter {
+  width: 100%; aspect-ratio: 400 / 310; border-radius: var(--radius-tile); margin-bottom: var(--space-xs);
+}
+.home-page .home-category-letter {
+  display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--accent);
+  font: 600 40px/1 var(--font-display);
+}
+.home-page .home-category-name { font: var(--type-heading-sm); font-size: 17px; }
+.home-page .home-category-count { font: var(--type-body-sm); color: var(--muted); }
+
+.home-page .catalog-page .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .home-page .home-category-card { transition: none; }
+  .home-page .home-category-card:hover { transform: none; }
+}
+@media (max-width: 1024px) {
+  .home-page .home-hero { grid-template-columns: minmax(0, 1fr); padding: 36px; }
+  .home-page .home-hero-visual { height: 240px; max-width: 460px; width: 100%; justify-self: center; }
+  .home-page .home-category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .home-page .catalog-page .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .home-page main { gap: 36px; }
+  .home-page .home-hero { padding: 28px 20px; min-height: 0; }
+  .home-page .home-hero-visual { height: 150px; }
+  .home-page .home-hero-actions .ui-button { flex: 1 1 100%; }
+  .home-page .home-category-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
+  /* One row per category: the picture shrinks to a 64px tile on the left. */
+  .home-page .home-category-card { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: var(--space-sm); align-items: center; }
+  .home-page .home-category-card img, .home-page .home-category-letter { grid-row: span 2; margin: 0; font-size: 24px; }
+  .home-page .catalog-page .product-grid { grid-template-columns: minmax(0, 1fr); }
 }
