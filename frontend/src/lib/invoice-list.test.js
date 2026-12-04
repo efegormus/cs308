@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaultInvoiceDays, fetchInvoiceList, invoicePdfUrl, invoiceRange, isInvoiceList } from "./invoice-list.js";
+import { defaultInvoiceDays, fetchInvoiceList, invoicePdfUrl, invoiceRange, isInvoiceList, parsePage } from "./invoice-list.js";
 
 process.env.TZ = "Europe/Istanbul";
 
 const list = () => ({
-  from: "2026-11-08T21:00:00Z", to: "2026-11-15T21:00:00Z", currencyCode: "TRY", count: 2, total: 300.5, truncated: false,
+  from: "2026-11-08T21:00:00Z", to: "2026-11-15T21:00:00Z", currencyCode: "TRY", count: 2, total: 300.5, page: 1, pageSize: 25, totalPages: 1,
   invoices: [
     { orderId: 802, invoiceNumber: "INV-2026-000802", issuedAt: "2026-11-12T10:00:00Z", customerName: "Grace Hopper",
       total: 100.5, currencyCode: "TRY", pdfUrl: "/api/sales/invoices/802" },
@@ -14,15 +14,16 @@ const list = () => ({
   ]
 });
 
-test("the documented invoice list is accepted, also when it is empty or cut", () => {
+test("the documented invoice list is accepted, also when it is empty or one page of many", () => {
   assert.equal(isInvoiceList(list()), true);
   assert.equal(isInvoiceList({ ...list(), count: 0, total: 0, invoices: [] }), true);
-  assert.equal(isInvoiceList({ ...list(), count: 600, total: 9000, truncated: true }), true);
+  assert.equal(isInvoiceList({ ...list(), count: 60, total: 9000, page: 3, totalPages: 3 }), true);
+  assert.equal(isInvoiceList({ ...list(), count: 60, page: 9, totalPages: 3, invoices: [] }), true);
 });
 
 test("a malformed invoice list is refused", () => {
   const row = list().invoices[0];
-  for (const change of [{ count: -1 }, { total: "300" }, { truncated: "no" }, { from: "yesterday" }, { invoices: null },
+  for (const change of [{ count: -1 }, { total: "300" }, { page: 0 }, { pageSize: 1 }, { totalPages: null }, { from: "yesterday" }, { invoices: null },
     { count: 1 }, { invoices: [{ ...row, customerName: null }] }, { invoices: [{ ...row, pdfUrl: "https://evil.example/x.pdf" }] },
     { invoices: [{ ...row, orderId: 0 }] }]) {
     assert.equal(isInvoiceList({ ...list(), ...change }), false, JSON.stringify(change));
@@ -47,6 +48,12 @@ test("the default filter is the last 30 days with today", () => {
   assert.deepEqual(defaultInvoiceDays(new Date("2026-12-04T10:00:00Z")), { from: "2026-11-05", to: "2026-12-04" });
 });
 
+test("a page from the address is a whole number from 1, anything else is page 1", () => {
+  assert.equal(parsePage("2"), 2);
+  assert.equal(parsePage("9999"), 9999);
+  for (const value of [null, "", "0", "-1", "1.5", "abc", "02", "10000"]) assert.equal(parsePage(value), 1, value);
+});
+
 test("the PDF address is the sales manager's invoice download", () => {
   assert.equal(invoicePdfUrl(801), "/api/sales/invoices/801");
 });
@@ -59,7 +66,9 @@ test("fetchInvoiceList sends the range and refuses an unexpected body", async t 
   });
   const range = { from: "2026-11-08T21:00:00.000Z", to: "2026-11-15T21:00:00.000Z" };
   assert.deepEqual(await fetchInvoiceList(range), list());
-  assert.equal(calls[0], `/api/sales/invoices?from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}`);
+  assert.equal(calls[0], `/api/sales/invoices?from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}&page=1`);
+  await fetchInvoiceList({ ...range, page: 3 }).catch(() => {});
+  assert.match(calls[1], /&page=3$/);
   await assert.rejects(fetchInvoiceList(range), { kind: "invalid-response" });
 });
 

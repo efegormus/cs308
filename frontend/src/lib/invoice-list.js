@@ -1,4 +1,4 @@
-// The sales manager's invoice list between two days (SCRUM-86; API: GET /api/sales/invoices, docs/invoices.md).
+// The sales manager's invoice list between two days, one page at a time (SCRUM-86, SCRUM-153; API: GET /api/sales/invoices, docs/invoices.md).
 // Pure apart from fetch, so Node can test it. The manager picks calendar days in their own time zone; the API gets the
 // half-open range [first day 00:00, the day after the last day 00:00) as UTC timestamps.
 import { dayKey } from "./admin-format.js";
@@ -19,8 +19,14 @@ const isListedInvoice = value => id(value?.orderId) && text(value.invoiceNumber)
 
 export function isInvoiceList(value) {
   return instant(value?.from) && instant(value.to) && text(value.currencyCode) && count(value.count)
-    && money(value.total) && typeof value.truncated === "boolean"
-    && Array.isArray(value.invoices) && value.invoices.every(isListedInvoice) && value.invoices.length <= value.count;
+    && money(value.total) && id(value.page) && id(value.pageSize) && id(value.totalPages)
+    && Array.isArray(value.invoices) && value.invoices.every(isListedInvoice)
+    && value.invoices.length <= Math.min(value.count, value.pageSize);
+}
+
+/** A page number from the address (?page=2): a whole number from 1, otherwise page 1. */
+export function parsePage(value) {
+  return /^[1-9]\d{0,3}$/.test(value ?? "") ? Number(value) : 1;
 }
 
 /** The PDF of one invoice for a sales manager. Only this address is used, whatever a response says. */
@@ -57,9 +63,9 @@ export function invoiceRange(fromDay, toDay) {
   return { from: first.toISOString(), to: end.toISOString() };
 }
 
-export async function fetchInvoiceList({ from, to, signal } = {}) {
+export async function fetchInvoiceList({ from, to, page = 1, signal } = {}) {
   signal?.throwIfAborted();
-  const query = new URLSearchParams({ from, to });
+  const query = new URLSearchParams({ from, to, page: String(page) });
   const response = await fetch(`/api/sales/invoices?${query}`, { signal, headers: { Accept: "application/json" } });
   if (!response.ok) throw { status: response.status, headers: response.headers };
   let data;
