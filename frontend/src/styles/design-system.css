@@ -45,6 +45,16 @@
   /* The veil behind a Modal (DESIGN.md, Components > Modal). */
   --backdrop: rgba(31, 41, 55, 0.5);
 
+  /* Sales overview chart and soft glow (SCRUM-172; DESIGN.md, Admin panel and Elevation). Cost is a soft red, not
+     --danger: a cost is not an error. --chart-fill-top is the top opacity of a band's fade; the glow values are
+     the corner glow and the halo strength, calmer in the light theme. */
+  --chart-revenue: #2563eb;
+  --chart-cost: #dc5b5b;
+  --chart-profit: #16a34a;
+  --chart-fill-top: 0.32;
+  --glow-corner: 0.10;
+  --glow-halo: 0.35;
+
   /* Type scale, for the font shorthand: font: var(--type-heading-lg). Letter spacing is always 0. */
   --type-heading-lg: 600 32px/1.2 var(--font-display);
   --type-heading-md: 600 24px/1.2 var(--font-display);
@@ -109,6 +119,7 @@
     --accent: #2d6bcf; --accent-hover: #4a84e0; --accent-fg: #ffffff; --link: #8db9ff; --focus: #f0a64a;
     --danger: #ff8a73; --danger-bg: #3a1c17; --danger-fg: #ffd1c7; --ok: #238636; --ok-fg: #3fb950; --sale-bg: #b3262b; --sale-fg: #ffffff;
     --shadow: 0 1px 3px rgba(0, 0, 0, 0.4); --shadow-menu: 0 10px 28px rgba(0, 0, 0, 0.55); --btn-glow: rgba(255, 255, 255, 0.28); --ring-glow: rgba(77, 132, 224, 0.35); --backdrop: rgba(0, 0, 0, 0.7);
+    --chart-revenue: #6d8cff; --chart-cost: #f47c7c; --chart-profit: #3fb950; --chart-fill-top: 0.42; --glow-corner: 0.18; --glow-halo: 0.55;
   }
 }
 :root[data-theme="dark"] {
@@ -118,4 +129,5 @@
   --accent: #2d6bcf; --accent-hover: #4a84e0; --accent-fg: #ffffff; --link: #8db9ff; --focus: #f0a64a;
   --danger: #ff8a73; --danger-bg: #3a1c17; --danger-fg: #ffd1c7; --ok: #238636; --ok-fg: #3fb950; --sale-bg: #b3262b; --sale-fg: #ffffff;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.4); --shadow-menu: 0 10px 28px rgba(0, 0, 0, 0.55); --btn-glow: rgba(255, 255, 255, 0.28); --ring-glow: rgba(77, 132, 224, 0.35); --backdrop: rgba(0, 0, 0, 0.7);
+  --chart-revenue: #6d8cff; --chart-cost: #f47c7c; --chart-profit: #3fb950; --chart-fill-top: 0.42; --glow-corner: 0.18; --glow-halo: 0.55;
 }

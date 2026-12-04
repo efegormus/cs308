@@ -20,7 +20,8 @@ test("the motion constants match the agreed timings", () => {
   assert.equal(EASE_OUT, "cubic-bezier(0.22, 1, 0.36, 1)");
   assert.deepEqual({ ...MOTION }, {
     sectionEnter: 220, menuLine: 200, kpiRise: 220, kpiStagger: 80, countUp: 700, shimmer: 1200,
-    approveMorph: 200, approveTickDelay: 120, approveTickDraw: 250, approveHold: 800, approveCollapse: 250
+    approveMorph: 200, approveTickDelay: 120, approveTickDraw: 250, approveHold: 800, approveCollapse: 250,
+    chartReveal: 1100, chartHover: 260
   });
   assert.equal(Object.isFrozen(MOTION), true);
   const vars = motionVars();
@@ -94,7 +95,8 @@ test("KPI values use the tr-TR format: whole counts and Turkish lira", () => {
   const plain = value => value.replace(/\s/g, " ");
   assert.equal(formatKpi(1234567), "1.234.567");
   assert.equal(formatKpi(12.6), "13");
-  assert.equal(plain(formatKpi(1234.5, "money")), "₺1.234,50");
-  assert.equal(plain(formatKpi(-100, "money")), "-₺100,00");
+  assert.equal(plain(formatKpi(1234.5, "money")), "₺1.235");
+  assert.equal(plain(formatKpi(1474000, "money")), "₺1.474.000");
+  assert.equal(plain(formatKpi(-100, "money")), "-₺100");
   assert.equal(formatKpi(0), "0");
 });
