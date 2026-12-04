@@ -13,6 +13,29 @@ export function clampQuantity(value, max) {
   return Math.min(number, Math.max(max, 1));
 }
 
+// What "Add to cart" sends for the text in the quantity box while the customer types (SCRUM-163): a whole number
+// between 1 and max, or null when the box is empty or holds nothing above 0 yet. The box keeps the raw text, so the
+// customer can delete the 1 and type another amount.
+export function quantityToAdd(text, max) {
+  const value = String(text ?? "").trim();
+  if (value === "") return null;
+  const number = Math.trunc(Number(value));
+  if (!Number.isFinite(number) || number < 1) return null;
+  return Math.min(number, Math.max(max, 1));
+}
+
+// The text the quantity box shows once it loses focus: the amount that would be added, or 1 when it is empty or 0.
+export function settledQuantityText(text, max) {
+  return String(quantityToAdd(text, max) ?? 1);
+}
+
+// A note under the box when the typed amount is more than can be added, or null when the amount fits.
+export function quantityLimitNote(text, max) {
+  const number = Math.trunc(Number(String(text ?? "").trim()));
+  if (!Number.isFinite(number) || number <= max) return null;
+  return `Only ${max} available, so ${max} will be added.`;
+}
+
 // Runs send(token) with the current CSRF token. A token from before a login or logout is refused with 400: then it
 // gets a new token and tries once more. Any other failure, or a second 400, is thrown to the caller.
 export async function withCsrfRetry(send, csrfToken, refreshCsrf) {

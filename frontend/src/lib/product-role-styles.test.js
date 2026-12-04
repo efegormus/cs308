@@ -32,7 +32,7 @@ test("an unavailable Button is gray at full opacity (open question 17, option A)
   assert.match(read("components/ui/Button.css"), /\.ui-button--unavailable:disabled \{ background: var\(--line\); color: var\(--muted\);[^}]*opacity: 1;/);
   assert.match(read("components/ProductCard.jsx"), /<Button unavailable aria-describedby=\{nameId\}>Out of stock<\/Button>/);
   assert.match(read("components/AddToCart.jsx"), /<Button unavailable>Out of stock<\/Button>/);
-  assert.match(read("components/AddToCart.jsx"), /<Button onClick=\{add\} disabled=\{busy\}>/);
+  assert.match(read("components/AddToCart.jsx"), /<Button onClick=\{add\} disabled=\{busy \|\| quantity === null\}>/);
 });
 
 test("the wishlist rules left products.css", () => {
