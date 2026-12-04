@@ -12,6 +12,7 @@ import InvoiceRow from "../components/admin/InvoiceRow.jsx";
 import KpiCard from "../components/admin/KpiCard.jsx";
 import ProfitChart from "../components/admin/ProfitChart.jsx";
 import ReviewApprovalRow from "../components/admin/ReviewApprovalRow.jsx";
+import SalesDiscounts from "../components/admin/SalesDiscounts.jsx";
 import SalesPricing from "../components/admin/SalesPricing.jsx";
 import StockManagement from "../components/admin/StockManagement.jsx";
 import PurchaseAccess from "../components/PurchaseAccess.jsx";
@@ -36,7 +37,6 @@ import "../styles/admin.css";
 
 const dateTime = value => value ? new Date(value).toLocaleString("tr-TR") : "—";
 const day = value => new Date(value).toLocaleDateString("tr-TR");
-const percent = new Intl.NumberFormat("tr-TR", { style: "percent", maximumFractionDigits: 1 });
 
 /** A decision's loading state is bounded like every request (useRequest's 15s): after it the buttons come back. */
 const DECISION_TIMEOUT_MS = 15000;
@@ -252,14 +252,6 @@ function LowStockSection({ dashboard }) {
 
 // ---- Sales manager ----------------------------------------------------------------------------------------------
 
-const discountColumns = [
-  { key: "name", header: "Discount", rowHeader: true },
-  { key: "rate", header: "Rate", align: "end", render: row => percent.format(row.rate) },
-  { key: "startsAt", header: "Starts", render: row => day(row.startsAt) },
-  { key: "endsAt", header: "Ends", render: row => day(row.endsAt) },
-  { key: "productCount", header: "Products", align: "end" }
-];
-
 const OVERVIEW_ICONS = { gross: <TrendUpIcon />, refunds: <RotateCcwIcon />, net: <WalletIcon />, profit: <CoinIcon /> };
 
 // The sales manager's Overview (SCRUM-172): period chips, four KPI cards with the change against the previous period
@@ -366,16 +358,6 @@ function InvoicesSection({ dashboard }) {
   </>;
 }
 
-function DiscountsSection({ dashboard }) {
-  const { data, error, loading, retry } = dashboard;
-  return <>
-    <SectionHead title="Discounts">Discounts running now.</SectionHead>
-    <ErrorState error={error} onRetry={retry} retrying={loading} />
-    <Table columns={discountColumns} rows={data?.activeDiscounts ?? []} loading={loading && !data} caption="Active discounts, ending soonest first"
-      loadingLabel="Loading discounts…" emptyText="No discount is running." />
-  </>;
-}
-
 // ---- Panels -----------------------------------------------------------------------------------------------------
 
 const loadProductDashboard = ({ signal }) => fetchProductManagementDashboard({ signal });
@@ -406,7 +388,7 @@ function SalesManagerPanel({ account, section }) {
   return <AdminShell account={account} section={section}>
     {section.id === "invoices" ? <InvoicesSection dashboard={dashboard} />
       : section.id === "pricing" ? <SalesPricing />
-      : section.id === "discounts" ? <DiscountsSection dashboard={dashboard} />
+      : section.id === "discounts" ? <SalesDiscounts />
       : <SalesOverview dashboard={dashboard} days={days} periods={periods} onDays={chooseDays} />}
   </AdminShell>;
 }

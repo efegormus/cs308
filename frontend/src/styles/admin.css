@@ -464,3 +464,61 @@
   .admin-page .admin-chart-reveal, .admin-page .admin-chart-roll { animation: none; }
   .admin-page .admin-chart-xtick { transition: none; }
 }
+
+/* SCRUM-172: the sales manager's Discounts screen. Running and scheduled discounts are cards in a grid; past ones are a
+   table. A status badge is a dot and a word in the status color (Active --ok-fg, Scheduled --link, Expired --muted,
+   Cancelled --danger), so the color is never the only signal. */
+.admin-page .admin-discounts-title { margin: 0 0 var(--space-sm); font: var(--type-heading-sm); }
+.admin-page .admin-discounts-title:focus { outline: none; }
+.admin-page .admin-discounts-title:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.admin-page .admin-discounts-live { margin-bottom: var(--space-xl); }
+.admin-page .admin-nowrap { white-space: nowrap; }
+.admin-page .admin-discount-cards {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: var(--space-md);
+  margin: 0; padding: 0; list-style: none;
+}
+.admin-page .admin-discount-card {
+  display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; padding: var(--space-md);
+  background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow);
+}
+.admin-page .admin-discount-card-name { margin: 0; font: var(--type-heading-sm); overflow-wrap: anywhere; }
+.admin-page .admin-discount-card-rate { margin: 0; font: var(--type-heading-lg); color: var(--ok-fg); font-variant-numeric: tabular-nums; }
+.admin-page .admin-discount-bar {
+  position: relative; height: 6px; margin: var(--space-xs) 0 0; border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--muted) 22%, var(--surface));
+}
+.admin-page .admin-discount-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--ok-fg); }
+.admin-page .admin-discount-bar-now {
+  position: absolute; top: -4px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: var(--fg);
+}
+.admin-page .admin-discount-card-dates { margin: 0; color: var(--muted); font: var(--type-caption); font-variant-numeric: tabular-nums; }
+.admin-page .admin-discount-card-meta {
+  display: flex; align-items: center; gap: 6px; margin: 0; font: var(--type-body-sm); color: var(--muted);
+}
+.admin-page .admin-discount-card-meta svg { flex: none; }
+.admin-page .admin-discount-card-cancel { align-self: flex-start; margin-top: auto; }
+.admin-page .admin-discount-card .admin-discount-card-meta:last-of-type { margin-bottom: var(--space-xs); }
+.admin-page .admin-status {
+  --tone: var(--muted);
+  display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 2px var(--space-xs);
+  border-radius: var(--radius-full); font: var(--type-caption); font-weight: 600; color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface)); white-space: nowrap;
+}
+.admin-page .admin-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.admin-page .admin-status--active { --tone: var(--ok-fg); }
+.admin-page .admin-status--scheduled { --tone: var(--link); }
+.admin-page .admin-status--cancelled { --tone: var(--danger); }
+.admin-page .admin-discounts-empty {
+  display: grid; justify-items: center; gap: var(--space-xs); padding: var(--space-xl) var(--space-md); text-align: center;
+}
+.admin-page .admin-discounts-empty p { margin: 0; color: var(--muted); }
+.admin-page .admin-discounts-empty .admin-discounts-empty-title { color: var(--fg); font: var(--type-heading-sm); }
+.admin-page .admin-discounts-empty .ui-button { margin-top: var(--space-xs); }
+
+/* The destructive button of a confirmation dialog: --danger fill with --surface text (7.2:1 light, 7.1:1 dark). */
+.ui-button.admin-button-danger { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+.ui-button.admin-button-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 85%, var(--fg)); border-color: transparent; }
+.admin-dialog-error {
+  margin: var(--space-sm) 0 0; padding: var(--space-xs) var(--space-sm); border: 1px solid var(--danger); border-radius: var(--radius-button);
+  color: var(--danger-fg); background: var(--danger-bg);
+}
