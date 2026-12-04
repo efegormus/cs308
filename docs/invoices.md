@@ -47,20 +47,24 @@ hidden frame for printing (SCRUM-86).
 ## Invoices in a date range (SCRUM-86)
 
 `GET /api/sales/invoices?from=2026-11-01T00:00:00Z&to=2026-12-01T00:00:00Z` (sales managers only)
-lists the invoices whose issue time is in the half-open range `[from, to)`, newest first.
+lists the invoices whose issue time is in the half-open range `[from, to)`, newest first, one page
+at a time (SCRUM-153).
 
 - `from` and `to` need an explicit offset (`Z` or `+03:00`), `from < to`, and at most 366 days
   between them. Anything else answers 400 with a `dateRange` validation problem.
 - Each row has the order ID, invoice number, issue time (UTC), the customer name snapshot, the total,
   the currency and `pdfUrl` (`/api/sales/invoices/{orderId}`). Tax ID and address are not listed; they
   stay on the PDF.
-- At most 500 rows are returned. `count` and `total` always cover every invoice in the range, and
-  `truncated` is true when rows were left out.
+- `page` (from 1, default 1, at most 10000) and `pageSize` (1 to 100, default 25) choose the page;
+  anything else answers 400 with a `page` validation problem. `count`, `total` and `totalPages` always
+  cover every invoice in the range. A page past the last one answers an empty list with the same
+  totals. Invoices issued at the same moment are ordered by the newest invoice ID, so pages never
+  overlap.
 
 ```json
 {
   "from": "2026-11-01T00:00:00+00:00", "to": "2026-12-01T00:00:00+00:00", "currencyCode": "TRY",
-  "count": 1, "total": 1000.00, "truncated": false,
+  "page": 1, "pageSize": 25, "totalPages": 1, "count": 1, "total": 1000.00,
   "invoices": [
     { "orderId": 801, "invoiceNumber": "INV-2026-000801", "issuedAt": "2026-11-09T12:00:00+00:00",
       "customerName": "Ada Lovelace", "total": 1000.00, "currencyCode": "TRY", "pdfUrl": "/api/sales/invoices/801" }
@@ -71,7 +75,9 @@ lists the invoices whose issue time is in the half-open range `[from, to)`, newe
 The sales manager's **Invoices** screen (`/manage/invoices`) has From and To date fields. Both days
 are included and are the manager's own calendar days: the page sends local midnight of the first day
 up to local midnight after the last day. The chosen days stay in the address
-(`?from=2026-11-01&to=2026-11-30`); without them the screen shows the last 30 days. Each row shows the
+(`?from=2026-11-01&to=2026-11-30`); without them the screen shows the last 30 days. **Previous**
+and **Next** move between pages, and the page is kept in the address too (`&page=2`). Choosing new
+dates goes back to page 1. Each row shows the
 customer and has **Open** (the PDF in a new tab), **Print** (the browser's print dialog) and **PDF**
 (download).
 
@@ -86,7 +92,7 @@ covers this course project. The license is set in `InvoiceDocument`.
 snapshot stability, idempotent and concurrent generation, a lost file, storage key checks and who
 can download.
 `InvoiceListServiceTests` and `InvoiceListApiTests` (no database) cover the date range filter: the
-included start and excluded end, ranges with an offset, order, the 500-row cut, range validation,
+included start and excluded end, ranges with an offset, order, pages and page limits, range validation,
 who can list invoices and inline PDFs. `frontend/src/lib/invoice-list.test.js` covers turning the
 picked days into the API range.
 
