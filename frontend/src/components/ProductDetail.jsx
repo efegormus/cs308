@@ -1,8 +1,10 @@
 import Price from "./Price.jsx";
 import { useState } from "react";
 import { Link } from "react-router";
-import { formatPrice, safeImageUrl, stockLabel } from "../lib/product-display.js";
+import { safeImageUrl, stockLabel, stockTone } from "../lib/product-display.js";
+import { discountPercent } from "../lib/pricing.js";
 import { specRows } from "../lib/product-detail.js";
+import Badge from "./ui/Badge.jsx";
 import AddToCart from "./AddToCart.jsx";
 import WishlistButton from "./WishlistButton.jsx";
 import ProductReviews from "./ProductReviews.jsx";
@@ -16,6 +18,8 @@ export default function ProductDetail({ product }) {
     ? product.images.map(image => ({ ...image, safeUrl: safeImageUrl(image.url) })).filter(image => image.safeUrl)
     : [];
   const stock = stockLabel(product.stockQuantity);
+  const tone = stockTone(product.stockQuantity);
+  const percent = discountPercent(product.price, product.listPrice);
 
   return (
     <article className="product-detail">
@@ -34,10 +38,21 @@ export default function ProductDetail({ product }) {
         <h1>{product.name}</h1>
         {product.brandName && <p className="product-brand">{product.brandName}</p>}
         {product.description && <p className="product-description">{product.description}</p>}
-        <p className="price"><Price price={product.price} listPrice={product.listPrice} /></p>
-        <p className={stock.inStock ? "stock" : "stock out-of-stock"}>{stock.text}</p>
-        <AddToCart product={product} />
-        <WishlistButton productId={product.id} />
+        {/* SCRUM-176: price, stock and the buy actions sit together in one framed block. */}
+        <div className="product-buy">
+          <p className="price">
+            <Price price={product.price} listPrice={product.listPrice} />
+            {percent !== null && (
+              <Badge className="product-badge-inline">
+                <span aria-hidden="true">−{percent}%</span>
+                <span className="ui-visually-hidden">{percent} percent off</span>
+              </Badge>
+            )}
+          </p>
+          <p className={`stock stock--${tone}${stock.inStock ? "" : " out-of-stock"}`}>{stock.text}</p>
+          <AddToCart product={product} />
+          <WishlistButton productId={product.id} />
+        </div>
         <dl className="product-specs">
           {specRows(product).map(row => (
             <div key={row.label} style={{ display: "contents" }}>
