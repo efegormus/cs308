@@ -158,6 +158,29 @@ export function parseAccount(data) {
   return { id: data.id, name: data.name, email: data.email, role: data.role };
 }
 
+/**
+ * The page's session check (SCRUM-192): GET /api/auth/me. Never rejects; resolves to the account or null.
+ * Nobody being logged in is normal: the server answers 200 with `null` (an older server answered 401), and both mean
+ * "no session" and are not reported. A real failure (another status, a network error, a timeout) is passed to `report`
+ * once and the visitor is treated as logged out. `fetchImpl` and `report` can be replaced in tests.
+ */
+export async function fetchCurrentAccount({ fetchImpl = fetch, report = (...details) => console.error(...details), timeoutMs = 10000 } = {}) {
+  try {
+    const response = await fetchImpl("/api/auth/me", {
+      headers: { Accept: "application/json" }, signal: AbortSignal.timeout(timeoutMs)
+    });
+    if (response.status === 401) return null;
+    if (!response.ok) {
+      report(`Session check failed: HTTP ${response.status}`);
+      return null;
+    }
+    return parseAccount(await response.json());
+  } catch (error) {
+    report("Session check failed:", error);
+    return null;
+  }
+}
+
 // The button after a successful save (profile page): the green fill, the check with "Saved" for holdMs, then ready
 // again. With reduced motion the fill is skipped and the check shows at once.
 export function saveSuccessSteps({ reduced, fillMs, holdMs }) {
