@@ -77,9 +77,13 @@ cancellation), so two managers, or a double click, can never approve twice. Repe
 (`ReturnRequestedQuantity` goes down) so the customer may ask again inside the window, and a `ReturnRejected`
 notification is stored. Stock and payments do not change.
 
-After the commit the customer gets an email with the decision (and the refunded amount), sent through the same
-`Email:Transport` (Local or SMTP) as the wishlist discount emails. A mail failure is logged without the address and
-never undoes the decision.
+**Emails (SCRUM-161).** The refund email of an approval is stored in the email outbox (`EmailOutbox`, kind
+`RefundNotice`, pointing to the refund) in the same transaction as the refund, so it cannot be lost after the commit.
+`RefundNoticeDispatcher` sends it from the same background loop as the invoice emails, with the same lease, row lock,
+back-off and failure codes: a temporary SMTP problem is retried later, a permanent one stops as `Failed`. A failure
+never undoes the approval. The schema allows outbox rows only for invoices and refunds, so the rejection email (no
+refund) is sent directly after the commit; a mail failure there is logged without the address. Both use the plain-text
+sender chosen by `Email:Transport` (Local or SMTP), like the wishlist discount emails.
 
 The admin panel has a **Returns** section (`/manage/returns`) for the sales manager: the waiting requests (or all of
 them) with the customer, the product, the paid unit price and discount, the refund amount and the dates, and
@@ -104,9 +108,10 @@ refunded units are listed under the order.
 - `ReturnRequestMySqlTests`: the API rules on real MySQL, including the discounted price, the 30-day limit, another
   customer's order and three requests at the same time. They need `ONLINESTORE_TEST_MYSQL` (see
   `docs/local-development.md`).
-- `ReturnDecisionMySqlTests`: approve restores stock, refunds the paid (discounted) price once and emails the customer;
-  two approvals at the same time refund once; reject frees the units; opposite decisions are 409; a mail failure
-  keeps the approval.
+- `ReturnDecisionMySqlTests`: approve restores stock, refunds the paid (discounted) price once and queues one refund
+  email that the dispatcher sends once; two approvals at the same time refund once; reject frees the units and emails
+  directly; opposite decisions are 409; a timeout is retried later and an unexpected mail failure stops without
+  undoing the approval.
 - `OrderHistoryTests.List_DeliveredOrderShowsReturnableUnitsAndTheReturnDeadline`.
 - `frontend/src/lib/return-request.test.js`: what the form offers, validation and the API client.
 - `frontend/src/lib/sales-returns-api.test.js` and `admin-menu.test.js`: the queue client, decisions and the menu.
