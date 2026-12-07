@@ -12,9 +12,11 @@ All IDs are JSON integers, dates are UTC ISO-8601 strings, and responses use
 camelCase. Public and private review responses have `Cache-Control: no-store`.
 
 * `GET /api/products/{productId}/reviews?afterId=0` is public. Returns
-  `{productId, averageRating, ratingCount, comments, nextAfterId}`.
-  An unrated product has `averageRating: null`, `ratingCount: 0`. The average/count
-  cover all ratings, independently of the comment page. Only approved comments
+  `{productId, averageRating, ratingCount, ratingDistribution, comments, nextAfterId}`.
+  An unrated product has `averageRating: null`, `ratingCount: 0`. `ratingDistribution`
+  (SCRUM-195) counts the ratings per star, `{"1": 0, "2": 1, "3": 1, "4": 3, "5": 7}`:
+  all five keys are always sent and add up to `ratingCount`. The average, count and
+  distribution cover all ratings, independently of the comment page. Only approved comments
   appear, each `{id, authorName, body, createdAt}`. Comments are ordered by ascending
   ID, 20 per page. Use `nextAfterId` until null. Unknown/inactive product: 404;
   negative cursor: 400. No private email, address, tax, moderation or session fields.

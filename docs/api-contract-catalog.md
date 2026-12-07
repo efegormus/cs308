@@ -37,6 +37,7 @@ SCRUM-122 (combined filters, pagination, redesigned-schema fields and React inte
 | `GET /api/products?search=` | Implemented (SCRUM-50) | Search by name or description. |
 | `GET /api/products?sort=&order=` | Implemented (SCRUM-51) | Sort by price or popularity. |
 | `GET /api/brands` | Implemented | Active brands that have active products. |
+| `GET /api/products/{id}/reviews` | Implemented (SCRUM-80, SCRUM-195) | Public rating summary, ratings per star and approved comments of one product; see section 5.5. |
 | `GET /api/customer/wishlist` | Implemented | The authenticated customer's active wishlist products. |
 | `POST /api/customer/wishlist/{productId}` | Implemented | Add an active product to the authenticated customer's wishlist (CSRF protected). |
 | `DELETE /api/customer/wishlist/{productId}` | Implemented | Remove a product only from the authenticated customer's wishlist (CSRF protected). |
@@ -345,6 +346,36 @@ Wishlist responses contain only the signed-in customer's product IDs, added
 timestamps and public product-list fields. Ownership is derived from the
 authenticated identity; callers cannot supply or override a user ID. Inactive
 products are not returned and cannot be added.
+
+### 5.5 `GET /api/products/{id}/reviews` (SCRUM-80, SCRUM-195, implemented)
+
+Public, no account needed. The full review rules are in `docs/reviews.md`; this section lists the response.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `productId` | integer | |
+| `averageRating` | number or `null` | Average of all ratings of the product, not rounded; `null` when nobody rated it. |
+| `ratingCount` | integer | Number of ratings; `0` when there are none. |
+| `ratingDistribution` | object | SCRUM-195. Ratings per star: the keys `"1"` to `"5"` are always present, `0` for a star nobody gave, and the counts add up to `ratingCount`. |
+| `comments` | array | Approved comments only, `{id, authorName, body, createdAt}`, 20 a page by ascending ID. |
+| `nextAfterId` | integer or `null` | Pass it as `afterId` for the next page; `null` on the last page. |
+
+`averageRating`, `ratingCount` and `ratingDistribution` cover every rating, on every comment page. The server reads
+them with one grouped query per product (the count per star); the total and the average are computed from it.
+
+```json
+{
+  "productId": 3,
+  "averageRating": 4.333333333333333,
+  "ratingCount": 12,
+  "ratingDistribution": { "1": 0, "2": 1, "3": 1, "4": 3, "5": 7 },
+  "comments": [],
+  "nextAfterId": null
+}
+```
+
+The frontend client (`frontend/src/lib/reviews-api.js`) counts a missing key, or a missing `ratingDistribution`,
+as `0`.
 
 ## 6. Errors and status codes
 
