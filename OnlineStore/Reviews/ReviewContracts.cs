@@ -17,8 +17,9 @@ public sealed record ReviewSubmission(int? Rating, string? Comment)
 }
 
 public sealed record PublicComment(long Id, string AuthorName, string Body, DateTime CreatedAt);
+// RatingDistribution (SCRUM-195) always has the keys "1" to "5"; its counts add up to RatingCount.
 public sealed record ProductReviews(long ProductId, double? AverageRating, int RatingCount,
-    IReadOnlyList<PublicComment> Comments, long? NextAfterId);
+    IReadOnlyList<PublicComment> Comments, long? NextAfterId, IReadOnlyDictionary<string, int> RatingDistribution);
 public sealed record OwnComment(long Id, string Body, string Status, DateTime CreatedAt);
 public sealed record CustomerReview(long ProductId, bool Eligible, long? OrderItemId, int? Rating,
     OwnComment? Comment, bool CanRate, bool CanComment);
