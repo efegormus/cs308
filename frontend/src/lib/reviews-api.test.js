@@ -1,6 +1,6 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { fetchProductReviews, isProductReviews } from "./reviews-api.js";
+import { fetchProductReviews, isProductReviews, ratingDistribution } from "./reviews-api.js";
 
 const original = globalThis.fetch;
 afterEach(() => { globalThis.fetch = original; });
@@ -26,7 +26,8 @@ test("fetches the requested product and approved-comment cursor", async () => {
     assert.equal(options.headers.Accept, "application/json");
     return new Response(JSON.stringify(rated));
   };
-  assert.deepEqual(await fetchProductReviews(1, { afterId: 3 }), rated);
+  assert.deepEqual(await fetchProductReviews(1, { afterId: 3 }),
+    { ...rated, ratingDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } });
 });
 test("does not expose server error bodies", async () => {
   globalThis.fetch = async () => new Response("PRIVATE", { status: 503 });
@@ -42,4 +43,22 @@ test("refuses unsafe ids and an already aborted read without fetching", async ()
   globalThis.fetch = () => { throw new Error("must not fetch"); };
   await assert.rejects(fetchProductReviews(-1), { kind: "invalid-request" });
   await assert.rejects(fetchProductReviews(1, { signal: AbortSignal.abort() }), error => error.name === "AbortError");
+});
+
+const zero = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+test("the rating distribution counts a missing star key, or a missing object, as 0", () => {
+  assert.deepEqual(ratingDistribution({ 1: 0, 2: 1, 3: 1, 4: 3, 5: 7 }), { 1: 0, 2: 1, 3: 1, 4: 3, 5: 7 });
+  assert.deepEqual(ratingDistribution({ 4: 2, 5: 1 }), { ...zero, 4: 2, 5: 1 });
+  assert.deepEqual(ratingDistribution({}), zero);
+  assert.deepEqual(ratingDistribution(undefined), zero);
+  assert.deepEqual(ratingDistribution({ 0: 4, 6: 1, 5: 2 }), { ...zero, 5: 2 });
+});
+test("a review page with a broken distribution is rejected, one without it is accepted", () => {
+  assert.ok(isProductReviews({ ...rated, ratingDistribution: { 4: 1, 5: 1 } }));
+  for (const bad of [[], "5", { 5: -1 }, { 4: 1.5 }, { 3: "1" }])
+    assert.equal(isProductReviews({ ...rated, ratingDistribution: bad }), false);
+});
+test("fetchProductReviews always returns all five star keys", async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({ ...rated, ratingDistribution: { 4: 1, 5: 1 } }));
+  assert.deepEqual((await fetchProductReviews(1)).ratingDistribution, { ...zero, 4: 1, 5: 1 });
 });
