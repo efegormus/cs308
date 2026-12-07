@@ -134,6 +134,74 @@ public class ReviewServiceTests
         Assert.Empty(first.Comments.Select(c => c.Id).Intersect(second.Comments.Select(c => c.Id)));
     }
 
+    // SCRUM-195: stars per count, from one grouped query, always with the keys "1" to "5".
+    private static async Task<ProductReviews> PublicWithRatingsAsync(params byte[] stars)
+    {
+        await using var db = NewDb(); var g = await ReviewFixture.SeedAsync(db);
+        for (var i = 0; i < stars.Length; i++)
+        {
+            var rater = new User { Name = "Rater " + i, Email = $"rater{i}@example.com", PasswordHash = "hash" };
+            db.Users.Add(rater); await db.SaveChangesAsync();
+            db.Ratings.Add(new Rating { UserId = rater.Id, ProductId = g.Product.Id, OrderItemId = g.Line.Id, Stars = stars[i] });
+        }
+        await db.SaveChangesAsync();
+        return await new ReviewService(db, TimeProvider.System).PublicAsync(g.Product.Id, 0, default);
+    }
+
+    private static int[] Counts(ProductReviews page) => new[] { "1", "2", "3", "4", "5" }.Select(key => page.RatingDistribution[key]).ToArray();
+
+    [Fact]
+    public async Task Distribution_UnratedProductHasFiveZeroKeys()
+    {
+        var page = await PublicWithRatingsAsync();
+        Assert.Equal(["1", "2", "3", "4", "5"], page.RatingDistribution.Keys);
+        Assert.Equal([0, 0, 0, 0, 0], Counts(page));
+        Assert.Equal(0, page.RatingCount); Assert.Null(page.AverageRating);
+    }
+
+    [Fact]
+    public async Task Distribution_SingleRatingCountsOneStar()
+    {
+        var page = await PublicWithRatingsAsync(4);
+        Assert.Equal([0, 0, 0, 1, 0], Counts(page));
+        Assert.Equal(1, page.RatingCount); Assert.Equal(4d, page.AverageRating);
+    }
+
+    [Fact]
+    public async Task Distribution_MixedRatingsCountEachStarAndKeepTheAverage()
+    {
+        var page = await PublicWithRatingsAsync(5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 3, 2);
+        Assert.Equal([0, 1, 1, 3, 7], Counts(page));
+        Assert.Equal(12, page.RatingCount);
+        Assert.Equal((7 * 5 + 3 * 4 + 3 + 2) / 12d, page.AverageRating!.Value, 10);
+    }
+
+    [Theory]
+    [InlineData(new byte[0])]
+    [InlineData(new byte[] { 1 })]
+    [InlineData(new byte[] { 1, 1, 2, 3, 5, 5 })]
+    [InlineData(new byte[] { 2, 2, 2, 2, 4, 4, 4, 5, 1, 3, 3 })]
+    public async Task Distribution_AddsUpToTheRatingCount(byte[] stars)
+    {
+        var page = await PublicWithRatingsAsync(stars);
+        Assert.Equal(stars.Length, page.RatingCount);
+        Assert.Equal(page.RatingCount, page.RatingDistribution.Values.Sum());
+    }
+
+    [Fact]
+    public void Distribution_IgnoresStarsOutsideOneToFive() =>
+        Assert.Equal(new Dictionary<string, int> { ["1"] = 2, ["2"] = 0, ["3"] = 0, ["4"] = 0, ["5"] = 1 },
+            ReviewService.RatingDistribution([(1, 2), (0, 4), (6, 1), (5, 1)]));
+
+    [Fact]
+    public async Task Distribution_IsSentAsAnObjectWithStringKeys()
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(await PublicWithRatingsAsync(3, 5),
+            new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        Assert.Contains("\"ratingDistribution\":{\"1\":0,\"2\":0,\"3\":1,\"4\":0,\"5\":1}", json);
+        Assert.Contains("\"ratingCount\":2", json);
+    }
+
     [Fact]
     public async Task Submit_DoesNotAcceptAnInconsistentDeliveredOrderLine()
     {

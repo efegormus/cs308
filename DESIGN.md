@@ -731,7 +731,10 @@ that wrapped onto two lines) with the Siesta header: one dark row, with every ca
 - **Wishlist and cart.** 44px round icon links for guests and customers (the wishlist page asks a guest
   to log in; the cart API answers 403 to staff). The cart count sits in a `--header-accent` bubble with
   dark `--header` text (hidden at 0; the link's label says the count) and reloads on every page change,
-  login, logout and cart change.
+  login, logout and cart change. A signed-in customer's wishlist link has the same bubble with the number of saved
+  products (SCRUM-196; a guest's has none, since the wishlist needs an account). Both bubbles stop at "99+", and both
+  links say the count ("Wishlist, 3 items"). When the wishlist count changes, its bubble bumps: 420ms, up to 1.35
+  and back over 0.9, `--ease-standard`; never on the first load and never with reduced motion.
 - **Current page.** A header link of the current page has a 2px `--header-accent` line under it (an
   inset shadow) and `aria-current="page"`.
 - **Up to 1024px** the Categories label is visually hidden (the button keeps its name) and the pill

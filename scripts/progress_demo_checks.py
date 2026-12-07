@@ -88,6 +88,10 @@ def review_proof(page, staff, customer, manager, browser, url, order, products, 
             assert not own["canRate"] and not own["canComment"]
             public = guest.request.get(public_url).json()
             assert public["ratingCount"] == before["ratingCount"] + 1
+            # SCRUM-195: ratings per star, all five keys, adding up to the count; the new 5 is counted.
+            assert sorted(public["ratingDistribution"]) == ["1", "2", "3", "4", "5"]
+            assert sum(public["ratingDistribution"].values()) == public["ratingCount"]
+            assert public["ratingDistribution"]["5"] == before["ratingDistribution"]["5"] + 1
             assert all(c["body"] != body for c in public["comments"])
             staff.goto(url + "/manage/reviews")
             row = staff.locator(".admin-review").filter(has_text=body)

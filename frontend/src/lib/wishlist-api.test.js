@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addWishlistItem, fetchWishlist, isWishlistItem, removeWishlistItem, WishlistError } from "./wishlist-api.js";
+import { addWishlistItem, fetchWishlist, isWishlistItem, removeWishlistItem, WISHLIST_CHANGED_EVENT, WishlistError } from "./wishlist-api.js";
 
 const item = {
   productId: 7, addedAt: "2026-11-12T10:00:00Z",
@@ -37,4 +37,23 @@ test("wishlist writes send CSRF protection and keep authorization errors", async
   assert.equal(calls[0].init.headers["X-CSRF-TOKEN"], "token");
   globalThis.fetch.mock.mockImplementation(async () => new Response(null, { status: 403 }));
   await assert.rejects(fetchWishlist(), error => error instanceof WishlistError && error.status === 403);
+});
+
+test("a successful add or remove tells the header, a failed one does not", async t => {
+  const target = new EventTarget();
+  let events = 0;
+  target.addEventListener(WISHLIST_CHANGED_EVENT, () => { events += 1; });
+  const hadWindow = "window" in globalThis;
+  globalThis.window = target;
+  t.after(() => { if (hadWindow) return; delete globalThis.window; });
+  let status = 204;
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status }));
+  await addWishlistItem(7, "token");
+  await removeWishlistItem(7, "token");
+  assert.equal(events, 2);
+  status = 409;
+  await assert.rejects(addWishlistItem(7, "token"), WishlistError);
+  await assert.rejects(removeWishlistItem(0, "token"), WishlistError);
+  await fetchWishlist().catch(() => {});
+  assert.equal(events, 2);
 });

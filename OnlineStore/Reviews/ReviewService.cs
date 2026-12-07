@@ -25,10 +25,14 @@ public sealed class ReviewService(StoreDbContext db, TimeProvider clock)
     {
         if (afterId < 0) throw new PurchaseException(400, "Use a non-negative comment cursor.");
         await RequireProductAsync(productId, ct);
-        var ratings = db.Ratings.AsNoTracking().Where(r => r.ProductId == productId);
-        var summary = await ratings.GroupBy(r => r.ProductId)
-            .Select(group => new { Count = group.Count(), Average = group.Average(r => (double)r.Stars) })
-            .SingleOrDefaultAsync(ct);
+        // One grouped query gives the count per star (SCRUM-195); the total and the average follow from it.
+        var perStar = await db.Ratings.AsNoTracking().Where(r => r.ProductId == productId)
+            .GroupBy(r => r.Stars).Select(group => new { Stars = group.Key, Count = group.Count() })
+            .ToListAsync(ct);
+        var distribution = RatingDistribution(perStar.Select(row => (row.Stars, row.Count)));
+        var ratingCount = distribution.Values.Sum();
+        double? average = ratingCount == 0 ? null
+            : distribution.Sum(entry => int.Parse(entry.Key) * (double)entry.Value) / ratingCount;
         // A public response must never include pending/rejected text or private account fields.
         var comments = await (from comment in db.Comments.AsNoTracking()
                               join author in db.Users.AsNoTracking() on comment.UserId equals author.Id
@@ -37,8 +41,19 @@ public sealed class ReviewService(StoreDbContext db, TimeProvider clock)
                               orderby comment.Id
                               select new PublicComment(comment.Id, author.Name, comment.Body, comment.CreatedAt))
             .Take(PageSize + 1).ToListAsync(ct);
-        return new(productId, summary?.Average, summary?.Count ?? 0, comments.Take(PageSize).ToList(),
-            comments.Count > PageSize ? comments[PageSize - 1].Id : null);
+        return new(productId, average, ratingCount, comments.Take(PageSize).ToList(),
+            comments.Count > PageSize ? comments[PageSize - 1].Id : null, distribution);
+    }
+
+    // Keys "1" to "5", each present, with 0 for a star nobody gave. Stars outside 1..5 cannot be stored
+    // (database check constraint), and are left out here too, so the counts always add up to the total.
+    public static IReadOnlyDictionary<string, int> RatingDistribution(IEnumerable<(byte Stars, int Count)> perStar)
+    {
+        var counts = new SortedDictionary<string, int>(StringComparer.Ordinal)
+            { ["1"] = 0, ["2"] = 0, ["3"] = 0, ["4"] = 0, ["5"] = 0 };
+        foreach (var (stars, count) in perStar)
+            if (stars is >= 1 and <= 5) counts[stars.ToString(System.Globalization.CultureInfo.InvariantCulture)] += count;
+        return counts;
     }
 
     public async Task<CustomerReview> OwnAsync(long userId, long productId, CancellationToken ct)
