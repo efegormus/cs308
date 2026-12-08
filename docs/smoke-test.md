@@ -10,7 +10,7 @@ scripts register accounts and buy real seeded stock.
 | Need | How |
 | --- | --- |
 | MySQL 8.4 with the redesigned schema | `python3 scripts/dev.py init`, `database`, `migrate` ([local development](local-development.md)) |
-| Seeded demo data (55 products, 4 role accounts) | `dotnet run --project OnlineStore --launch-profile http -- --seed-demo` ([demo data](demo-data.md)) |
+| Seeded demo data (129 products, 4 role accounts) | `dotnet run --project OnlineStore --launch-profile http -- --seed-demo` ([demo data](demo-data.md)) |
 | Private encryption keys and credentials | Created by `init`. They stay in `.local/` and are never committed or shown on screen |
 | Published React app on the same server | `python3 scripts/dev.py frontend-build`, then `python3 scripts/dev.py run` (port 5200) |
 | Browser scripts | Python 3 and `pip install -r scripts/requirements-browser.txt` (Playwright), then `playwright install chromium` |
