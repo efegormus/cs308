@@ -18,6 +18,13 @@
 .product-page .product-detail .image-placeholder {
   width: 100%; height: 360px; object-fit: contain; border-radius: var(--radius-tile); background: var(--bg);
 }
+/* The thumbnail strip under the large picture: the cover first; the one shown has an --accent border. */
+.product-page .product-detail .product-thumbs { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.product-page .product-detail .product-thumb { width: 64px; height: 64px; padding: 2px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius-tile); background: var(--bg); }
+.product-page .product-detail .product-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 6px; }
+.product-page .product-detail .product-thumb[aria-pressed="true"] { border-color: var(--accent); }
+.product-page .product-detail .product-thumb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .product-page .product-detail .product-category { margin: 0; font: var(--type-body-sm); }
 .product-page .product-detail h1 { margin: var(--space-xxs) 0 var(--space-sm); font: var(--type-heading-lg); overflow-wrap: anywhere; }
 .product-page .product-detail .product-brand { margin: 0 0 var(--space-xs); color: var(--muted); font: var(--type-label); }

@@ -835,6 +835,9 @@ Top to bottom:
 
 1. Image, 1:1, `object-fit: contain`, on `--bg` with 8px corners (`rounded.tile`), with the
    "No image available" placeholder when it is missing or fails [Proje].
+   A product with more than one picture gets up to four thumbnails under it (the cover first):
+   44px squares on `--bg` with a 1px `--line` border and 8px corners; the one shown has an
+   `--accent` border. Pointing at one or choosing it shows that picture in the card [Proje].
 2. Title, `heading-sm` (Poppins 20px 600), linking to `/product?id=<id>`.
 3. One spec row, `body-sm` in `--muted`: the brand, or else the first line of the description.
    It stays on one line and ends with "…" when it is too long. No row when there is neither.
@@ -1405,7 +1408,7 @@ is the home page (SCRUM-126) and the items DESIGN.md marks [Belirsiz]; the rows 
 | Purchase card | `--surface`, `--line` | Matches: `--surface`, 1px `--line`, `--shadow`, 10px corners | `purchases.css` |
 | Purchase input | 44px, 6px, `--field-line` | Matches: the checkout fields are `Input`, as is the header search | `components/ui/Input.css` |
 | Purchase message | `--danger-bg` / `--danger-fg` for errors | Matches: errors use the shared error state; the unused `.purchase-message` rules are gone | `request-states.css` |
-| Product page | Framed card, gallery and details side by side, `Button`s, 44px links | Matches: layout restored on tokens (one column up to 768px), `Input`, `Button` (unavailable for Out of stock), secondary wishlist button; the reviews section uses the tokens, `Input` (select and multiline) and `Button` (SCRUM-134) | `pages/ProductPage.jsx`, `components/ProductDetail.jsx`, `AddToCart.jsx`, `WishlistButton.jsx`, `ProductReviews.jsx`, `styles/product-detail.css`, `add-to-cart.css`, `reviews.css` |
+| Product page | Framed card, gallery and details side by side, `Button`s, 44px links | Matches: layout restored on tokens (one column up to 768px), the gallery is the large picture with a strip of 64px thumbnails under it (cover first, the shown one with an `--accent` border), `Input`, `Button` (unavailable for Out of stock), secondary wishlist button; the reviews section uses the tokens, `Input` (select and multiline) and `Button` (SCRUM-134) | `pages/ProductPage.jsx`, `components/ProductDetail.jsx`, `AddToCart.jsx`, `WishlistButton.jsx`, `ProductReviews.jsx`, `styles/product-detail.css`, `add-to-cart.css`, `reviews.css` |
 | Wishlist | Product-card frame, `Button` | Matches: `Card`, secondary Remove `Button`, 44px title links (SCRUM-134); the look is still [Belirsiz] | `pages/WishlistPage.jsx`, `styles/wishlist.css` |
 | Dashboard and support | Tokens, type scale, 44px links | Matches (SCRUM-134); the order status badge is the SCRUM-178 pill | `pages/DashboardPage.jsx`, `pages/RoleHomePages.jsx`, `styles/role-home.css` |
 | Error box "Try again" | Secondary button | Matches: `ui-button ui-button--secondary` (SCRUM-134) | `components/RequestStates.js`, `styles/request-states.css` |

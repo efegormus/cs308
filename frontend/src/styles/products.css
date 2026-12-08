@@ -125,6 +125,14 @@
 .catalog-page .product-card .product-image, .catalog-page .product-card .image-placeholder {
   height: auto; aspect-ratio: 1 / 1; border-radius: var(--radius-tile); background: var(--bg); }
 .catalog-page .product-card .image-placeholder { padding: var(--space-md); font: var(--type-body-sm); text-align: center; }
+/* Up to four thumbnails under the card image (DESIGN.md Product card): 44px touch targets on --bg, 8px corners; the
+   one shown has an --accent border. Pointing at one or choosing it swaps the card image. */
+.catalog-page .product-card-thumbs { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-sm); }
+.catalog-page .product-card-thumb { width: var(--touch-target); height: var(--touch-target); padding: 2px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius-tile); background: var(--bg); }
+.catalog-page .product-card-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 6px; }
+.catalog-page .product-card-thumb[aria-pressed="true"] { border-color: var(--accent); }
+.catalog-page .product-card-thumb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .catalog-page .product-card h3 { margin: var(--space-md) 0 var(--space-xs); font: var(--type-heading-sm); }
 /* The title link's hit area is 44px high (20px type at line height 1.2 plus 10px above and below), without moving it. */
 .catalog-page .product-card h3 a { display: inline-block; padding-block: 10px; margin-block: -10px; color: inherit; }
