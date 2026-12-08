@@ -19,6 +19,8 @@ public sealed record SeedProduct
 {
     public string? Brand { get; init; }
     public string? ImageUrl { get; init; }
+    // Every picture of the product in display order; the first one is the cover (the same as ImageUrl).
+    public List<string> Images { get; init; } = new();
     public List<SeedSpecification> Specifications { get; init; } = new();
     public string SeedKey { get; init; } = "";
     public string Name { get; init; } = "";
