@@ -54,6 +54,74 @@ public class SeedDataLoaderTests
     }
 
     [Fact]
+    public async Task Load_AddsOneImagePerPictureInOrderWithOnlyTheCoverPrimary()
+    {
+        var name = Guid.NewGuid().ToString();
+        var catalog = SmallCatalog();
+        catalog.Products[0] = catalog.Products[0] with
+        {
+            ImageUrl = "/p-1-1.jpg", Images = new List<string> { "/p-1-1.jpg", "/p-1-2.jpg", "/p-1-3.jpg" }
+        };
+        catalog.Products[1] = catalog.Products[1] with { ImageUrl = "/p-2-1.jpg" };
+        using (var db = OpenDb(name))
+            await SeedDataLoader.LoadAsync(db, catalog);
+
+        using var check = OpenDb(name);
+        var images = await check.ProductImages.Where(i => i.ProductId == check.Products.Single(p => p.Sku == "P-1").Id)
+            .OrderBy(i => i.SortOrder).ToListAsync();
+        Assert.Equal(new[] { "/p-1-1.jpg", "/p-1-2.jpg", "/p-1-3.jpg" }, images.Select(i => i.StorageKey));
+        Assert.Equal(new[] { 0, 1, 2 }, images.Select(i => i.SortOrder));
+        Assert.Equal(new[] { true, false, false }, images.Select(i => i.IsPrimary));
+        Assert.All(images, i => Assert.Equal("Name P-1", i.AltText));
+        // A product with only imageUrl (an older seed file) still gets its cover.
+        var single = await check.Products.Include(p => p.Images).SingleAsync(p => p.Sku == "P-2");
+        Assert.Equal("/p-2-1.jpg", Assert.Single(single.Images).StorageKey);
+        Assert.Empty((await check.Products.Include(p => p.Images).SingleAsync(p => p.Sku == "T-1")).Images);
+    }
+
+    [Fact]
+    public async Task Sync_UpdatesInPlaceAddsMissingAndHidesOldDemoProductsWithoutDeleting()
+    {
+        var name = Guid.NewGuid().ToString();
+        var old = SmallCatalog();
+        old.Products.Add(Sample("DEMO-X-001", "PHONES"));
+        old.Products[0] = old.Products[0] with { ImageUrl = "/old.svg" };
+        long phoneId;
+        using (var db = OpenDb(name))
+        {
+            await SeedDataLoader.LoadAsync(db, old);
+            phoneId = (await db.Products.SingleAsync(p => p.Sku == "P-1")).Id;
+        }
+
+        // The new seed renames P-1 and gives it two pictures, drops T-1 (not a demo SKU) and DEMO-X-001, adds N-1.
+        var next = SmallCatalog();
+        next.Products[0] = next.Products[0] with { Name = "Galaxy S25 Navy", Price = 48000m, ImageUrl = "/s25-1.jpg",
+            Images = new List<string> { "/s25-1.jpg", "/s25-2.jpg" } };
+        next.Products.RemoveAt(2);
+        next.Products.Add(Sample("N-1", "TABLETS"));
+        using (var db = OpenDb(name))
+        {
+            var plan = await SeedDataLoader.SyncAsync(db, next);
+            Assert.Equal(new[] { "N-1" }, plan.Added);
+            Assert.Equal(new[] { "P-1", "P-2" }, plan.Updated);
+            Assert.Equal(new[] { "DEMO-X-001" }, plan.Deactivated);
+        }
+
+        using var check = OpenDb(name);
+        Assert.Equal(5, await check.Products.CountAsync());
+        var phone = await check.Products.Include(p => p.Images).SingleAsync(p => p.Sku == "P-1");
+        Assert.Equal(phoneId, phone.Id);
+        Assert.Equal("Galaxy S25 Navy", phone.Name);
+        Assert.Equal(48000m, phone.Price);
+        Assert.Equal(new[] { "/s25-1.jpg", "/s25-2.jpg" }, phone.Images.OrderBy(i => i.SortOrder).Select(i => i.StorageKey));
+        Assert.Single(phone.Images, i => i.IsPrimary);
+        Assert.False((await check.Products.SingleAsync(p => p.Sku == "DEMO-X-001")).IsActive);
+        Assert.True((await check.Products.SingleAsync(p => p.Sku == "T-1")).IsActive);
+        // A second run changes nothing more.
+        Assert.Empty((await SeedDataLoader.PlanSyncAsync(check, next)).Deactivated);
+    }
+
+    [Fact]
     public async Task Load_SavesProductFieldsAndCategory()
     {
         var name = Guid.NewGuid().ToString();
@@ -155,18 +223,22 @@ public class SeedDataLoaderTests
     }
 
     [Fact]
-    public async Task Load_RealSeedFile_AddsTenDepartmentsWithSubcategoriesAndFiftyFiveProducts()
+    public async Task Load_RealSeedFile_AddsTenDepartmentsWithSubcategoriesAndAllProducts()
     {
         var name = Guid.NewGuid().ToString();
         using (var db = OpenDb(name))
         {
             var result = await SeedDataLoader.LoadAsync(db, SeedCatalogReader.ReadFromFile(SeedFilePath));
-            Assert.Equal(new SeedResult(20, 55), result);
+            Assert.Equal(new SeedResult(20, 129), result);
         }
 
         using var check = OpenDb(name);
-        Assert.Equal(5, await check.Products.CountAsync(p => p.Category.Name == "Phones"));
-        Assert.Equal(5, await check.Products.CountAsync(p => p.Category.Name == "Tablets"));
+        Assert.Equal(27, await check.Products.CountAsync(p => p.Category.Name == "Smartphones"));
+        Assert.Equal(8, await check.Products.CountAsync(p => p.Category.Name == "Tablets"));
+        // Every picture of the seed becomes a ProductImage row; the cover is the only primary one.
+        var phone = await check.Products.Include(p => p.Images).SingleAsync(p => p.Sku == "PHONE-001");
+        Assert.Equal("/assets/catalog/products/phone-001-1.jpg", phone.ImageUrl);
+        Assert.True(phone.Images.Count > 1);
     }
 
     [Fact]
@@ -184,6 +256,6 @@ public class SeedDataLoaderTests
         await db.SaveChangesAsync();
         Assert.Equal(new SeedResult(0, 0), await SeedDataLoader.LoadAsync(db, catalog));
         Assert.Equal(123, product.StockQuantity);
-        Assert.Equal(55, await db.Products.CountAsync());
+        Assert.Equal(129, await db.Products.CountAsync());
     }
 }

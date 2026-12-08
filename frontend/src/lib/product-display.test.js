@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatPrice, ratingSummary, safeImageUrl, specRow, stockLabel, stockStatus } from "./product-display.js";
+import { formatPrice, productImageUrls, ratingSummary, safeImageUrl, specRow, stockLabel, stockStatus } from "./product-display.js";
 
 const base = "http://localhost:5173/products";
 
@@ -91,4 +91,12 @@ test("ratingSummary returns null for data that is not a rating", () => {
     { averageRating: "4", ratingCount: 2 }]) {
     assert.equal(ratingSummary(product), null, JSON.stringify(product));
   }
+});
+
+test("productImageUrls puts the cover first, drops repeats and unsafe URLs, and stops at the limit", () => {
+  const urls = ["/a-1.jpg", "/a-2.jpg", "javascript:alert(1)", "/a-2.jpg", "/a-3.jpg", "/a-4.jpg"];
+  assert.deepEqual(productImageUrls("/a-1.jpg", urls, 3, base),
+    ["http://localhost:5173/a-1.jpg", "http://localhost:5173/a-2.jpg", "http://localhost:5173/a-3.jpg"]);
+  assert.deepEqual(productImageUrls("/a-1.jpg", undefined, 4, base), ["http://localhost:5173/a-1.jpg"]);
+  assert.deepEqual(productImageUrls(null, null, 4, base), []);
 });

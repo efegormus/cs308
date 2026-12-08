@@ -7,6 +7,9 @@ namespace OnlineStore.Seeding;
 // How many new rows a seed run added (0 and 0 when everything already existed).
 public sealed record SeedResult(int CategoriesAdded, int ProductsAdded);
 
+// What a catalog sync would do or did, by SKU: products to add, to update in place, and to hide (IsActive = false).
+public sealed record SyncPlan(IReadOnlyList<string> Added, IReadOnlyList<string> Updated, IReadOnlyList<string> Deactivated);
+
 public static class SeedDataLoader
 {
     // Writes the sample catalog into the database. Safe to run again:
@@ -56,6 +59,7 @@ public static class SeedDataLoader
             await db.Products.Select(product => product.Sku).ToListAsync(cancellationToken),
             StringComparer.OrdinalIgnoreCase);
         var productsAdded = 0;
+        var context = new ProductContext(distributors, brands, definitions, categoriesByCode);
 
         foreach (var seedProduct in catalog.Products)
         {
@@ -64,40 +68,8 @@ public static class SeedDataLoader
                 continue;
             }
 
-            if (!distributors.TryGetValue(seedProduct.DistributorInformation, out var distributor))
-            {
-                distributor = new Distributor { Name = "Demo distributor " + (distributors.Count + 1), ContactInfo = seedProduct.DistributorInformation };
-                distributors.Add(seedProduct.DistributorInformation, distributor);
-            }
-            Brand? brand = null;
-            if (seedProduct.Brand is { Length: > 0 } brandName && !brands.TryGetValue(brandName, out brand))
-            { brand = new Brand { Name = brandName }; brands.Add(brandName, brand); }
-            var product = new Product
-            {
-                Sku = seedProduct.SeedKey,
-                Name = seedProduct.Name,
-                Model = seedProduct.Model,
-                SerialNumber = seedProduct.SerialNumber,
-                Description = seedProduct.Description,
-                Price = seedProduct.Price,
-                StockQuantity = seedProduct.QuantityInStock,
-                WarrantyStatus = seedProduct.WarrantyStatus,
-                Distributor = distributor, Brand = brand, ImageUrl = seedProduct.ImageUrl,
-                Cost = seedProduct.Cost,
-                Category = categoriesByCode[seedProduct.CategoryCode]
-            };
-            foreach (var spec in seedProduct.Specifications)
-            {
-                var definition = definitions.SingleOrDefault(d => d.Category == product.Category && d.Code == spec.Code);
-                if (definition is null)
-                {
-                    definition = new AttributeDefinition { Category = product.Category, Code = spec.Code,
-                        Label = spec.Label, DataType = spec.DataType, Unit = spec.Unit, IsFilterable = true };
-                    definitions.Add(definition);
-                }
-                product.Attributes.Add(new ProductAttributeValue { Definition = definition, DataType = spec.DataType,
-                    ValueText = spec.Text, ValueNumber = spec.Number, ValueBool = spec.Bool });
-            }
+            var product = new Product { Sku = seedProduct.SeedKey, Name = seedProduct.Name };
+            Apply(product, seedProduct, context);
             db.Products.Add(product);
             productsAdded++;
         }
@@ -105,5 +77,135 @@ public static class SeedDataLoader
         // One SaveChanges is one transaction: either everything is written or nothing.
         await db.SaveChangesAsync(cancellationToken);
         return new SeedResult(categoriesAdded, productsAdded);
+    }
+
+    // Old demo products that are no longer in the seed file are hidden, never deleted (their SKUs start with this).
+    public const string RetiredSkuPrefix = "DEMO-";
+
+    // Which products SyncAsync would add, update and hide. Reads only.
+    public static async Task<SyncPlan> PlanSyncAsync(
+        StoreDbContext db, SeedCatalog catalog, CancellationToken cancellationToken = default)
+    {
+        var existing = await db.Products.Select(p => new { p.Sku, p.IsActive }).ToListAsync(cancellationToken);
+        var existingSkus = new HashSet<string>(existing.Select(p => p.Sku), StringComparer.OrdinalIgnoreCase);
+        var seedSkus = new HashSet<string>(catalog.Products.Select(p => p.SeedKey), StringComparer.OrdinalIgnoreCase);
+        return new SyncPlan(
+            catalog.Products.Select(p => p.SeedKey).Where(sku => !existingSkus.Contains(sku)).ToList(),
+            catalog.Products.Select(p => p.SeedKey).Where(existingSkus.Contains).ToList(),
+            existing.Where(p => p.IsActive && !seedSkus.Contains(p.Sku)
+                    && p.Sku.StartsWith(RetiredSkuPrefix, StringComparison.OrdinalIgnoreCase))
+                .Select(p => p.Sku).OrderBy(sku => sku, StringComparer.Ordinal).ToList());
+    }
+
+    // Brings an existing database in line with the seed file without deleting any product: missing products are
+    // added, products whose SKU is in the seed get its name, description, price, stock, pictures and
+    // specifications (their ID stays, so orders, ratings and comments keep pointing at them; order items keep
+    // their own purchase-time name and price), and old demo products (RetiredSkuPrefix) not in the seed are hidden.
+    // Only the updated products' old ProductImage and ProductAttributeValue rows are replaced.
+    public static async Task<SyncPlan> SyncAsync(
+        StoreDbContext db, SeedCatalog catalog, CancellationToken cancellationToken = default)
+    {
+        var plan = await PlanSyncAsync(db, catalog, cancellationToken);
+        var transaction = db.Database.IsRelational()
+            ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
+        try
+        {
+            await LoadAsync(db, catalog, cancellationToken);
+
+            var updated = new HashSet<string>(plan.Updated, StringComparer.OrdinalIgnoreCase);
+            var products = await db.Products.Include(p => p.Images).Include(p => p.Attributes)
+                .Where(p => plan.Updated.Contains(p.Sku)).ToListAsync(cancellationToken);
+            // Remove the old pictures and values first, in their own save, so the one-primary-image index never
+            // sees two primary pictures of one product.
+            foreach (var product in products)
+            {
+                db.ProductImages.RemoveRange(product.Images);
+                db.RemoveRange(product.Attributes);
+                product.Images.Clear();
+                product.Attributes.Clear();
+            }
+            await db.SaveChangesAsync(cancellationToken);
+
+            var categories = await db.Categories.ToDictionaryAsync(c => c.Name, StringComparer.OrdinalIgnoreCase, cancellationToken);
+            var context = new ProductContext(
+                await db.Distributors.ToDictionaryAsync(d => d.ContactInfo, cancellationToken),
+                await db.Brands.ToDictionaryAsync(b => b.Name, cancellationToken),
+                await db.AttributeDefinitions.Include(d => d.Category).ToListAsync(cancellationToken),
+                catalog.Categories.ToDictionary(c => c.Code, c => categories[c.Name], StringComparer.OrdinalIgnoreCase));
+            var bySku = products.ToDictionary(p => p.Sku, StringComparer.OrdinalIgnoreCase);
+            foreach (var seedProduct in catalog.Products.Where(p => updated.Contains(p.SeedKey)))
+            {
+                var product = bySku[seedProduct.SeedKey];
+                Apply(product, seedProduct, context);
+                product.IsActive = true;
+                product.UpdatedAt = DateTime.UtcNow;
+            }
+
+            foreach (var product in await db.Products.Where(p => plan.Deactivated.Contains(p.Sku)).ToListAsync(cancellationToken))
+            {
+                product.IsActive = false;
+                product.UpdatedAt = DateTime.UtcNow;
+            }
+            await db.SaveChangesAsync(cancellationToken);
+            if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+            return plan;
+        }
+        finally
+        {
+            if (transaction is not null) await transaction.DisposeAsync();
+        }
+    }
+
+    // What Apply needs to find or create a product's distributor, brand, category and attribute definitions.
+    private sealed record ProductContext(
+        Dictionary<string, Distributor> Distributors, Dictionary<string, Brand> Brands,
+        List<AttributeDefinition> Definitions, Dictionary<string, Category> CategoriesByCode);
+
+    // Copies one seed product onto a new or tracked product, with its pictures and specifications.
+    // The product must have no images or attribute values yet (SyncAsync removes the old ones first).
+    private static void Apply(Product product, SeedProduct seedProduct, ProductContext context)
+    {
+        if (!context.Distributors.TryGetValue(seedProduct.DistributorInformation, out var distributor))
+        {
+            distributor = new Distributor { Name = "Demo distributor " + (context.Distributors.Count + 1), ContactInfo = seedProduct.DistributorInformation };
+            context.Distributors.Add(seedProduct.DistributorInformation, distributor);
+        }
+        Brand? brand = null;
+        if (seedProduct.Brand is { Length: > 0 } brandName && !context.Brands.TryGetValue(brandName, out brand))
+        { brand = new Brand { Name = brandName }; context.Brands.Add(brandName, brand); }
+
+        product.Name = seedProduct.Name;
+        product.Model = seedProduct.Model;
+        product.SerialNumber = seedProduct.SerialNumber;
+        product.Description = seedProduct.Description;
+        product.Price = seedProduct.Price;
+        product.StockQuantity = seedProduct.QuantityInStock;
+        product.WarrantyStatus = seedProduct.WarrantyStatus;
+        product.Distributor = distributor;
+        product.Brand = brand;
+        product.Cost = seedProduct.Cost;
+        product.Category = context.CategoriesByCode[seedProduct.CategoryCode];
+
+        // One ProductImage per picture, in order; only the cover is primary. Older seed files list only imageUrl.
+        var imageUrls = seedProduct.Images.Count > 0 ? seedProduct.Images
+            : seedProduct.ImageUrl is { Length: > 0 } cover ? [cover] : new List<string>();
+        for (var index = 0; index < imageUrls.Count; index++)
+        {
+            product.Images.Add(new ProductImage { StorageKey = imageUrls[index], AltText = seedProduct.Name,
+                SortOrder = index, IsPrimary = index == 0 });
+        }
+
+        foreach (var spec in seedProduct.Specifications)
+        {
+            var definition = context.Definitions.SingleOrDefault(d => d.Category == product.Category && d.Code == spec.Code);
+            if (definition is null)
+            {
+                definition = new AttributeDefinition { Category = product.Category, Code = spec.Code,
+                    Label = spec.Label, DataType = spec.DataType, Unit = spec.Unit, IsFilterable = true };
+                context.Definitions.Add(definition);
+            }
+            product.Attributes.Add(new ProductAttributeValue { Definition = definition, DataType = spec.DataType,
+                ValueText = spec.Text, ValueNumber = spec.Number, ValueBool = spec.Bool });
+        }
     }
 }

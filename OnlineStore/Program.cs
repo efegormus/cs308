@@ -115,6 +115,13 @@ if (args.Contains(DemoSeedCommand.Flag))
     return;
 }
 
+// `--sync-catalog [--dry-run]` updates an existing database to the seed file without deleting products.
+if (args.Contains(SyncCatalogCommand.Flag))
+{
+    Environment.ExitCode = await SyncCatalogCommand.RunAsync(app, args);
+    return;
+}
+
 // `dotnet run --project OnlineStore -- --seed` loads the sample data and exits (development only).
 if (args.Contains(SeedCommand.Flag))
 {
