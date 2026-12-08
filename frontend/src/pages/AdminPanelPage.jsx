@@ -18,6 +18,7 @@ import ProfitChart from "../components/admin/ProfitChart.jsx";
 import ReviewApprovalRow from "../components/admin/ReviewApprovalRow.jsx";
 import SalesDiscounts from "../components/admin/SalesDiscounts.jsx";
 import SalesPricing from "../components/admin/SalesPricing.jsx";
+import SalesReturns from "../components/admin/SalesReturns.jsx";
 import StockManagement from "../components/admin/StockManagement.jsx";
 import PurchaseAccess from "../components/PurchaseAccess.jsx";
 import { ErrorState } from "../components/RequestStates.js";
@@ -473,6 +474,7 @@ function SalesManagerPanel({ account, section }) {
     {section.id === "invoices" ? <InvoicesSection />
       : section.id === "pricing" ? <SalesPricing />
       : section.id === "discounts" ? <SalesDiscounts />
+      : section.id === "returns" ? <SalesReturns />
       : <SalesOverview dashboard={dashboard} days={days} periods={periods} onDays={chooseDays} />}
   </AdminShell>;
 }

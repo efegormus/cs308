@@ -547,3 +547,7 @@
   margin: var(--space-sm) 0 0; padding: var(--space-xs) var(--space-sm); border: 1px solid var(--danger); border-radius: var(--radius-button);
   color: var(--danger-fg); background: var(--danger-bg);
 }
+
+/* SCRUM-90: the Returns section. The filter buttons sit above the queue; Approve and Reject share a row. */
+.admin-page .admin-return-filters { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-bottom: var(--space-md); }
+.admin-page .admin-return-actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
