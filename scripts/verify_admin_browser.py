@@ -14,7 +14,7 @@ import re
 import secrets
 import subprocess
 import time
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 import uuid
 
 from playwright.sync_api import expect, sync_playwright
@@ -361,6 +361,47 @@ def verify(url, assembly, executable=None):
             expect(page).to_have_url(url + "/manage")
             print("PASS: the Overview's period chips set ?days=7 and go back to /manage for the default 30 days")
 
+            # SCRUM-223: invalid drafts cannot leave an unrelated list/total visible; paging can reach the last page.
+            invoice_pages = []
+            def invoice_page(route):
+                query = parse_qs(urlparse(route.request.url).query)
+                number = int(query.get("page", ["1"])[0]); invoice_pages.append(number)
+                route.fulfill(json={"from": query["from"][0], "to": query["to"][0], "currencyCode": "TRY",
+                    "count": 75, "total": 7500, "page": number, "pageSize": 25, "totalPages": 3,
+                    "invoices": [{"orderId": 990223, "invoiceNumber": "INV-2026-990223", "issuedAt": "2026-12-01T10:00:00Z",
+                        "customerName": "Sales feedback fixture", "total": 100, "currencyCode": "TRY",
+                        "pdfUrl": "/api/sales/invoices/990223"}]})
+            invoice_pattern = re.compile(r"/api/sales/invoices\?")
+            page.route(invoice_pattern, invoice_page)
+            page.goto(url + "/manage/invoices")
+            expect(page.locator(".admin-invoice-day")).to_have_count(1)
+            page.get_by_label("From", exact=True).fill("2026-12-08")
+            page.get_by_label("To", exact=True).fill("2026-12-01")
+            before_invalid = len(invoice_pages)
+            page.get_by_role("button", name="Show", exact=True).click()
+            expect(page.get_by_role("alert")).to_contain_text("on or after")
+            expect(page.locator(".admin-invoice-day")).to_have_count(0)
+            expect(page.locator("#invoices-summary")).to_have_count(0)
+            assert len(invoice_pages) == before_invalid
+            page.get_by_label("To", exact=True).fill("2026-12-09")
+            page.get_by_role("button", name="Show", exact=True).click()
+            expect(page.locator(".admin-invoice-day")).to_have_count(1)
+            page.get_by_role("button", name="Go to the last page", exact=True).click()
+            expect(page.locator(".admin-invoices-pages")).to_contain_text("Page 3 of 3")
+            expect(page.get_by_role("button", name="Go to the last page", exact=True)).to_be_disabled()
+            assert invoice_pages[-1] == 3
+            no_sideways_scroll(page, "invoice last-page controls")
+            page.unroute(invoice_pattern, invoice_page)
+            print("PASS: invalid invoice dates hide previous results and totals without a request; last page navigation works")
+
+            # Controlled pricing product already has a 20% running campaign.
+            pricing_pattern = re.compile(r"/api/sales/products\?")
+            def pricing_page(route):
+                route.fulfill(json={"products": [{"id": 990223, "name": "Campaign overlap fixture", "model": "Fixture",
+                    "stockQuantity": 5, "isActive": True, "listPrice": 1050, "price": 840, "discountRate": 0.2}],
+                    "nextAfterId": None})
+            page.route(pricing_pattern, pricing_page)
+
             # Pricing: ticking a product shows the bulk bar; its side sheet takes focus and gives it back on Escape.
             # Nothing is submitted here.
             page.goto(url + "/manage/pricing")
@@ -372,9 +413,19 @@ def verify(url, assembly, executable=None):
             sheet = page.locator("dialog[open]")
             expect(sheet.get_by_role("heading", name="Discount for 1 product")).to_be_visible()
             expect(sheet.get_by_label("Name", exact=True)).to_be_focused()
+            sheet.get_by_label("Name", exact=True).fill("Discard this draft")
+            sheet.get_by_label("Discount (%)", exact=True).fill("5")
+            sheet.get_by_label("Starts (optional)", exact=True).fill("2030-12-01T10:00")
+            sheet.get_by_label("Ends", exact=True).fill("2030-12-02T10:00")
+            expect(sheet.locator(".admin-preview")).to_contain_text("A higher 20% discount is already running")
             page.keyboard.press("Escape")
             expect(page.locator("dialog[open]")).to_have_count(0)
             expect(opener).to_be_focused()
+            opener.click()
+            for label in ["Name", "Discount (%)", "Starts (optional)", "Ends"]:
+                expect(page.locator("dialog[open]").get_by_label(label, exact=True)).to_have_value("")
+            page.locator("dialog[open]").get_by_role("button", name="Cancel", exact=True).click()
+            page.unroute(pricing_pattern, pricing_page)
             no_sideways_scroll(page, "pricing with a selection")
             print("PASS: Pricing's bulk bar opens the discount sheet, which focuses Name and returns focus on Escape")
 

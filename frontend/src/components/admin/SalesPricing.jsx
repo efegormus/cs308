@@ -112,6 +112,7 @@ export default function SalesPricing() {
   const headerState = selectionState(visible, selected);
 
   function openSheet() {
+    setForm({ ...EMPTY_FORM });
     setSheetError("");
     setFormErrors({});
     setSheetOpen(true);
@@ -254,7 +255,12 @@ export default function SalesPricing() {
           <h3 id="discount-preview">New prices</h3>
           {preview.length === 0 ? <p className="admin-panel-empty">Tick products in the table to see their new prices.</p>
             : <ul>{preview.map(row => <li key={row.id}>
-              <span className="admin-preview-name">{row.name}</span>
+              <span className="admin-preview-name">{row.name}
+                {row.higherDiscountRate && <small className="admin-product-model">
+                  A higher {formatRate(row.higherDiscountRate)} discount is already running; shoppers currently pay {formatPrice(row.currentPrice)}.
+                  The preview shows this rate alone; the best running discount wins while campaigns overlap.
+                </small>}
+              </span>
               <span className="admin-price">
                 <span className="admin-sr">List price </span><s className="admin-price-was">{formatPrice(row.listPrice)}</s>
                 <span className="admin-sr">, new price </span><b>{row.newPrice === null ? "—" : formatPrice(row.newPrice)}</b>

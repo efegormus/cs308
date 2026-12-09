@@ -381,9 +381,10 @@ function InvoicesSection() {
   const page = parsePage(params.get("page"));
   const range = useMemo(() => invoiceRange(days.from, days.to), [days.from, days.to]);
   const load = useCallback(({ signal }) => fetchInvoiceList({ ...range, page, signal }), [range, page]);
-  const { data, error, loading, retry } = useResource(load);
+  const { data: loaded, error, loading, retry } = useResource(load);
   const [draft, setDraft] = useState(days);
   const [formError, setFormError] = useState(null);
+  const data = formError ? null : loaded;
   useEffect(() => setDraft(days), [days.from, days.to]);
   const groups = useMemo(() => groupInvoicesByDay(data?.invoices ?? []), [data]);
 
@@ -438,6 +439,7 @@ function InvoicesSection() {
         <Button variant="secondary" disabled={loading || data.page <= 1} onClick={() => goToPage(data.page - 1)}>Previous</Button>
         <p aria-live="polite">Page {data.page} of {data.totalPages}</p>
         <Button variant="secondary" disabled={loading || data.page >= data.totalPages} onClick={() => goToPage(data.page + 1)}>Next</Button>
+        <Button variant="secondary" disabled={loading || data.page >= data.totalPages} onClick={() => goToPage(data.totalPages)}>Go to the last page</Button>
       </nav>}
     </section>
   </>;
