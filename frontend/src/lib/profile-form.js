@@ -37,9 +37,13 @@ export function validateProfile(values, storedTaxId = "") {
   };
 }
 
-/** The PUT body: the three fields, trimmed like CustomerProfileValidation.Apply. */
-export function profileRequestBody(values) {
-  return Object.fromEntries(PROFILE_FIELDS.map(field => [field, String(values[field] ?? "").trim()]));
+/**
+ * The PUT body: the three fields, trimmed like CustomerProfileValidation.Apply, and the version of the profile the page
+ * loaded (SCRUM-204), so the server can refuse a save that would overwrite a newer one.
+ */
+export function profileRequestBody(values, version) {
+  const body = Object.fromEntries(PROFILE_FIELDS.map(field => [field, String(values[field] ?? "").trim()]));
+  return typeof version === "string" ? { ...body, version } : body;
 }
 
 // The backend's own field messages. Anything else from a response body is replaced, so no server text is echoed.

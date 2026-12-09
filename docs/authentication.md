@@ -51,14 +51,18 @@ All paths use the same origin as the site, JSON and camelCase properties.
 | GET /api/me | Authenticated | 200 id/name/email/role/roles; 401 without valid session |
 | GET /api/auth/me | Public | The page's session check. 200 id/name/email/role/roles when logged in; 200 with the JSON value `null` when nobody is logged in (no, expired or revoked session). Not a 401, because a browser prints every 401 in the console (SCRUM-192) |
 | POST /api/auth/logout | Authenticated + CSRF | 204; revokes sessions and clears cookie |
-| GET /api/customer/profile | Customer only | Own id/name/email/taxId/homeAddress; 401/403 otherwise |
-| PUT /api/customer/profile | Customer only + CSRF | Name/taxId/homeAddress → 200 own profile (same shape as GET); 400 invalid input or unknown property (`email`, `id`, `role` …); 409 changed at the same time; 401/403 otherwise |
+| GET /api/customer/profile | Customer only | Own id/name/email/taxId/homeAddress/version; 401/403 otherwise |
+| PUT /api/customer/profile | Customer only + CSRF | Name/taxId/homeAddress/version → 200 own profile (same shape as GET); 400 invalid input, missing version or unknown property (`email`, `id`, `role` …); 409 the profile is no longer the version that was sent, or changed at the same time; 401/403 otherwise |
 | GET /api/management/session | Any of the three staff roles | 200 current role for management UI bootstrap; customer gets 403 |
 
-`PUT /api/customer/profile` (SCRUM-103) takes exactly `{ "name", "taxId", "homeAddress" }`. The account is
+`PUT /api/customer/profile` (SCRUM-103) takes exactly `{ "name", "taxId", "homeAddress", "version" }`. The account is
 the session's; an ID in the query is ignored and one in the body is an unknown property (400). The email is not
 editable: the handler validates the stored email together with the new values through
 `CustomerProfileValidation`, so the field limits live in one place, and trims each value as registration does.
+`version` (SCRUM-204) is the value GET and the last PUT answered with: a short hash of name, tax ID and home
+address, so a login or logout does not change it. If it is not the current one (another tab saved first) the answer
+is 409 "Your profile was changed somewhere else at the same time. Please try again." and nothing is written, the
+same idea as `ExpectedQuantity` on the stock screen. The profile page then loads the current values again.
 A 400 has the same `ValidationProblem` shape as register (`errors.name`, `errors.taxId`, `errors.homeAddress`).
 The tax ID and the default address stay in their AES-GCM columns (`Users.TaxIdEnc`, `Addresses.AddressEnc`);
 a legacy account without a default address gets one. Checkout answers 409 "Complete your customer profile

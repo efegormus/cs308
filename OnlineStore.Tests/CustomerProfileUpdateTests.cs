@@ -26,7 +26,7 @@ public class CustomerProfileUpdateTests
     {
         using var app = new ProfileApplication();
         using var client = await SignedInCustomerAsync(app);
-        var response = await SendAsync(client, HttpMethod.Put, "/api/customer/profile", Update);
+        var response = await PutProfileAsync(client, Update);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("no-store", response.Headers.CacheControl!.ToString());
         var profile = (await response.Content.ReadFromJsonAsync<CustomerProfileDto>())!;
@@ -47,10 +47,10 @@ public class CustomerProfileUpdateTests
     {
         using var app = new ProfileApplication();
         using var client = await SignedInCustomerAsync(app);
-        var withEmail = await SendAsync(client, HttpMethod.Put, "/api/customer/profile",
+        var withEmail = await PutProfileAsync(client,
             new { name = "New Name", taxId = "11111111110", homeAddress = "Elsewhere", email = "attacker@example.com" });
         Assert.Equal(HttpStatusCode.BadRequest, withEmail.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, HttpMethod.Put, "/api/customer/profile", Update)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PutProfileAsync(client, Update)).StatusCode);
         var profile = await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile");
         Assert.Equal(Email, profile!.Email);
         // The email blind index still matches, so the account can log in with it again.
@@ -63,7 +63,7 @@ public class CustomerProfileUpdateTests
     {
         using var app = new ProfileApplication();
         using var client = app.CreateClient();
-        var response = await SendAsync(client, HttpMethod.Put, "/api/customer/profile", Update);
+        var response = await PutProfileAsync(client, Update, "any");
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
@@ -80,7 +80,7 @@ public class CustomerProfileUpdateTests
             Assert.True(await scope.ServiceProvider.GetRequiredService<AccountService>().SetRoleAsync(Email, role));
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, HttpMethod.Post, "/api/auth/login", new LoginRequest(Email, Password))).StatusCode);
         var get = await client.GetAsync("/api/customer/profile");
-        var put = await SendAsync(client, HttpMethod.Put, "/api/customer/profile", Update);
+        var put = await PutProfileAsync(client, Update, "any");
         Assert.Equal(HttpStatusCode.Forbidden, get.StatusCode);
         Assert.Equal(get.StatusCode, put.StatusCode);
         using var check = app.Services.CreateScope();
@@ -100,11 +100,11 @@ public class CustomerProfileUpdateTests
             otherId = (await scope.ServiceProvider.GetRequiredService<StoreDbContext>().Users.ToListAsync()).Single(u => u.Email == "other@example.com").Id;
 
         // An ID in the URL is not read: the session's own profile changes.
-        var viaQuery = await SendAsync(client, HttpMethod.Put, $"/api/customer/profile?userId={otherId}&id={otherId}", Update);
+        var viaQuery = await PutProfileAsync(client, Update, path: $"/api/customer/profile?userId={otherId}&id={otherId}");
         Assert.Equal(HttpStatusCode.OK, viaQuery.StatusCode);
         Assert.Equal(Email, (await viaQuery.Content.ReadFromJsonAsync<CustomerProfileDto>())!.Email);
         // An ID in the body is an unknown property.
-        var viaBody = await SendAsync(client, HttpMethod.Put, "/api/customer/profile",
+        var viaBody = await PutProfileAsync(client,
             new { id = otherId, name = "Hijacked", taxId = "11111111110", homeAddress = "Nowhere" });
         Assert.Equal(HttpStatusCode.BadRequest, viaBody.StatusCode);
 
@@ -139,7 +139,7 @@ public class CustomerProfileUpdateTests
         using var client = await SignedInCustomerAsync(app);
         var body = new Dictionary<string, string?> { ["name"] = "Name", ["taxId"] = "10000000146", ["homeAddress"] = "Street" };
         body[field] = value;
-        var response = await SendAsync(client, HttpMethod.Put, "/api/customer/profile", body);
+        var response = await PutProfileAsync(client, body);
         await AssertFieldErrorAsync(response, field, "This field is required.");
     }
 
@@ -153,7 +153,7 @@ public class CustomerProfileUpdateTests
         using var client = await SignedInCustomerAsync(app);
         var body = new Dictionary<string, string?> { ["name"] = "Name", ["taxId"] = "10000000146", ["homeAddress"] = "Street" };
         body[field] = new string('a', length);
-        var response = await SendAsync(client, HttpMethod.Put, "/api/customer/profile", body);
+        var response = await PutProfileAsync(client, body);
         await AssertFieldErrorAsync(response, field, message);
         var profile = await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile");
         Assert.Equal("Customer", profile!.Name);
@@ -165,12 +165,82 @@ public class CustomerProfileUpdateTests
     {
         using var app = new ProfileApplication();
         using var client = await SignedInCustomerAsync(app);
-        var json = await (await SendAsync(client, HttpMethod.Put, "/api/customer/profile", Update)).Content.ReadAsStringAsync();
+        var json = await (await PutProfileAsync(client, Update)).Content.ReadAsStringAsync();
         using var document = JsonDocument.Parse(json);
-        Assert.Equal(["id", "name", "email", "taxId", "homeAddress"],
+        Assert.Equal(["id", "name", "email", "taxId", "homeAddress", "version"],
             document.RootElement.EnumerateObject().Select(property => property.Name).ToArray());
         Assert.DoesNotContain("password", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("stamp", json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // SCRUM-204: two tabs of the same session. The tab that loaded older values must not overwrite the newer ones.
+    [Fact]
+    public async Task ASaveFromAnOutdatedTab_Returns409AndKeepsTheNewerValues()
+    {
+        using var app = new ProfileApplication();
+        using var client = await SignedInCustomerAsync(app);
+        var loaded = (await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile"))!.Version; // both tabs
+        var tabA = await PutProfileAsync(client, new { name = "Birinci-Yeni", taxId = "10000000146", homeAddress = "10 Example Street" }, loaded);
+        Assert.Equal(HttpStatusCode.OK, tabA.StatusCode);
+        var newVersion = (await tabA.Content.ReadFromJsonAsync<CustomerProfileDto>())!.Version;
+        Assert.NotEqual(loaded, newVersion);
+
+        var tabB = await PutProfileAsync(client, new { name = "Ikinci-Eski", taxId = "10000000146", homeAddress = "10 Example Street" }, loaded);
+        Assert.Equal(HttpStatusCode.Conflict, tabB.StatusCode);
+        using var problem = JsonDocument.Parse(await tabB.Content.ReadAsStringAsync());
+        Assert.Equal("Your profile was changed somewhere else at the same time. Please try again.", problem.RootElement.GetProperty("title").GetString());
+        var profile = await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile");
+        Assert.Equal("Birinci-Yeni", profile!.Name);
+        Assert.Equal(newVersion, profile.Version);
+
+        // After a reload the page has the new version and can save again.
+        var retry = await PutProfileAsync(client, new { name = "Ikinci-Yeni", taxId = "10000000146", homeAddress = "10 Example Street" }, newVersion);
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        Assert.Equal("Ikinci-Yeni", (await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile"))!.Name);
+    }
+
+    [Fact]
+    public async Task EachFieldIsPartOfTheVersion_AndTheSavedAnswerCarriesTheVersionTheNextGetShows()
+    {
+        using var app = new ProfileApplication();
+        using var client = await SignedInCustomerAsync(app);
+        var versions = new List<string> { (await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile"))!.Version };
+        foreach (var body in new object[]
+        {
+            new { name = "Other name", taxId = "10000000146", homeAddress = "10 Example Street" },
+            new { name = "Other name", taxId = "11111111110", homeAddress = "10 Example Street" },
+            new { name = "Other name", taxId = "11111111110", homeAddress = "Another street" }
+        })
+        {
+            var saved = (await (await PutProfileAsync(client, body)).Content.ReadFromJsonAsync<CustomerProfileDto>())!;
+            Assert.Equal((await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile"))!.Version, saved.Version);
+            versions.Add(saved.Version);
+        }
+        Assert.Equal(versions.Count, versions.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task ALoginOrLogoutDoesNotChangeTheVersion()
+    {
+        using var app = new ProfileApplication();
+        using var client = await SignedInCustomerAsync(app);
+        var before = (await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile"))!.Version;
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(client, HttpMethod.Post, "/api/auth/logout", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, HttpMethod.Post, "/api/auth/login", new LoginRequest(Email, Password))).StatusCode);
+        Assert.Equal(before, (await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile"))!.Version);
+        Assert.Equal(HttpStatusCode.OK, (await PutProfileAsync(client, Update, before)).StatusCode);
+    }
+
+    [Fact]
+    public async Task AMissingOrBlankVersionIs400AndAnUnknownOneIs409_AndNoneChangesTheProfile()
+    {
+        using var app = new ProfileApplication();
+        using var client = await SignedInCustomerAsync(app);
+        var missing = await PutProfileAsync(client, Update, version: null);
+        await AssertFieldErrorAsync(missing, "version", "This field is required.");
+        Assert.Equal(HttpStatusCode.Conflict, (await PutProfileAsync(client, Update, "not-a-version")).StatusCode);
+        await AssertFieldErrorAsync(await PutProfileAsync(client, Update, "  "), "version", "This field is required.");
+        Assert.Equal("Customer", (await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile"))!.Name);
     }
 
     [Theory]
@@ -182,7 +252,7 @@ public class CustomerProfileUpdateTests
     {
         using var app = new ProfileApplication();
         using var client = await SignedInCustomerAsync(app);
-        var response = await SendAsync(client, HttpMethod.Put, "/api/customer/profile",
+        var response = await PutProfileAsync(client,
             new { name = "Changed", taxId, homeAddress = "Elsewhere" });
         await AssertFieldErrorAsync(response, "taxId", "Enter a valid 11-digit TC kimlik number.");
         var profile = await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile");
@@ -202,13 +272,13 @@ public class CustomerProfileUpdateTests
             (await db.Users.SingleAsync()).TaxId = "DEMO-TAX-Customer";
             await db.SaveChangesAsync();
         }
-        var kept = await SendAsync(client, HttpMethod.Put, "/api/customer/profile",
+        var kept = await PutProfileAsync(client,
             new { name = "Renamed", taxId = "DEMO-TAX-Customer", homeAddress = "Same street" });
         Assert.Equal(HttpStatusCode.OK, kept.StatusCode);
         var profile = await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile");
         Assert.Equal(("Renamed", "DEMO-TAX-Customer"), (profile!.Name, profile.TaxId));
 
-        var other = await SendAsync(client, HttpMethod.Put, "/api/customer/profile",
+        var other = await PutProfileAsync(client,
             new { name = "Renamed", taxId = "DEMO-TAX-Other", homeAddress = "Same street" });
         await AssertFieldErrorAsync(other, "taxId", "Enter a valid 11-digit TC kimlik number.");
         Assert.Equal("DEMO-TAX-Customer", (await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile"))!.TaxId);
@@ -247,7 +317,7 @@ public class CustomerProfileUpdateTests
             Assert.Equal("Complete your customer profile before checkout.", refused.Message);
         }
 
-        var saved = await SendAsync(client, HttpMethod.Put, "/api/customer/profile",
+        var saved = await PutProfileAsync(client,
             new { name = "Customer", taxId = "10000000146", homeAddress = "5 Completed Street" });
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
 
@@ -279,6 +349,15 @@ public class CustomerProfileUpdateTests
         Assert.Equal(HttpStatusCode.Created, (await SendAsync(client, HttpMethod.Post, "/api/auth/register", Registration)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, HttpMethod.Post, "/api/auth/login", new LoginRequest(Email, Password))).StatusCode);
         return client;
+    }
+
+    // The page sends back the version of the profile it loaded (SCRUM-204); by default that is the current one.
+    private static async Task<HttpResponseMessage> PutProfileAsync(HttpClient client, object body, string? version = "current", string path = "/api/customer/profile")
+    {
+        var fields = JsonSerializer.SerializeToElement(body).EnumerateObject().ToDictionary(property => property.Name, property => (object?)property.Value);
+        if (version == "current") version = (await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile"))!.Version;
+        if (version is not null) fields["version"] = version;
+        return await SendAsync(client, HttpMethod.Put, path, fields);
     }
 
     private static async Task<HttpResponseMessage> SendAsync(HttpClient client, HttpMethod method, string path, object body)

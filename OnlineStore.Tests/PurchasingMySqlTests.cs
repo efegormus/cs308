@@ -337,8 +337,9 @@ public class PurchasingMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFix
         Assert.Contains("Complete your customer profile", await blocked.Content.ReadAsStringAsync());
 
         var csrf = await buyer.GetFromJsonAsync<JsonElement>("/api/auth/csrf");
+        var version = (await buyer.GetFromJsonAsync<JsonElement>("/api/customer/profile")).GetProperty("version").GetString();
         using var put = new HttpRequestMessage(HttpMethod.Put, "/api/customer/profile")
-            { Content = JsonContent.Create(new { name = " Buyer ", taxId = " 10000000146 ", homeAddress = " Completed address " }) };
+            { Content = JsonContent.Create(new { name = " Buyer ", taxId = " 10000000146 ", homeAddress = " Completed address ", version }) };
         put.Headers.Add("X-CSRF-TOKEN", csrf.GetProperty("token").GetString());
         var saved = await buyer.SendAsync(put);
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
