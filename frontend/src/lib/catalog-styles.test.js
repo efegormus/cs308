@@ -55,6 +55,17 @@ test("the header's category links filter /products with ?categoryId= instead of 
   assert.doesNotMatch(menu, /#\$\{categoryAnchorId|#category-|categoryIdFromHash/);
 });
 
+// SCRUM-221: the hint under "No results for …" sits right under that line, before the filters, so on a narrow screen it is
+// not pushed below the whole filter column.
+test("the empty-results hint comes right after the status line and before the filters", () => {
+  const page = readFileSync(new URL("../pages/ProductsPage.jsx", import.meta.url), "utf8");
+  const status = page.indexOf('id="catalog-status"');
+  const hint = page.indexOf('className="empty-hint"');
+  const filters = page.indexOf("<CatalogSidebar");
+  assert.ok(status > 0 && hint > status && filters > hint, `status ${status}, hint ${hint}, filters ${filters}`);
+  assert.equal(page.split('className="empty-hint"').length - 1, 1, "the hint is written once");
+});
+
 // SCRUM-208: a long search word without spaces is repeated in the title, the breadcrumb, the status line ("No results for
 // “…”.") and the hint. Each of them must wrap, or the page grew to 807 px at 375 px and scrolled sideways.
 test("every text that repeats the search word wraps a long word instead of widening the page", () => {
