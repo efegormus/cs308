@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   MAX_SEARCH_LENGTH, applyPriceRange, brandIdFromUrl, catalogFiltersFromSearchParams, clearCatalogSearchParams, hasCatalogFilters,
-  isInStockOnly, priceBoundsFromUrl, queryForCategoryHash, removeCatalogParams, searchFieldReducer, searchSubmitPath,
+  isInStockOnly, priceBoundsFromUrl, queryForCategoryHash, removeCatalogParams, searchFieldReducer, searchFromUrl, searchSubmitPath,
   sortDescription,
   updateCatalogSearchParams
 } from "./catalog-query.js";
@@ -180,4 +180,25 @@ test("a brand in the address must be a whole number of 1 or more, otherwise it i
     assert.equal(brandIdFromUrl(value), "", String(value));
   assert.equal(brandIdFromUrl("4"), "4");
   assert.equal(brandIdFromUrl(" 17 "), "17");
+});
+
+// --- SCRUM-216: a search word typed into the address ---
+
+test("a search word in the address is trimmed and cut at 100 characters, like the header search", () => {
+  assert.equal(searchFromUrl("iphone"), "iphone");
+  assert.equal(searchFromUrl("  iphone  "), "iphone");
+  assert.equal(searchFromUrl("a".repeat(100)), "a".repeat(100));
+  assert.equal(searchFromUrl("a".repeat(101)), "a".repeat(100));
+  assert.equal(searchFromUrl("a".repeat(108)).length, 100);
+  assert.equal(searchFromUrl("a".repeat(150)).length, 100);
+});
+
+test("the cut word does not end with a space, and a missing or blank search is empty", () => {
+  assert.equal(searchFromUrl("a".repeat(99) + " bbbb"), "a".repeat(99));
+  for (const value of ["", "   ", undefined, null]) assert.equal(searchFromUrl(value), "", String(value));
+});
+
+test("the header search and the address use the same rule", () => {
+  const long = "x".repeat(130);
+  assert.equal(new URL(searchSubmitPath(long), "https://store.example").searchParams.get("search"), searchFromUrl(long));
 });

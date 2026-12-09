@@ -127,8 +127,17 @@ export function applyPriceRange(params, minText, maxText) {
  * /products for an empty field. The text is trimmed and cut at MAX_SEARCH_LENGTH.
  */
 export function searchSubmitPath(text) {
-  const query = String(text ?? "").trim().slice(0, MAX_SEARCH_LENGTH).trim();
+  const query = searchFromUrl(text);
   return query ? `/products?${new URLSearchParams({ search: query })}` : "/products";
+}
+
+/**
+ * The search word of the address (SCRUM-216): trimmed and cut at MAX_SEARCH_LENGTH like the header search does. GET
+ * /api/products answers 400 to a longer word, so a hand-typed ?search= of 108 letters showed the load error instead of
+ * a search. This is the same rule that keeps -1, abc and a bad brand out of the request (priceBoundsFromUrl).
+ */
+export function searchFromUrl(text) {
+  return String(text ?? "").trim().slice(0, MAX_SEARCH_LENGTH).trim();
 }
 
 /**
