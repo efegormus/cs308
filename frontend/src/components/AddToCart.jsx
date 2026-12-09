@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { addCartItem } from "../lib/cart-api.js";
 import {
-  addToCartError, canStep, maxAddQuantity, quantityLimitNote, quantityToAdd, settledQuantityText, stepQuantity
+  addToCartError, canStep, maxAddQuantity, quantityLimitNote, quantityProblem, quantityToAdd, settledQuantityText, stepQuantity
 } from "../lib/add-to-cart.js";
 import { bumpBadge, flightStart, flyTo, holdBadge } from "../lib/fly.js";
 import { reducedMotion } from "../lib/motion.js";
@@ -41,6 +41,7 @@ export default function AddToCart({ product, flightSource }) {
 
   const quantity = quantityToAdd(quantityText, max);
   const limitNote = quantityLimitNote(quantityText, max);
+  const problem = quantityProblem(quantityText);
 
   function step(delta) {
     if (!canStep(quantityText, delta, max)) return;
@@ -110,8 +111,12 @@ export default function AddToCart({ product, flightSource }) {
         </button>
         <div ref={field} className="quantity-window">
           <Input className="add-to-cart-quantity" label="Quantity" hideLabel type="number" inputMode="numeric" min="1" max={max}
-            value={quantityText} disabled={busy} aria-describedby={limitNote ? noteId : undefined}
-            onChange={event => setQuantityText(event.target.value)}
+            value={quantityText} disabled={busy} aria-describedby={limitNote ? noteId : undefined} error={problem}
+            onChange={event => {
+              setQuantityText(event.target.value);
+              // The old "Added to your cart" no longer describes what the box holds once it holds something unusable.
+              if (quantityProblem(event.target.value)) setAdded(null);
+            }}
             onBlur={() => setQuantityText(settledQuantityText(quantityText, max))} />
         </div>
         <button type="button" className="quantity-step" aria-label="Increase quantity"
