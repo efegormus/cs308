@@ -48,6 +48,15 @@ public class DemoSeedMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixtu
                 Assert.Equal(4, await db.Users.Select(u => u.Role).Distinct().CountAsync());
                 Assert.Equal(12, await db.Orders.CountAsync());
                 Assert.Equal(3, await db.Orders.Select(o => o.Status).Distinct().CountAsync());
+                var ordered = await db.Orders.OrderBy(o => o.Id).ToListAsync();
+                Assert.Equal(ordered.Select(o => o.PurchasedAt).OrderBy(x => x), ordered.Select(o => o.PurchasedAt));
+                Assert.All(ordered, o => Assert.True(o.PurchasedAt < DateTime.UtcNow));
+                var demoCustomerId = await db.Users.Where(u => u.EmailBlindIndex == db.Protector.EmailIndex("customer@onlinestore.invalid"))
+                    .Select(u => u.Id).SingleAsync();
+                Assert.True(await db.Orders.AnyAsync(o => o.UserId == demoCustomerId && o.Status == OrderStatus.Processing));
+                Assert.True(await db.Orders.AnyAsync(o => o.UserId == demoCustomerId && o.Status == OrderStatus.InTransit));
+                Assert.False(await db.Categories.AnyAsync(c => c.Name == "test category"));
+                Assert.False(await db.Products.AnyAsync(p => p.Name == "Test Telefon"));
                 Assert.Equal(4, await db.Comments.CountAsync());
                 Assert.True(await db.Comments.AnyAsync(c => c.ApprovalStatus == ApprovalStatus.Pending));
                 Assert.True(await db.Comments.AnyAsync(c => c.ApprovalStatus == ApprovalStatus.Approved));
@@ -90,6 +99,11 @@ public class DemoSeedMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixtu
                 var dates = await db.Orders.Select(o => o.PurchasedAt!.Value.Date).Distinct().ToListAsync();
                 Assert.True(dates.Count >= 4);
                 Assert.Equal(2, await db.Discounts.CountAsync()); Assert.Equal(3, await db.WishlistItems.CountAsync());
+                var processing = await db.Orders.SingleAsync(o => o.OrderNumber == "DEMO-PROCESSING-001");
+                var demoDelivery = new DeliveryService(db, TimeProvider.System);
+                var delivery = (await demoDelivery.ListAsync(0, default)).Items.Single(d => d.OrderId == processing.Id);
+                delivery = await demoDelivery.TransitionAsync(delivery.Id, new("InTransit", delivery.Version), default);
+                await demoDelivery.TransitionAsync(delivery.Id, new("Delivered", delivery.Version), default);
                 // A live support agent can claim the waiting example; a reseed must retain that decision.
                 var waiting = await db.Conversations.SingleAsync(c => c.Status == ConversationStatus.Waiting);
                 waiting.Status = ConversationStatus.Active;
@@ -131,6 +145,8 @@ public class DemoSeedMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixtu
             Assert.Equal(2, await check.Conversations.CountAsync());
             Assert.False(await check.Conversations.AnyAsync(c => c.Status == ConversationStatus.Waiting));
             Assert.Equal(2, await check.Discounts.CountAsync()); Assert.Equal(3, await check.WishlistItems.CountAsync());
+            Assert.Equal(OrderStatus.Delivered, await check.Orders.Where(o => o.OrderNumber == "DEMO-PROCESSING-001")
+                .Select(o => o.Status).SingleAsync());
             Assert.Equal(123, await check.Products.Where(p => p.Sku == "PHONE-001").Select(p => p.StockQuantity).SingleAsync());
         }
         finally { Directory.Delete(root, recursive: true); }
