@@ -54,3 +54,14 @@ test("the header's category links filter /products with ?categoryId= instead of 
   assert.match(menu, /const categoryHref = id => categoryProductsPath\(id\);/);
   assert.doesNotMatch(menu, /#\$\{categoryAnchorId|#category-|categoryIdFromHash/);
 });
+
+// SCRUM-221: the hint under "No results for …" sits right under that line, before the filters, so on a narrow screen it is
+// not pushed below the whole filter column.
+test("the empty-results hint comes right after the status line and before the filters", () => {
+  const page = readFileSync(new URL("../pages/ProductsPage.jsx", import.meta.url), "utf8");
+  const status = page.indexOf('id="catalog-status"');
+  const hint = page.indexOf('className="empty-hint"');
+  const filters = page.indexOf("<CatalogSidebar");
+  assert.ok(status > 0 && hint > status && filters > hint, `status ${status}, hint ${hint}, filters ${filters}`);
+  assert.equal(page.split('className="empty-hint"').length - 1, 1, "the hint is written once");
+});

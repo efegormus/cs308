@@ -109,6 +109,12 @@ export default function ProductsPage() {
           ? <h1 className="catalog-search-title"><strong>“{heading.query}”</strong> search results</h1>
           : <h1>{heading.title}</h1>}
         <p id="catalog-status" className="catalog-status" role="status" aria-live="polite">{message}</p>
+        {/* The hint belongs directly under "No results for …", before the filters (SCRUM-221): on a narrow screen the filters come first in the results column. */}
+        {empty && (
+          <p className="empty-hint">
+            {noMatch ? noMatch.hint : "Try a different word, a wider price range or another category, or clear the filters to see everything."}
+          </p>
+        )}
         {chips.length > 0 && (
           <ul className="catalog-chips" aria-label="Active filters">
             {chips.map(chip => (
@@ -137,11 +143,6 @@ export default function ProductsPage() {
           <div id="catalog" className="catalog-results" aria-busy={status === "loading"}>
             {status === "error" && <Button variant="secondary" onClick={retry}>Try again</Button>}
             {status === "loading" && sections.length === 0 && <ProductGridSkeleton />}
-            {empty && (
-              <p className="empty-hint">
-                {noMatch ? noMatch.hint : "Try a different word, a wider price range or another category, or clear the filters to see everything."}
-              </p>
-            )}
             {status !== "error" && sections.map(section => {
               const sort = sortOf(section.id);
               return (
