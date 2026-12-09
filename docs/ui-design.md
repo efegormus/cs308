@@ -119,6 +119,10 @@ and the fill, and the final state is shown immediately. The masks must also come
 that mode: with no animation there is no `animationend`, so `.done` is never added and
 the mask would clip the focus ring.
 
+On product cards (SCRUM-184) nothing flies, the heart does not shrink when pressed, the guest
+note leaves after 3.6s without fading, and a card's link opens the product page without the
+view transition, the `product-transition` class or the rising items.
+
 ## Shared rules
 
 What the React pages have in common today, as written in `frontend/src/styles/`. Every
@@ -214,7 +218,7 @@ and `accountMenuLinks` / `canUseWishlist` in `lib/role-routes.js` (SCRUM-164). `
 | Wishlist, cart | 44px round icons for guests and customers. Cart count in a `--header-accent` bubble with `--header` text (hidden at 0). The count reloads on page change, login, logout and the `cart-changed` event that `cart-api.js` sends after every change. SCRUM-196: a signed-in customer's wishlist link has the same bubble (`.site-wishlist-count`, `useWishlistCount`), reloaded on page change, login, logout and the `wishlist-changed` event of `wishlist-api.js`; both bubbles stop at "99+" and both links say the count ("Wishlist, 3 items", `countLinkLabel` in `lib/site-header.js`). When the wishlist count changes the bubble bumps (`site-header-badge-bump`, 420ms, scale 1.35 then 0.9, `--ease-standard`); not on the first load, and not with reduced motion |
 | Current page | 2px `--header-accent` line (inset shadow) and `aria-current="page"` |
 | Footer | `--footer` background, store name "Siesta", Products / Cart / Orders (Cart and Orders for guests and customers), copyright in `--footer-fg-soft`. Links `--footer-fg`, underlined, 44px high. No support link until the customer chat exists |
-| Requests | The header and the page share one `GET /api/categories` when they load together (`fetchCategories`). The hint needs no request; the featured card asks only while the panel is open |
+| Requests | The header and the page share one `GET /api/categories` when they load together (`fetchCategories`). The hint needs no request; the featured card asks only while the panel is open. The wishlist count shares one `GET /api/customer/wishlist` with the page's hearts (`lib/wishlist-store.js`, SCRUM-184) |
 
 #### Header motion
 
@@ -250,9 +254,13 @@ DESIGN.md's Product card section holds the full rules.
 | Frame | `Card` as `<article class="product-card">`, full height of the row |
 | Image | 1:1, `object-fit: contain`, `--bg`, 8px corners; "No image available" when missing or broken |
 | Text | Name `h3` (link to `/product?id=<id>`), spec row (`specRow`: brand, else the first description line, one line with "…"), price, stock status (`stockStatus`: "In stock" in `--ok-fg`, "Out of stock" in `--danger`) |
-| Add to cart | Full-width `Button`, one unit, `withCsrfRetry` (one retry after a 400). Success: `role="status"` "Added to your cart. View cart"; failure: `role="alert"` with `addToCartError`. Out of stock: disabled "Out of stock". Staff: no button |
+| Add to cart | Full-width `Button`, one unit, `withCsrfRetry` (one retry after a 400). Success: `role="status"` "Added to your cart. View cart"; failure: `role="alert"` with `addToCartError`. Out of stock: disabled "Out of stock". Staff: no button. SCRUM-184: a 48px copy of the picture flies to the header's cart (`flyPicture` in `lib/fly.js`, the product page's too) and the cart bubble bumps once when it lands; a failed add stops it |
 | Alignment | Price, stock, message and button sit at the bottom, so they line up across a row |
-| Actions row | `.product-card-actions`, room for a second action such as a wishlist button |
+| Actions row | `.product-card-actions`: "Add to cart" (the heart is on the picture) |
+| Heart (SCRUM-184) | `ProductCardHeart.jsx` in `.product-media`, top right: 44px target, 40px disc of 55% `--header`, `--header-fg` outline, `--heart` fill when saved. `aria-label` "Save/Remove <name> … wishlist", `aria-pressed`. Behaviour shared with the product page's heart (`hooks/useWishlistHeart.js`): customer saves or removes, the saved heart flies to the header's wishlist and the bubble bumps once; guest gets the login note (absolute in the picture frame, `role="status"`, 3.6s, paused on hover or focus); staff: no heart. Failures show in the same bubble (`role="alert"`) |
+| Wishlist request (SCRUM-184) | `lib/wishlist-store.js`: the header's count and every heart share one `GET /api/customer/wishlist` per page (keyed by account; the header's call shares a request under 2s old) and one more after each `wishlist-changed` |
+| Rating stars | `.review-stars` in `--star` (the product page's gold); the shared `.review-stars` rule in `reviews.css` stays |
+| To the product page (SCRUM-184) | The title link has `state={{ product, shownImage }}`; ProductPage draws that product at once (when its id matches the address), opens on `shownImage` and, coming from a card, at the top (`useLayoutEffect`). A plain left click runs `startProductTransition` (`lib/product-transition.js`): the clicked card's picture gets `view-transition-name: product-image-<id>` through a ref, `<html>` gets `product-transition`, and `document.startViewTransition` navigates and waits for the page (at most 1s). The name goes after the transition or 1.5s; the class after the page's items have risen. The app's `<BrowserRouter>` ignores `<Link viewTransition>`, so the card starts the transition itself. Modified clicks, reduced motion and no API: a plain link |
 
 ### Products page (SCRUM-165)
 

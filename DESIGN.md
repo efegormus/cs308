@@ -868,6 +868,30 @@ Top to bottom:
 5. Stock line, `caption`: "In stock" or "Out of stock", without the count (see Stock).
 6. "Add to cart", the shared primary `Button`, full width and 44px high, pinned to the bottom
    of the card. It adds one unit. Its description (`aria-describedby`) is the product name.
+   SCRUM-184: a 48px copy of the picture shown flies to the header's cart, as on the product page.
+
+SCRUM-184 [Karar verildi]:
+
+- **Heart.** On the picture's top right (in `.product-media`, under nothing but the discount badge on the left): a
+  40px round button of 55% `--header` over the picture, inside a 44px touch target, with a `--header-fg` outline
+  heart; saved, the heart fills with `--heart`. `aria-label` "Save <name> to wishlist" or "Remove <name> from
+  wishlist", `aria-pressed`. It behaves as the product page's heart (`useWishlistHeart`): a customer saves or removes
+  and the saved heart flies to the header's wishlist, whose bubble bumps once on landing; a guest gets the login note
+  ("Log in with a customer account to use a wishlist.", `role="status"`) under the heart, inside the picture's width,
+  for 3.6s; staff have no heart. The note and a failure message sit in the picture frame (absolute, never fixed, since
+  the card lifts on hover), so the card keeps its height.
+- **One wishlist request.** The header's count and every heart on the page share one `GET /api/customer/wishlist`
+  (`lib/wishlist-store.js`): a page of 30 cards asks once, and once more after each change (`wishlist-changed`).
+- **Rating stars.** The card's stars use `--star`, as on the product page.
+- **To the product page.** The title link carries the card's product and the picture shown (`state={{ product,
+  shownImage }}`), so the product page draws at once and opens on the same picture. A plain left click moves with a
+  view transition: the card's picture grows into the page's picture (650ms, `cubic-bezier(.65, 0, .35, 1)`), the old
+  page fades out in 300ms, and the page's items (category, title, description, price and buttons, At a glance,
+  reviews) rise 16px into place 380ms later, 90ms apart. The page opens at the top. Only the clicked card's picture
+  gets `view-transition-name: product-image-<id>`, at the click and through a ref, and loses it after the transition
+  (1.5s at most): Deals and Popular may show one product twice, and a name on two elements cancels the transition.
+  Ctrl, Shift, Alt or Meta clicks, other buttons, reduced motion and browsers without `startViewTransition` get a
+  plain link. A product page opened from its URL shows at once.
 
 The card is the shared `Card`: `--surface`, 16px corners, shadow `0 2px 8px rgba(26, 26, 26,
 0.08)`, padding 20px [Proje]. Cards in a row have equal heights, and the price, stock line and
@@ -951,7 +975,8 @@ the status and a **connected step line** for the way to delivery (`components/Or
   left (`--ok-fg` or `--danger` text on a 12% tint, 55% edge; the count stays in the stock line on the right).
   SCRUM-197's thumbnails sit under it as a 4-column strip of square, 44px-or-larger buttons (`aria-pressed`, the
   shown one with an `--accent` edge and ring); a product with one picture has no strip. The large picture (or the
-  placeholder) alone carries `view-transition-name: product-image-<id>` for the card-to-page transition (SCRUM-184).
+  placeholder) alone carries `view-transition-name: product-image-<id>` for the card-to-page transition (see Product
+  card, SCRUM-184).
   `initialImage` picks the first picture shown; an index outside the gallery means the cover.
 - **Details.** Category link and brand on one line (caption type, `--muted`, lowercase, 0.08em spacing), the title
   (`heading-lg`), the description (`--muted`), the price (`Price`, with the struck list price when discounted) and the
@@ -1001,7 +1026,8 @@ puts a summary next to the reviews once it is 600px wide (a container query), ot
 
 ### Wishlist [Belirsiz]
 
-Requirements 11 and 14. The wishlist page is not decided yet. The product page's heart is decided (see Product page).
+Requirements 11 and 14. The wishlist page is not decided yet. The product page's heart and the product card's heart
+are decided (see Product page and Product card).
 
 ### Admin panel [Uyarlandı]
 
@@ -1253,6 +1279,11 @@ cancelled discounts (SCRUM-172); other pages keep their inline `role="status"` l
   apart; review cards 260ms, 40ms apart; the chosen star's bounce 300ms. The values live in
   `frontend/src/lib/product-motion.js` and reach CSS as custom properties on `.product-detail`; keyframes start with
   `product-` and `reviews-`.
+- Product card (SCRUM-184): the card's heart and Add to cart use the product page's flights and note. Card to product
+  page: a view transition under `html.product-transition` (`styles/product-transition.css`): the picture's group
+  650ms `cubic-bezier(.65, 0, .35, 1)`, the old page fading out in 300ms and the new one in, then the page's items
+  rising 16px in 420ms (`cubic-bezier(0.22, 1, 0.36, 1)`), 380ms after it is drawn and 90ms apart. The numbers live in
+  `PRODUCT_TRANSITION` (`frontend/src/lib/product-transition.js`); a test keeps the CSS equal to them.
 - No animation library.
 - `prefers-reduced-motion: reduce` turns these off and shows the final state at once. The reveal
   masks must come off in that mode too, or they clip the focus ring. On the home page side cards
@@ -1264,7 +1295,9 @@ cancelled discounts (SCRUM-172); other pages keep their inline `role="status"` l
   or the fade. In the header no animation or transition runs at all: the bar, panel, scrim, pill and menu
   change at once, and the search shows one hint term without the typing or the caret. On the product page nothing
   flies, the quantity changes without sliding, the bars and review cards are there at once, the stars do not bounce,
-  and the guest note leaves after its 3.6s without fading.
+  and the guest note leaves after its 3.6s without fading. The product card's heart and Add to cart fly nothing, its
+  note leaves without fading, and a card's link moves to the product page without the view transition or the rising
+  items (SCRUM-184).
 
 ## Accessibility patterns [Proje]
 
@@ -1482,7 +1515,7 @@ is the home page (SCRUM-126) and the items DESIGN.md marks [Belirsiz]; the rows 
 | Motion tokens | `--ease-standard`, `--dur-fast`, `--dur-base` | Defined; used by the header only (other parts keep their own curves) | `design-system.css`, `site-header.css` |
 | Store name | Siesta | Header, footer and every page title; the invoice PDF still says "Online Store" (backend, outside SCRUM-164) | `Header.jsx`, `Footer.jsx`, `pages/*.jsx`, `index.html` |
 | Footer | `--footer` dark | Matches | `site-footer.css`, `Footer.jsx` |
-| Product card | 16px corners, product shadow, 1:1 image, CTA at the bottom | Matches: `Card`, 1:1 image, "Add to cart" `Button` | `components/ui/Card.css`, `products.css`, `ProductCard.jsx` |
+| Product card | 16px corners, product shadow, 1:1 image, CTA at the bottom | Matches: `Card`, 1:1 image, "Add to cart" `Button`; the heart on the picture, one shared wishlist request, the picture's flight to the cart, `--star` stars and the view transition to the product page (SCRUM-184) | `components/ui/Card.css`, `products.css`, `product-transition.css`, `ProductCard.jsx`, `ProductCardHeart.jsx`, `hooks/useWishlistHeart.js`, `lib/wishlist-store.js`, `lib/product-transition.js` |
 | Products page | Breadcrumb, title, status line, chips; 264px sidebar (category counts, brand, price, in stock, clear); category sections with their own sort and View all | Matches (SCRUM-165), search results heading and the header's × button included | `pages/ProductsPage.jsx`, `components/CatalogSidebar.jsx`, `CategorySection.jsx`, `lib/catalog-sections.js`, `products.css` |
 | Product card spec row | One `body-sm` row | Matches: brand, or the first line of the description | `ProductCard.jsx`, `lib/product-display.js` |
 | Discount badge | `--sale-bg`, 3px, 14px 600 | `Badge` matches; no page shows a discount yet | `components/ui/Badge.css` |
@@ -1499,7 +1532,7 @@ is the home page (SCRUM-126) and the items DESIGN.md marks [Belirsiz]; the rows 
 | Dashboard and support | Tokens, type scale, 44px links | Matches (SCRUM-134); the order status badge is the SCRUM-178 pill | `pages/DashboardPage.jsx`, `pages/RoleHomePages.jsx`, `styles/role-home.css` |
 | Error box "Try again" | Secondary button | Matches: `ui-button ui-button--secondary` (SCRUM-134) | `components/RequestStates.js`, `styles/request-states.css` |
 | Order status badge and step line | Decided (see Order status badges) | Matches: tinted pill with icon, connected step line, on the orders page and the dashboard (SCRUM-178) | `components/OrderStatus.js`, `order-status.css` |
-| Rating stars and reviews | See Rating stars and reviews (SCRUM-185) | Matches on the product page: `--star` stars over `--line` ones, summary card with distribution bars, review cards, star radio group, `--warn` pending pill (SCRUM-185). The product card's rating line still uses `--accent` characters until SCRUM-184 | `components/ProductReviews.jsx`, `ProductRatingSummary.jsx`, `reviews.css` |
+| Rating stars and reviews | See Rating stars and reviews (SCRUM-185) | Matches on the product page: `--star` stars over `--line` ones, summary card with distribution bars, review cards, star radio group, `--warn` pending pill (SCRUM-185). The product card's rating line uses `--star` too (SCRUM-184) | `components/ProductReviews.jsx`, `ProductRatingSummary.jsx`, `reviews.css` |
 
 ### Layout and responsive
 
