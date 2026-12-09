@@ -11,7 +11,7 @@ import {
 } from "../lib/catalog-sections.js";
 import {
   applyPriceRange, brandIdFromUrl, catalogFiltersFromSearchParams, categoryProductsPath, isInStockOnly,
-  priceBoundsFromUrl, queryForCategoryHash, removeCatalogParams, updateCatalogSearchParams
+  priceBoundsFromUrl, queryForCategoryHash, removeCatalogParams, searchFromUrl, updateCatalogSearchParams
 } from "../lib/catalog-query.js";
 import { formatPrice } from "../lib/product-display.js";
 
@@ -32,10 +32,11 @@ export default function ProductsPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const {
-    search, categoryId, brandId: brandIdText, minPrice: minPriceText, maxPrice: maxPriceText, inStock
+    search: searchText, categoryId, brandId: brandIdText, minPrice: minPriceText, maxPrice: maxPriceText, inStock
   } = catalogFiltersFromSearchParams(searchParams);
   // A brand or price typed into the address that the page's own controls would refuse (-1, abc) is ignored (SCRUM-202).
   const brandId = brandIdFromUrl(brandIdText);
+  const search = searchFromUrl(searchText);
   const { minPrice, maxPrice } = priceBoundsFromUrl(minPriceText, maxPriceText);
   const inStockOnly = isInStockOnly(inStock);
   const { status, categories, brands, products, retry } = useCatalog({
