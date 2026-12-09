@@ -35,6 +35,7 @@ public sealed class CancellationService(StoreDbContext db, TimeProvider clock)
         if (!order.TransitionTo(OrderStatus.Cancelled, now))
             throw new PurchaseException(409, "Only an order that is still being processed can be cancelled.");
         order.CancelReason = "Cancelled by the customer";
+        order.MarkRefundedAfterCancellation(); // SCRUM-209: the order shows the payment as Refunded, as the dialog promises.
         foreach (var delivery in deliveries.Where(value => value.Status == OrderStatus.Processing))
             delivery.Status = OrderStatus.Cancelled;
 
@@ -48,8 +49,9 @@ public sealed class CancellationService(StoreDbContext db, TimeProvider clock)
             if (changed != 1) throw new PurchaseException(409, "A product of this order no longer exists. Contact support.");
         }
 
-        // The mock gateway has no refund call, so the refund is recorded as Completed right away. The payment itself stays
-        // Confirmed: reports (SCRUM-152) show revenue as payments minus refunds. One cancellation refund per order is
+        // The mock gateway has no refund call, so the refund is recorded as Completed right away. The order's payment status
+        // becomes Refunded (SCRUM-209), but the Payments row itself stays Confirmed: reports (SCRUM-152) show revenue as
+        // payments minus refunds. One cancellation refund per order is
         // enforced by the database (UX_Refunds_OneCancellation) and the key below.
         var payment = await db.Payments.SingleAsync(value => value.OrderId == orderId && value.Status == PaymentStatus.Confirmed, ct);
         db.Refunds.Add(new Refund

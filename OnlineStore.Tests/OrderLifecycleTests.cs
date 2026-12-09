@@ -29,6 +29,39 @@ public class OrderLifecycleTests
     }
 
     [Fact]
+    public void CancelledPaidOrder_IsMarkedRefundedOnce()
+    {
+        var order = new Order();
+        order.ConfirmPayment(PurchaseTime);
+        Assert.False(order.MarkRefundedAfterCancellation()); // still Processing: nothing to pay back yet
+        Assert.True(order.TransitionTo(OrderStatus.Cancelled, PurchaseTime.AddHours(1)));
+        Assert.True(order.MarkRefundedAfterCancellation());
+        Assert.Equal(PaymentStatus.Refunded, order.PaymentStatus);
+        Assert.Equal(OrderStatus.Cancelled, order.Status);
+        Assert.False(order.MarkRefundedAfterCancellation()); // a second call changes nothing
+    }
+
+    [Fact]
+    public void UnpaidOrder_IsNeverMarkedRefunded()
+    {
+        var order = new Order();
+        Assert.True(order.TransitionTo(OrderStatus.Cancelled, PurchaseTime));
+        Assert.False(order.MarkRefundedAfterCancellation());
+        Assert.Equal(PaymentStatus.Pending, order.PaymentStatus);
+    }
+
+    [Fact]
+    public void DeliveredOrder_IsNotMarkedRefundedByCancellation()
+    {
+        var order = new Order();
+        order.ConfirmPayment(PurchaseTime);
+        order.TransitionTo(OrderStatus.InTransit, PurchaseTime.AddDays(1));
+        order.TransitionTo(OrderStatus.Delivered, PurchaseTime.AddDays(2));
+        Assert.False(order.MarkRefundedAfterCancellation());
+        Assert.Equal(PaymentStatus.Confirmed, order.PaymentStatus);
+    }
+
+    [Fact]
     public void FailedPayment_CannotShipButCanBeRetried()
     {
         var order = new Order();

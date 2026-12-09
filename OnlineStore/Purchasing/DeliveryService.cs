@@ -48,7 +48,7 @@ public sealed class DeliveryService(StoreDbContext db, TimeProvider clock)
         await db.Entry(delivery).Collection(value => value.Items).LoadAsync(ct);
         if (!string.Equals(Version(order), input.Version, StringComparison.Ordinal))
             throw new PurchaseException(409, "The order changed. Reload before trying again.");
-        if (!Consistent(delivery) || order.PaymentStatus != PaymentStatus.Confirmed)
+        if (!Consistent(delivery) || order.PaymentStatus is not (PaymentStatus.Confirmed or PaymentStatus.Refunded))
             throw new PurchaseException(409, "This delivery needs reconciliation before fulfillment.");
         var now = clock.GetUtcNow().UtcDateTime;
         now = now.AddTicks(-(now.Ticks % 10)); // Match MySQL datetime(6) before persisting and returning it.

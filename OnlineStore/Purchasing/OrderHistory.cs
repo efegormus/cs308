@@ -24,14 +24,16 @@ public static class OrderHistory
 {
     public const int PageSize = 20;
 
-    // The customer's paid orders, newest first. Unpaid attempts are not orders the customer has placed yet.
+    // The customer's paid orders, newest first (a cancelled order whose payment was paid back is Refunded and stays in the
+    // list, SCRUM-209). Unpaid attempts are not orders the customer has placed yet.
     // Only the rows of this customer are read, so one customer can never see another one's orders.
     public static async Task<OrderHistoryPage> ListAsync(StoreDbContext db, long userId, long? beforeId,
         CancellationToken cancellationToken, int pageSize = PageSize, DateTime? now = null)
     {
         var at = now ?? DateTime.UtcNow;
         var query = db.Orders.AsNoTracking()
-            .Where(order => order.UserId == userId && order.PaymentStatus == PaymentStatus.Confirmed);
+            .Where(order => order.UserId == userId
+                && (order.PaymentStatus == PaymentStatus.Confirmed || order.PaymentStatus == PaymentStatus.Refunded));
         if (beforeId is > 0) query = query.Where(order => order.Id < beforeId);
 
         // One extra row tells whether an older page exists.

@@ -23,6 +23,12 @@ export function showsProgress(status) {
   return ORDER_STEPS.includes(status);
 }
 
+// The payment line of an order card (SCRUM-209): a cancelled order says its payment was paid back; other orders say nothing,
+// because "paid" is the normal case. An unknown payment status is not shown either.
+export function paymentNote(paymentStatus) {
+  return paymentStatus === "Refunded" ? "Payment refunded" : null;
+}
+
 // The text shown for an order status. An unknown status is shown as is rather than hidden.
 export function orderStatusLabel(status) {
   return LABELS[status] ?? String(status);

@@ -5,6 +5,7 @@ import { useSessionExpiry } from "../auth/useSessionExpiry.js";
 import PurchaseAccess from "../components/PurchaseAccess.jsx";
 import { EmptyState, ErrorState, SkeletonState } from "../components/RequestStates.js";
 import { OrderStatusBadge, OrderStepper } from "../components/OrderStatus.js";
+import { paymentNote } from "../lib/order-status.js";
 import "../styles/order-status.css";
 import Button from "../components/ui/Button.jsx";
 import Input from "../components/ui/Input.jsx";
@@ -144,7 +145,7 @@ function OrderCard({ order, onDone }) {
         <h2>Order #{order.orderId}</h2>
         <OrderStatusBadge status={order.status} />
       </div>
-      <p className="order-card-meta">Placed {date(order.purchasedAt)}{order.deliveredAt && ` · Delivered ${date(order.deliveredAt)}`}</p>
+      <p className="order-card-meta">Placed {date(order.purchasedAt)}{order.deliveredAt && ` · Delivered ${date(order.deliveredAt)}`}{paymentNote(order.paymentStatus) && ` · ${paymentNote(order.paymentStatus)}`}</p>
       <OrderStepper status={order.status} />
       <div className="order-card-bar">
         <p className="order-card-total">
