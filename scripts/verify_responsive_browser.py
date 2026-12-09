@@ -140,6 +140,8 @@ def visit_plan(product_id, order_id, sections):
         "/profile": [("customer", "/profile")],
         "/manage/:section?": manage,
         "/support": [("supportagent", "/support")],
+        # The catch-all route (SCRUM-205): any address that no other route matches.
+        "*": [(None, "/olmayan-sayfa")],
     }
 
 
