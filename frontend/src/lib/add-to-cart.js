@@ -17,15 +17,24 @@ export function clampQuantity(value, max) {
 // between 1 and max, or null when the box is empty or holds nothing above 0 yet. The box keeps the raw text, so the
 // customer can delete the 1 and type another amount.
 export function quantityToAdd(text, max) {
-  const value = String(text ?? "").trim();
-  if (value === "") return null;
-  const number = Math.trunc(Number(value));
-  if (!Number.isFinite(number) || number < 1) return null;
-  return Math.min(number, Math.max(max, 1));
+  if (quantityProblem(text) !== null) return null;
+  return Math.min(Number(String(text).trim()), Math.max(max, 1));
 }
 
-// The text the quantity box shows once it loses focus: the amount that would be added, or 1 when it is empty or 0.
+// Why the quantity box cannot be added yet (SCRUM-218), or null when it holds a whole number of 1 or more. An empty
+// box, 0 and a negative number are "1 or more"; 1.5 is refused instead of being cut to 1.
+export function quantityProblem(text) {
+  const value = String(text ?? "").trim();
+  const number = value === "" ? NaN : Number(value);
+  if (!Number.isFinite(number) || number < 1) return "Enter a quantity of 1 or more.";
+  if (!Number.isInteger(number)) return "Enter a whole number.";
+  return null;
+}
+
+// The text the quantity box shows once it loses focus: the amount that would be added, or 1 when it is empty or below 1.
+// A fraction such as 1.5 stays as typed, with its message, so it is never turned into another amount unseen.
 export function settledQuantityText(text, max) {
+  if (quantityProblem(text) === "Enter a whole number.") return String(text).trim();
   return String(quantityToAdd(text, max) ?? 1);
 }
 

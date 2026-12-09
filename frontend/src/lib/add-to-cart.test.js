@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  addToCartError, canStep, clampQuantity, maxAddQuantity, quantityLimitNote, quantityToAdd, settledQuantityText, stepQuantity,
+  addToCartError, canStep, clampQuantity, maxAddQuantity, quantityLimitNote, quantityProblem, quantityToAdd, settledQuantityText, stepQuantity,
   withCsrfRetry
 } from "./add-to-cart.js";
 
@@ -43,7 +43,8 @@ test("deleting the 1 and typing 5 adds 5, not 15 (SCRUM-163)", () => {
 test("quantityToAdd keeps a typed amount between 1 and the maximum", () => {
   assert.equal(quantityToAdd("3", 8), 3);
   assert.equal(quantityToAdd("15", 8), 8);
-  assert.equal(quantityToAdd("2.9", 8), 2);
+  assert.equal(quantityToAdd("2.9", 8), null);
+  assert.equal(quantityToAdd("1.5", 8), null);
   assert.equal(quantityToAdd("0", 8), null);
   assert.equal(quantityToAdd("-2", 8), null);
   assert.equal(quantityToAdd("abc", 8), null);
@@ -55,6 +56,22 @@ test("settledQuantityText puts a valid amount in the box when it loses focus", (
   assert.equal(settledQuantityText("5", 8), "5");
   assert.equal(settledQuantityText("12", 8), "8");
   assert.equal(settledQuantityText(" 4 ", 8), "4");
+});
+
+// SCRUM-218: the box says what is wrong instead of only disabling the button.
+test("quantityProblem names what is wrong with an unusable quantity", () => {
+  for (const text of ["", "   ", undefined, null, "0", "-1", "-0.5", "abc", "NaN", "Infinity"])
+    assert.equal(quantityProblem(text), "Enter a quantity of 1 or more.", String(text));
+  for (const text of ["1.5", "2.9", " 3.1 "]) assert.equal(quantityProblem(text), "Enter a whole number.", text);
+  for (const text of ["1", "8", "99", " 4 ", "1000"]) assert.equal(quantityProblem(text), null, text);
+});
+
+test("a fraction is refused, not turned into another amount, and it stays in the box when it loses focus", () => {
+  assert.equal(quantityToAdd("1.5", 8), null);
+  assert.equal(settledQuantityText("1.5", 8), "1.5");
+  assert.equal(settledQuantityText(" 2.5 ", 8), "2.5");
+  // The stepper starts from 1 when the box holds a fraction.
+  assert.equal(stepQuantity("1.5", 1, 8), "2");
 });
 
 test("quantityLimitNote warns only when the amount is above the maximum", () => {
