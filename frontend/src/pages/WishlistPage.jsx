@@ -1,5 +1,5 @@
 import Price from "../components/Price.jsx";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { useSessionExpiry } from "../auth/useSessionExpiry.js";
@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, SkeletonState } from "../components/RequestStat
 import { loginHref } from "../lib/auth-utils.js";
 import { discountPercent } from "../lib/pricing.js";
 import { formatPrice, safeImageUrl } from "../lib/product-display.js";
+import { focusIndexAfterRemoval } from "../lib/wishlist-focus.js";
 import { fetchWishlist, removeWishlistItem, WishlistError } from "../lib/wishlist-api.js";
 import { useRequest } from "../lib/useRequest.js";
 import "../styles/request-states.css";
@@ -23,6 +24,8 @@ function WishlistContents() {
   const [loaded, setLoaded] = useState(false);
   const [removingId, setRemovingId] = useState(null);
   const [writeError, setWriteError] = useState(null);
+  const grid = useRef(null);
+  const focusAfter = useRef(null); // The index the removed card had, until the focus has been moved.
   useSessionExpiry(request.error, writeError);
 
   const load = useCallback(async () => {
@@ -38,11 +41,23 @@ function WishlistContents() {
 
   useEffect(() => { void load(); return request.cancel; }, [load, request.cancel]);
 
+  // After a removal the focus goes to the next card's Remove button, or to the heading when the list is empty.
+  useEffect(() => {
+    if (focusAfter.current === null) return;
+    const index = focusIndexAfterRemoval(items.length, focusAfter.current);
+    focusAfter.current = null;
+    const target = index < 0 ? document.querySelector(".wishlist-page h1") : grid.current?.querySelectorAll(".wishlist-remove")[index];
+    if (index < 0) target?.setAttribute("tabindex", "-1");
+    target?.focus();
+  }, [items]);
+
   async function remove(productId) {
+    const removedIndex = items.findIndex(item => item.productId === productId);
     setRemovingId(productId);
     setWriteError(null);
     try {
       await removeWishlistItem(productId, await csrfToken());
+      focusAfter.current = removedIndex;
       setItems(previous => previous.filter(item => item.productId !== productId));
     } catch (error) {
       setWriteError({
@@ -68,7 +83,7 @@ function WishlistContents() {
           Save products with the heart on a product page and they wait for you here.
         </EmptyState>
       )}
-      <ul className="wishlist-grid" aria-busy={request.status === "loading"}>
+      <ul ref={grid} className="wishlist-grid" aria-busy={request.status === "loading"}>
         {items.map(({ productId, product }) => {
           const image = safeImageUrl(product.imageUrl);
           const percent = discountPercent(product.price, product.listPrice);

@@ -23,9 +23,9 @@ test("the discount badge is read as a percent and the empty state offers the cat
   assert.match(page, /className="ui-button" to="\/products">Browse products/);
 });
 
-test("the X shows on hover and focus with a mouse and is always shown on a touch screen", () => {
-  assert.match(css, /@media \(hover: hover\) \{[^}]*\.wishlist-remove \{ opacity: 0;/);
-  assert.match(css, /\.wishlist-card:hover \.wishlist-remove, \.wishlist-page \.wishlist-card:focus-within \.wishlist-remove/);
-  assert.doesNotMatch(css.replace(/@media \(hover: hover\)[\s\S]*$/, ""), /\.wishlist-remove \{[^}]*opacity: 0;/);
+test("the X is always visible, with a mouse as well as on a touch screen (SCRUM-220)", () => {
+  assert.doesNotMatch(css, /@media \(hover: hover\)/);
+  assert.doesNotMatch(css, /\.wishlist-remove[^{]*\{[^}]*opacity:\s*0\s*;/);
+  assert.match(css, /\.wishlist-remove\.is-removing \{ opacity: 0\.7; \}/);
   assert.match(page, /removing \? "wishlist-remove is-removing" : "wishlist-remove"/);
 });

@@ -29,15 +29,9 @@
 .wishlist-page .wishlist-remove:hover:not(:disabled) { border-color: var(--danger); background: var(--danger-bg); }
 .wishlist-page .wishlist-remove:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .wishlist-page .wishlist-remove:disabled { cursor: not-allowed; opacity: 0.7; }
-/* With a mouse the X appears when the card is hovered or has the focus (keyboard); on a touch screen, which has no hover,
-   it is always shown. The button being removed stays visible. */
-@media (hover: hover) {
-  .wishlist-page .wishlist-remove { opacity: 0; transition: opacity 0.15s ease; }
-  .wishlist-page .wishlist-card:hover .wishlist-remove, .wishlist-page .wishlist-card:focus-within .wishlist-remove,
-  .wishlist-page .wishlist-remove.is-removing { opacity: 1; }
-  .wishlist-page .wishlist-card:hover .wishlist-remove:disabled, .wishlist-page .wishlist-remove.is-removing { opacity: 0.7; }
-}
-@media (hover: hover) and (prefers-reduced-motion: reduce) { .wishlist-page .wishlist-remove { transition: none; } }
+/* The X is always visible (SCRUM-220), with a mouse as well as on a touch screen: a control that appears only on hover is
+   not found by someone who does not know it is there. The button being removed is dimmed. */
+.wishlist-page .wishlist-remove.is-removing { opacity: 0.7; }
 .wishlist-page .wishlist-card .wishlist-off {
   display: inline-block; margin-left: var(--space-xs); padding: 1px var(--space-xs); border: 1px solid var(--danger);
   border-radius: var(--radius-full); background: var(--danger-bg); color: var(--danger-fg); font: var(--type-label);

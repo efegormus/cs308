@@ -1,12 +1,13 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, useSearchParams } from "react-router";
+import { useAuth } from "../auth/AuthProvider.jsx";
 import { revealLine, shake, useAuthForm } from "../auth/useAuthForm.js";
 import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
 import Input from "../components/ui/Input.jsx";
 import {
-  loginErrorMessage, parseAccount, registerHref, safeReturnUrl, validateEmail, validatePassword
+  loginErrorMessage, parseAccount, registerHref, safeReturnUrl, SESSION_ENDED_MESSAGE, validateEmail, validatePassword
 } from "../lib/auth-utils.js";
 
 // The password policy is not checked here, so the page does not reveal it (docs/authentication.md).
@@ -14,6 +15,7 @@ export default function LoginPage() {
   const [searchParams] = useSearchParams();
   const returnUrl = safeReturnUrl(searchParams.get("returnUrl"));
   const form = useAuthForm({ returnUrl, idleLabel: "Log in", loadingLabel: "Logging in…" });
+  const { sessionEnded } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [emailError, setEmailError] = useState("");
@@ -71,6 +73,7 @@ export default function LoginPage() {
             <p className="lead r" style={revealLine(1)}>
               <span className="ri">Welcome back. Log in to see your cart and your orders.</span>
             </p>
+            {sessionEnded && !form.banner && <div id="session-ended" className="banner" role="status">{SESSION_ENDED_MESSAGE}</div>}
             {form.banner && <div id="banner" className="banner" role="alert">{form.banner}</div>}
             <div className="stack">
               <div className="r" style={revealLine(2)}>

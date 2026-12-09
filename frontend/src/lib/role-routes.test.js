@@ -140,8 +140,9 @@ test("the profile page (SCRUM-103) is for customers; after login it keeps its ow
   assert.equal(isPublicPath("/profile"), false);
 });
 
-test("the header's account menu (SCRUM-164): customers get My orders, Wishlist and Profile; staff keep their panel and shortcuts", () => {
-  assert.deepEqual(accountMenuLinks("Customer"), [["/orders", "My orders"], ["/wishlist", "Wishlist"], ["/dashboard", "Profile"]]);
+test("the header's account menu (SCRUM-164, SCRUM-220): customers get My account, My orders, Wishlist and a Profile that opens /profile; staff keep their panel and shortcuts", () => {
+  assert.deepEqual(accountMenuLinks("Customer"),
+    [["/dashboard", "My account"], ["/orders", "My orders"], ["/wishlist", "Wishlist"], ["/profile", "Profile"]]);
   assert.deepEqual(accountMenuLinks("ProductManager"),
     [["/manage", "Management"], ["/deliveries", "Deliveries"], ["/products", "Product catalog"]]);
   assert.deepEqual(accountMenuLinks("SalesManager"), [["/manage", "Management"], ["/products", "Product catalog"]]);

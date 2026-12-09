@@ -29,6 +29,7 @@ async function postLogout(token) {
 
 export function AuthProvider({ children }) {
   const [account, setAccount] = useState(null);
+  const [sessionEnded, setSessionEnded] = useState(false); // True once a private request found the session over (SCRUM-220).
   const [authReady, setAuthReady] = useState(false); // True after the first /me check, whatever its result.
   const tokenRequest = useRef(null);
   const loginHooks = useRef([]);
@@ -82,6 +83,7 @@ export function AuthProvider({ children }) {
   // For the login page, after a 200 from POST /api/auth/login. Never rejects.
   const completeLogin = useCallback(async signedInAccount => {
     await refreshCsrf(); // Before the hooks, because they may POST with the new token.
+    setSessionEnded(false);
     if (signedInAccount?.role === "Customer") await restoreGuestCart();
     setAccount(signedInAccount);
     await runHooks(loginHooks.current, signedInAccount, LOGIN_HOOK_LIMIT_MS);
@@ -98,6 +100,7 @@ export function AuthProvider({ children }) {
     // 401 means the session had already ended, so the visitor is signed out either way.
     if (status !== 204 && status !== 401) throw new Error("Logout failed.");
     await refreshCsrf();
+    setSessionEnded(false);
     setAccount(null);
     setCartMergeError(null);
     setCartMergeConflicts([]);
@@ -106,6 +109,7 @@ export function AuthProvider({ children }) {
   // For a 401 from a private request: the session ended on the server, so forget the account. The pages that
   // need it unmount (which aborts their requests) and the route guard sends the visitor to the login page.
   const expireSession = useCallback(() => {
+    setSessionEnded(true);
     setAccount(null);
     setCartMergeError(null);
     setCartMergeConflicts([]);
@@ -141,8 +145,8 @@ export function AuthProvider({ children }) {
   }, [restoreGuestCart]);
 
   const value = useMemo(
-    () => ({ account, authReady, csrfToken, refreshCsrf, completeLogin, logout, expireSession, renameAccount, onLogin, restoreGuestCart, cartMergeError, cartMergeConflicts, cartMergeVersion, cartMergeBusy }),
-    [account, authReady, csrfToken, refreshCsrf, completeLogin, logout, expireSession, renameAccount, onLogin, restoreGuestCart, cartMergeError, cartMergeConflicts, cartMergeVersion, cartMergeBusy]
+    () => ({ account, authReady, sessionEnded, csrfToken, refreshCsrf, completeLogin, logout, expireSession, renameAccount, onLogin, restoreGuestCart, cartMergeError, cartMergeConflicts, cartMergeVersion, cartMergeBusy }),
+    [account, authReady, sessionEnded, csrfToken, refreshCsrf, completeLogin, logout, expireSession, renameAccount, onLogin, restoreGuestCart, cartMergeError, cartMergeConflicts, cartMergeVersion, cartMergeBusy]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

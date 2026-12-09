@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  NETWORK_ERROR, REGISTER_FIELDS, fetchCurrentAccount, isLoginPath, loginErrorMessage, loginHref, parseAccount, parseRetryAfter,
+  NETWORK_ERROR, REGISTER_FIELDS, SESSION_ENDED_MESSAGE, fetchCurrentAccount, isLoginPath, loginErrorMessage, loginHref, parseAccount, parseRetryAfter,
   registerFieldErrors, registerHref, runHooks, safeReturnUrl, validateConfirmPassword, validateEmail,
   validateHomeAddress, validateName, validateNewPassword, validatePassword, validateRegisterEmail,
   validateRegistration, validateTaxId
@@ -329,4 +329,9 @@ test("runHooks finishes straight away with no hooks", async () => {
   const started = Date.now();
   await runHooks([], {}, 5000);
   assert.ok(Date.now() - started < 1000);
+});
+
+// SCRUM-220: the login page says why the visitor is there when the session ended.
+test("the login page's session ended message is one calm sentence that asks for a new login", () => {
+  assert.equal(SESSION_ENDED_MESSAGE, "Your session ended. Please log in again.");
 });

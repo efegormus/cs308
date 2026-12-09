@@ -152,6 +152,9 @@ export function parseRetryAfter(value) {
   return seconds > 0 ? Math.min(seconds, MAX_RETRY_SECONDS) : DEFAULT_RETRY_SECONDS;
 }
 
+/** What the login page says when the visitor is sent there because their session ended (SCRUM-220). */
+export const SESSION_ENDED_MESSAGE = "Your session ended. Please log in again.";
+
 export function parseAccount(data) {
   if (!data || !Number.isInteger(data.id) || typeof data.name !== "string"
       || typeof data.email !== "string" || typeof data.role !== "string") return null;

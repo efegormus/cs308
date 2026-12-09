@@ -36,6 +36,7 @@
 }
 .role-home-page .dash-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs); margin-bottom: var(--space-sm); }
 .role-home-page .dash-section-head h2 { margin: 0; font: var(--type-heading-sm); }
+.role-home-page .dash-heading { margin: var(--space-lg) 0 var(--space-sm); font: var(--type-heading-sm); }
 /* "View all orders", "Edit details" and "View details" are 44px touch targets. */
 .role-home-page :is(.dash-section-head, .dash-order) > a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
 .role-home-page .dash-orders { display: grid; gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
