@@ -36,7 +36,8 @@ export default function Header() {
   const cartCount = useCartCount(authReady && showCart, `${location.pathname}|${account?.id ?? "guest"}|${cartMergeVersion ?? 0}`);
   // Only a signed-in customer has a wishlist to count; a guest's wishlist link leads to the login (SCRUM-196).
   const showWishlist = canUseWishlist(role);
-  const wishlistCount = useWishlistCount(authReady && Boolean(account) && showWishlist, `${location.pathname}|${account?.id ?? "guest"}`);
+  const wishlistCount = useWishlistCount(authReady && Boolean(account) && showWishlist, `${location.pathname}|${account?.id ?? "guest"}`,
+    account?.id ?? "customer");
   const wishlistBump = useBadgeBump(wishlistCount, "wishlist");
   // The cart bubble bumps only when a product flies into the cart (SCRUM-185), not on every count change.
   const cartBump = useBadgeBump(cartCount, "cart", { bumpOnChange: false });
