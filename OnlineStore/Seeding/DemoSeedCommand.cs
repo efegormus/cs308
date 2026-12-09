@@ -63,9 +63,11 @@ public static class DemoSeedCommand
             await db.SaveChangesAsync();
         }
 
+        var purchaseSlot = 0;
         async Task<Order> Purchase(string marker, string sku, int quantity, OrderStatus target, User? buyer = null, int daysAgo = 0)
         {
             buyer ??= customer;
+            var slot = purchaseSlot++;
             var existing = await db.Orders.Include(o => o.OrderItems).SingleOrDefaultAsync(o => o.OrderNumber == marker);
             if (existing is not null) return existing;
             var product = await db.Products.SingleAsync(p => p.Sku == sku);
@@ -78,7 +80,7 @@ public static class DemoSeedCommand
             try
             {
                 // Only newly created fixture purchases use the demo clock. Existing paid snapshots are never rewritten.
-                var demoClock = new DemoClock(reference.AddDays(-daysAgo).AddHours(10));
+                var demoClock = new DemoClock(reference.AddDays(-daysAgo).AddHours(10).AddMinutes(slot));
                 var demoCheckout = new CheckoutService(db, scope.ServiceProvider.GetRequiredService<ICheckoutPaymentGateway>(), demoClock);
                 var demoDelivery = new DeliveryService(db, demoClock);
                 var demoInvoices = new InvoiceService(db, scope.ServiceProvider.GetRequiredService<IInvoiceStorage>(), demoClock);
@@ -107,13 +109,23 @@ public static class DemoSeedCommand
             }
         }
 
-        var delivered = await Purchase("DEMO-DELIVERED-001", "PHONE-001", 2, OrderStatus.Delivered);
+        // Create oldest first: generated order/invoice IDs and purchase dates tell the same story.
+        // Rehearsal status changes are retained by reseeding; a backed-up reset restores these scenarios.
+        await Purchase("DEMO-REPORT-21D", "MONITORS-001", 1, OrderStatus.Delivered, daysAgo: 21);
+        await Purchase("DEMO-REPORT-14D", "WEARABLES-001", 1, OrderStatus.Delivered, daysAgo: 14);
+        await Purchase("DEMO-REPORT-7D", "ACCESSORIES-001", 1, OrderStatus.Delivered, daysAgo: 7);
+        var delivered = await Purchase("DEMO-DELIVERED-001", "PHONE-001", 2, OrderStatus.Delivered, daysAgo: 5);
+        var pendingOrder = await Purchase("DEMO-REVIEW-001", "TABLET-001", 1, OrderStatus.Delivered, daysAgo: 4);
+        var reviewerPhone = await Purchase("DEMO-REVIEWER-PHONE-001", "PHONE-001", 1, OrderStatus.Delivered, reviewer, daysAgo: 3);
+        var reviewerTablet = await Purchase("DEMO-REVIEWER-TABLET-001", "TABLET-001", 1, OrderStatus.Delivered, reviewer, daysAgo: 3);
+        await Purchase("DEMO-REVIEWER-LIVE-001", "LAPTOPS-002", 1, OrderStatus.Delivered, reviewer, daysAgo: 2);
+        await Purchase("DEMO-RATE-LIVE-001", "AUDIO-002", 1, OrderStatus.Delivered, daysAgo: 2);
+        var returnOrder = await Purchase("DEMO-RETURN-PENDING-001", "AUDIO-001", 1, OrderStatus.Delivered, daysAgo: 1);
         await Purchase("DEMO-PROCESSING-001", "LAPTOPS-001", 1, OrderStatus.Processing);
         await Purchase("DEMO-INTRANSIT-001", "AUDIO-001", 1, OrderStatus.InTransit);
         var line = delivered.OrderItems.Single();
         // Use a different delivered product for the moderation queue: comments
         // are unique per customer/product, so the approved phone cannot be reused.
-        var pendingOrder = await Purchase("DEMO-REVIEW-001", "TABLET-001", 1, OrderStatus.Delivered);
         var pendingLine = pendingOrder.OrderItems.Single();
         if (!await db.Comments.AnyAsync(c => c.UserId == customer.Id && c.ProductId == pendingLine.ProductId))
         {
@@ -136,10 +148,6 @@ public static class DemoSeedCommand
         }
         // Both customers have several delivered products. Keep these last two
         // completely unreviewed so the live form can submit a rating AND comment.
-        await Purchase("DEMO-RATE-LIVE-001", "AUDIO-002", 1, OrderStatus.Delivered);
-        var reviewerPhone = await Purchase("DEMO-REVIEWER-PHONE-001", "PHONE-001", 1, OrderStatus.Delivered, reviewer);
-        var reviewerTablet = await Purchase("DEMO-REVIEWER-TABLET-001", "TABLET-001", 1, OrderStatus.Delivered, reviewer);
-        await Purchase("DEMO-REVIEWER-LIVE-001", "LAPTOPS-002", 1, OrderStatus.Delivered, reviewer);
 
         async Task SeedReview(Order reviewedOrder, byte stars, string body, ApprovalStatus status)
         {
@@ -194,11 +202,6 @@ public static class DemoSeedCommand
                     new ChatMessage { SenderUserId = support.Id, SenderKind = "Agent", Body = "Demo: I can help with that." }] });
             await db.SaveChangesAsync();
         }
-        // Separate stable markers extend older seeds without changing their existing orders or moderator decisions.
-        await Purchase("DEMO-REPORT-21D", "MONITORS-001", 1, OrderStatus.Delivered, daysAgo: 21);
-        await Purchase("DEMO-REPORT-14D", "WEARABLES-001", 1, OrderStatus.Delivered, daysAgo: 14);
-        await Purchase("DEMO-REPORT-7D", "ACCESSORIES-001", 1, OrderStatus.Delivered, daysAgo: 7);
-        var returnOrder = await Purchase("DEMO-RETURN-PENDING-001", "AUDIO-001", 1, OrderStatus.Delivered, daysAgo: 2);
         var returnLine = returnOrder.OrderItems.Single();
         if (!await db.ReturnRequests.AnyAsync(r => r.OrderItemId == returnLine.Id))
         {

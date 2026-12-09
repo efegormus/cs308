@@ -54,7 +54,7 @@ non-Development environments. With the existing private native MySQL setup, use
 The full seed supplies:
 
 - Five accounts: two Customers plus ProductManager, SalesManager and SupportAgent.
-- Eight orders: one Processing, one InTransit and six Delivered, each with a
+- Twelve orders: one Processing, one InTransit and ten Delivered, each with a
   confirmed simulated payment, delivery, invoice and email-outbox entry.
 - One active 10% phone discount, a wishlist item, three ratings, two approved
   comments and two pending comments on delivered products.
@@ -178,3 +178,39 @@ The five role/customer credentials remain in ignored
 `.local/db-redesign/demo-accounts.json`; never put their passwords in a PR.
 Every machine uses the same SKU/order markers, scenarios and relative UTC dates;
 passwords remain independently generated per machine for security.
+
+
+## SCRUM-212: restore a clean rehearsal
+
+After a rehearsal, an additive `--seed-demo` does **not** move Delivered orders
+back to Processing/InTransit, remove manager-created products/categories or
+rewrite existing invoice dates. This is deliberate preservation of real changes.
+To restore the repeatable fixture on the configured private native MySQL setup,
+stop the app, then run this one command from the repository root:
+
+```sh
+.local/db-redesign/venv/bin/python scripts/redesign_db.py reset --reset-local
+```
+
+The helper first backs up the database, account/key files and invoice documents,
+then recreates only local `onlinestore`, migrates and seeds. Check the backup
+path it prints. This replaces rehearsal purchases, manual “test category” / “Test
+Telefon” rows and role decisions with the committed fixtures. It must only be
+used when you intend to discard that local demo state; it is not a production
+upgrade. For a fresh Compose checkout use the init/database/migrate/seed-demo
+sequence in [local development](local-development.md); no private native helper
+configuration is needed there.
+
+A fresh seed contains exactly 129 real products, 20 categories and 12 orders.
+The main demo customer has `DEMO-PROCESSING-001` and `DEMO-INTRANSIT-001` ready
+for cancellation and delivery demonstrations, plus delivered review/return
+examples. Reporting orders are created first (21/14/7 days before the preceding
+UTC day), followed by delivered review/return purchases and finally the open
+orders. Purchase dates increase with generated IDs, with fixed minute offsets
+within each day. Both customers' review eligibility, sold-out products and the
+waiting support chat remain present.
+
+Run `--seed-demo` again to verify idempotence: no duplicate orders or products,
+no password rotation and no reversal of a completed rehearsal. All machines use
+the same scenario markers, quantities, statuses and relative UTC dates; private
+passwords and generated database IDs need not match an upgraded database.
