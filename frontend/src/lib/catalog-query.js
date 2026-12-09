@@ -87,6 +87,28 @@ function priceValue(text) {
 }
 
 /**
+ * The price filters as the page uses them, from the ?minPrice= and ?maxPrice= values of the address (SCRUM-202). The
+ * same rules as the Min and Max boxes: a number of 0 or more ("10,5" is 10.5), otherwise the value is ignored (""). When
+ * both are valid but the minimum is above the maximum, the API would answer 400, so neither is used. This keeps a
+ * hand-typed address (?minPrice=-1, ?maxPrice=abc) from reaching the API, the chips or the boxes.
+ */
+export function priceBoundsFromUrl(minText, maxText) {
+  const min = priceValue(minText) ?? "";
+  const max = priceValue(maxText) ?? "";
+  if (min !== "" && max !== "" && Number(min) > Number(max)) return { minPrice: "", maxPrice: "" };
+  return { minPrice: min, maxPrice: max };
+}
+
+/**
+ * The brand filter from the address (SCRUM-202): a whole number of 1 or more, otherwise "" (ignored). GET /api/products
+ * answers 400 to ?brandId=abc or ?brandId=-1, and the page would show a load error instead of the products.
+ */
+export function brandIdFromUrl(text) {
+  const value = String(text ?? "").trim();
+  return /^[1-9][0-9]{0,15}$/.test(value) ? value : "";
+}
+
+/**
  * The query after "Apply" (or Enter) in the price box. Empty fields remove their bound. Returns { params } or
  * { error } with the message to show, so GET /api/products never gets a range it answers 400 to.
  */

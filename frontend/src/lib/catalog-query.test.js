@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  MAX_SEARCH_LENGTH, applyPriceRange, catalogFiltersFromSearchParams, clearCatalogSearchParams, hasCatalogFilters,
-  isInStockOnly, queryForCategoryHash, removeCatalogParams, searchFieldReducer, searchSubmitPath, sortDescription,
+  MAX_SEARCH_LENGTH, applyPriceRange, brandIdFromUrl, catalogFiltersFromSearchParams, clearCatalogSearchParams, hasCatalogFilters,
+  isInStockOnly, priceBoundsFromUrl, queryForCategoryHash, removeCatalogParams, searchFieldReducer, searchSubmitPath,
+  sortDescription,
   updateCatalogSearchParams
 } from "./catalog-query.js";
 
@@ -135,4 +136,48 @@ test("a submitted search opens a fresh /products search, and an empty one opens 
   assert.equal(searchSubmitPath("   "), "/products");
   assert.equal(searchSubmitPath(undefined), "/products");
   assert.equal(new URL(searchSubmitPath("y".repeat(150)), "https://store.example").searchParams.get("search").length, MAX_SEARCH_LENGTH);
+});
+
+// --- SCRUM-202: prices typed into the address ---
+
+test("a price in the address that the Min and Max boxes would refuse is ignored", () => {
+  assert.deepEqual(priceBoundsFromUrl("-1", ""), { minPrice: "", maxPrice: "" });
+  assert.deepEqual(priceBoundsFromUrl("", "abc"), { minPrice: "", maxPrice: "" });
+  assert.deepEqual(priceBoundsFromUrl("NaN", "Infinity"), { minPrice: "", maxPrice: "" });
+  assert.deepEqual(priceBoundsFromUrl("-0.01", "-5"), { minPrice: "", maxPrice: "" });
+});
+
+test("a valid price in the address is kept, and a comma works like in the boxes", () => {
+  assert.deepEqual(priceBoundsFromUrl("10,5", ""), { minPrice: "10.5", maxPrice: "" });
+  assert.deepEqual(priceBoundsFromUrl(" 1000 ", "5000"), { minPrice: "1000", maxPrice: "5000" });
+  assert.deepEqual(priceBoundsFromUrl("0", "0"), { minPrice: "0", maxPrice: "0" });
+  assert.deepEqual(priceBoundsFromUrl("", "99.99"), { minPrice: "", maxPrice: "99.99" });
+});
+
+test("an empty or missing price in the address means no filter", () => {
+  assert.deepEqual(priceBoundsFromUrl("", ""), { minPrice: "", maxPrice: "" });
+  assert.deepEqual(priceBoundsFromUrl(undefined, null), { minPrice: "", maxPrice: "" });
+  assert.deepEqual(priceBoundsFromUrl("   ", "   "), { minPrice: "", maxPrice: "" });
+});
+
+test("only the invalid one of two prices is dropped", () => {
+  assert.deepEqual(priceBoundsFromUrl("100", "abc"), { minPrice: "100", maxPrice: "" });
+  assert.deepEqual(priceBoundsFromUrl("-1", "250"), { minPrice: "", maxPrice: "250" });
+});
+
+test("a minimum above the maximum in the address drops both, as the API would answer 400", () => {
+  assert.deepEqual(priceBoundsFromUrl("9000", "100"), { minPrice: "", maxPrice: "" });
+  assert.deepEqual(priceBoundsFromUrl("100", "100"), { minPrice: "100", maxPrice: "100" });
+});
+
+test("a price taken from the address never becomes NaN in a chip", () => {
+  const { minPrice, maxPrice } = priceBoundsFromUrl("abc", "-1");
+  for (const value of [minPrice, maxPrice]) assert.ok(value === "" || Number.isFinite(Number(value)), value);
+});
+
+test("a brand in the address must be a whole number of 1 or more, otherwise it is ignored", () => {
+  for (const value of ["abc", "-1", "0", "1.5", "1e3", "0x10", "", "  ", undefined, null, "12abc", "9".repeat(30)])
+    assert.equal(brandIdFromUrl(value), "", String(value));
+  assert.equal(brandIdFromUrl("4"), "4");
+  assert.equal(brandIdFromUrl(" 17 "), "17");
 });
