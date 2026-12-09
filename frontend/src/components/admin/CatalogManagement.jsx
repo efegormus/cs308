@@ -10,6 +10,7 @@ import {
   productToForm
 } from "../../lib/catalog-management.js";
 import { formatPrice } from "../../lib/product-display.js";
+import { revealForm } from "../../lib/reveal-form.js";
 import { useRequest } from "../../lib/useRequest.js";
 import { ErrorState } from "../RequestStates.js";
 import Button from "../ui/Button.jsx";
@@ -80,6 +81,7 @@ export default function CatalogManagement() {
     setEditingCategory(category);
     setCategoryForm({ name: category.name, description: category.description ?? "", parentId: category.parentId ? String(category.parentId) : "" });
     setCategoryErrors({});
+    revealForm(document.getElementById("catalog-category-form"));
   }
   function resetCategoryForm() { setEditingCategory(null); setCategoryForm(EMPTY_CATEGORY_FORM); setCategoryErrors({}); }
 
@@ -112,7 +114,7 @@ export default function CatalogManagement() {
     setEditingProduct(product);
     setProductForm(productToForm(product));
     setProductErrors({});
-    document.getElementById("catalog-product-form")?.scrollIntoView({ block: "nearest" });
+    revealForm(document.getElementById("catalog-product-form"));
   }
   function resetProductForm() { setEditingProduct(null); setProductForm(EMPTY_PRODUCT_FORM); setProductErrors({}); }
 
@@ -208,7 +210,7 @@ export default function CatalogManagement() {
       <ErrorState error={categoriesRead.error} onRetry={loadCategories} retrying={categoriesLoading} />
       <Table columns={categoryColumns} rows={categories ?? []} loading={categoriesLoading && !categories} caption="Categories"
         loadingLabel="Loading categories…" emptyText="No category yet. Add the first one below." />
-      <form className="admin-pricing-form" onSubmit={submitCategory} noValidate>
+      <form id="catalog-category-form" className="admin-pricing-form" onSubmit={submitCategory} noValidate>
         <h3>{editingCategory ? `Edit category: ${editingCategory.name}` : "Add a category"}</h3>
         <Input label="Name" value={categoryForm.name} maxLength={100} error={categoryErrors.name} onChange={set(setCategoryForm, "name")} />
         <Input label="Description (optional)" multiline value={categoryForm.description} error={categoryErrors.description}

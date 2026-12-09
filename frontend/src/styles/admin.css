@@ -411,6 +411,8 @@
 /* Catalog screen (SCRUM-77): the buttons at the end of a table row or form, and room between a table and its form. */
 .admin-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .admin-section .ui-table-frame + .admin-pricing-form, .admin-section .admin-more + .admin-pricing-form { margin-top: 24px; }
+/* SCRUM-211: the Products section starts below the category form instead of touching it. */
+.admin-section section[aria-labelledby="catalog-products"] { margin-top: var(--space-xl); }
 
 /* SCRUM-172: the sales chart, a stacked area chart (DESIGN.md, Admin panel > Sales chart). Cost is the soft red band at
    the bottom, profit the green band on it; their top edge is net revenue. Colors and the fill's top opacity are the
