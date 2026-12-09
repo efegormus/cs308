@@ -21,8 +21,16 @@ test("only a delivered order inside its window offers the products that still ha
 });
 
 test("pending and refunded units are shown as short notes", () => {
-  assert.deepEqual(returnNotes({ returnItems: [{ ...phone, pending: 1, refunded: 1 }] }),
-    [{ productId: 3, text: "1 waiting for approval, 1 refunded: Phone" }]);
+  assert.deepEqual(returnNotes({ returnItems: [{ ...phone, pending: 1, refunded: 1 }] }), [
+    { key: "3-pending", productId: 3, text: "Return requested: Phone (waiting for approval)" },
+    { key: "3-refunded", productId: 3, text: "Refunded: Phone" }
+  ]);
+  // More than one unit waiting or refunded says how many, after the name.
+  assert.deepEqual(returnNotes({ returnItems: [{ ...phone, pending: 2 }] }).map(note => note.text),
+    ["Return requested: Phone × 2 (waiting for approval)"]);
+  assert.deepEqual(returnNotes({ returnItems: [{ ...phone, refunded: 3 }] }).map(note => note.text), ["Refunded: Phone × 3"]);
+  assert.deepEqual(returnNotes({ returnItems: [{ ...phone, pending: 1 }, { ...phone, productId: 4, name: "Case", refunded: 1 }] })
+    .map(note => note.key), ["3-pending", "4-refunded"]);
   assert.deepEqual(returnNotes(order), []);
 });
 

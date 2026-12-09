@@ -7,6 +7,7 @@ import PurchaseLines from "../components/PurchaseLines.jsx";
 import InvoicePanel from "../components/InvoicePanel.jsx";
 import { ErrorState, LoadingState } from "../components/RequestStates.js";
 import { loginHref } from "../lib/auth-utils.js";
+import { isJustPlaced } from "../lib/order-placed.js";
 import { fetchReceipt } from "../lib/purchase-api.js";
 import { formatPrice } from "../lib/product-display.js";
 import { useRequest } from "../lib/useRequest.js";
@@ -25,7 +26,7 @@ function Receipt({ orderId }) {
     {(status === "idle" || status === "loading") && <LoadingState label="Loading order…" />}
     <ErrorState error={error} onRetry={load} />
     {error?.status === 401 && <p><Link to={loginHref(location)}>Log in again</Link></p>}
-    {data?.paymentStatus === "Confirmed" && <p className="order-placed" role="status">
+    {data?.paymentStatus === "Confirmed" && isJustPlaced(location.state) && <p className="order-placed" role="status">
       <span className="order-placed-icon" aria-hidden="true">✓</span>
       <span><strong>Thank you, your order is placed.</strong> Your payment is confirmed.</span>
     </p>}

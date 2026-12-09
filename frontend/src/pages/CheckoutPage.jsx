@@ -12,6 +12,7 @@ import { loginHref } from "../lib/auth-utils.js";
 import { browserAttemptStore } from "../lib/checkout-attempt.js";
 import { checkoutMessage, checkoutNextStep } from "../lib/checkout-errors.js";
 import { validateCard } from "../lib/checkout-form.js";
+import { JUST_PLACED } from "../lib/order-placed.js";
 import { profileHref } from "../lib/profile-form.js";
 import { fetchQuote, needsCompleteProfile, recoverPurchase, submitCheckout } from "../lib/purchase-api.js";
 import { formatPrice } from "../lib/product-display.js";
@@ -62,7 +63,7 @@ function Checkout({ account }) {
       navigate(profileHref(`${location.pathname}${location.search}`), { replace: true });
     } else if (result.status === "success" && result.data.receipt) {
       attempts.clear();
-      navigate(`/order-confirmation?orderId=${result.data.receipt.orderId}`, { replace: true });
+      navigate(`/order-confirmation?orderId=${result.data.receipt.orderId}`, { replace: true, state: JUST_PLACED });
     }
   }, [attempts, location.pathname, location.search, navigate, payment.reset, read.run]);
   useEffect(() => { void load(); return read.cancel; }, [load, read.cancel]);
@@ -99,7 +100,7 @@ function Checkout({ account }) {
         navigate(profileHref(`${location.pathname}${location.search}`));
       } else if (result.status === "success") {
         attempts.clear();
-        navigate(`/order-confirmation?orderId=${result.data.orderId}`);
+        navigate(`/order-confirmation?orderId=${result.data.orderId}`, { state: JUST_PLACED });
       } else if (result.status === "error") {
         // A 400 can mean the CSRF token is stale. Fetch a new one so the shopper's next, deliberate submit can
         // succeed. The failed request is never sent again by itself (payment idempotency, SCRUM-113).

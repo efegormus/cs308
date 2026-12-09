@@ -21,14 +21,22 @@ export function returnableItems(order) {
 
 export const canRequestReturn = order => returnableItems(order).length > 0;
 
-/** A short note per product about returns that are already pending or refunded, for the order card. */
+/**
+ * A short note per product about returns that are already pending or refunded, for the order card (SCRUM-219):
+ * "Return requested: Phone (waiting for approval)", with "× 2" after the name when more than one unit waits, and
+ * "Refunded: Phone" for units already paid back. Each note has its own key (productId and kind).
+ */
 export function returnNotes(order) {
   if (!Array.isArray(order?.returnItems)) return [];
-  return order.returnItems.filter(item => isReturnItem(item) && (item.pending > 0 || item.refunded > 0)).map(item => ({
-    productId: item.productId,
-    text: [item.pending > 0 && `${item.pending} waiting for approval`, item.refunded > 0 && `${item.refunded} refunded`]
-      .filter(Boolean).join(", ") + `: ${item.name}`
-  }));
+  const units = (name, count) => count > 1 ? `${name} × ${count}` : name;
+  const notes = [];
+  for (const item of order.returnItems.filter(isReturnItem)) {
+    if (item.pending > 0) notes.push({ key: `${item.productId}-pending`, productId: item.productId,
+      text: `Return requested: ${units(item.name, item.pending)} (waiting for approval)` });
+    if (item.refunded > 0) notes.push({ key: `${item.productId}-refunded`, productId: item.productId,
+      text: `Refunded: ${units(item.name, item.refunded)}` });
+  }
+  return notes;
 }
 
 /** The form's problems, keyed by field; empty when it can be sent. */

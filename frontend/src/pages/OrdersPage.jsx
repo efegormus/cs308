@@ -159,7 +159,7 @@ function OrderCard({ order, onDone }) {
         </div>
       </div>
       {returnNotes(order).length > 0 && <ul className="order-return-notes" aria-label="Returns">
-        {returnNotes(order).map(note => <li key={note.productId}>{note.text}</li>)}
+        {returnNotes(order).map(note => <li key={note.key}>{note.text}</li>)}
       </ul>}
       {order.status === "Delivered" && order.reviewItems?.length > 0 && <ul className="order-review-links">
         {order.reviewItems.map(item => <li key={item.productId}>
