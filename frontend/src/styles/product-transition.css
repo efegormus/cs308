@@ -1,0 +1,35 @@
+/* The calm move from a product card to its product page (SCRUM-184, DESIGN.md Product card). Only under
+   html.product-transition, which lib/product-transition.js sets at a plain click (never with reduced motion or without
+   the View Transitions API) and removes when the page's items have risen. The numbers are PRODUCT_TRANSITION's; a test
+   compares them.
+   The card's picture and the page's picture share view-transition-name product-image-<id>: their group moves and resizes
+   in 650ms on cubic-bezier(.65, 0, .35, 1). The old page fades out in 300ms while the new one fades in. */
+html.product-transition::view-transition-group(*) {
+  animation-duration: 650ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+html.product-transition::view-transition-old(root) { animation: product-transition-out 300ms var(--ease-standard) both; }
+html.product-transition::view-transition-new(root) { animation: product-transition-in 300ms var(--ease-standard) both; }
+@keyframes product-transition-out { to { opacity: 0; } }
+@keyframes product-transition-in { from { opacity: 0; } }
+
+/* On the product page the right column's items, then At a glance and the reviews, rise 16px into place: 380ms after the
+   page is drawn, 90ms apart, 420ms each. Opened from a URL there is no class, so they are simply there. */
+html.product-transition .product-page .product-detail :is(.product-info > *, .product-glance, .product-more) {
+  animation: product-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(380ms + var(--rise-step) * 90ms);
+}
+.product-page .product-detail .product-category { --rise-step: 0; }
+.product-page .product-detail h1 { --rise-step: 1; }
+.product-page .product-detail .product-description { --rise-step: 2; }
+.product-page .product-detail :is(.product-info > .price, .product-info > .stock, .product-actions) { --rise-step: 3; }
+.product-page .product-detail .product-glance { --rise-step: 4; }
+.product-page .product-detail .product-more { --rise-step: 5; }
+@keyframes product-rise { from { opacity: 0; transform: translateY(16px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html.product-transition::view-transition-group(*),
+  html.product-transition::view-transition-old(*),
+  html.product-transition::view-transition-new(*) { animation: none; }
+  html.product-transition .product-page .product-detail :is(.product-info > *, .product-glance, .product-more) { animation: none; }
+}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { glanceItems, initialImageIndex, isCompleteProduct, isLoadedProduct, parseProductId, specRows } from "./product-detail.js";
+import { cardHandoff, glanceItems, initialImageIndex, isCompleteProduct, isLoadedProduct, parseProductId, specRows } from "./product-detail.js";
 
 test("parseProductId accepts plain positive integers", () => {
   assert.equal(parseProductId("2147483648"),2147483648);
@@ -70,4 +70,16 @@ test("glanceItems gives Model, Warranty, Availability and Brand in this order", 
   assert.deepEqual(glanceItems({ model: "", stockQuantity: 0 }).map(item => item.value),
     ["Not specified", "Not specified", "Out of stock", "Not specified"]);
   assert.equal(glanceItems(null).length, 4);
+});
+
+test("cardHandoff takes the card's product only for the product the address asks for (SCRUM-184)", () => {
+  const product = { id: 5, name: "Atlas Desk Lamp", price: 49.9, stockQuantity: 3, imageUrl: "/a.jpg" };
+  assert.deepEqual(cardHandoff({ product, shownImage: 2 }, 5), { product, shownImage: 2 });
+  assert.deepEqual(cardHandoff({ product }, 5), { product, shownImage: 0 });
+  assert.deepEqual(cardHandoff({ product, shownImage: -1 }, 5), { product, shownImage: 0 });
+  assert.deepEqual(cardHandoff({ product, shownImage: 1.5 }, 5), { product, shownImage: 0 });
+  assert.equal(cardHandoff({ product }, 6), null, "an old state never shows another product");
+  assert.equal(cardHandoff({ product }, null), null);
+  assert.equal(cardHandoff(null, 5), null, "opened from a URL");
+  assert.equal(cardHandoff({ product: { id: 5, name: "Lamp" } }, 5), null, "not a usable product");
 });

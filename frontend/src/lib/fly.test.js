@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  BADGE_BUMP_EVENT, BADGE_HOLD_GRACE, badgeHeld, bumpBadge, documentZoom, flightPath, flightScale, flightStart, flyTo,
+  BADGE_BUMP_EVENT, BADGE_HOLD_GRACE, badgeHeld, bumpBadge, documentZoom, FLIGHT_TARGETS, flightPath, flightScale, flightStart,
+  flyPicture, flyTo,
   holdBadge, isVisibleRect
 } from "./fly.js";
 
@@ -114,4 +115,62 @@ test("flyTo does nothing with reduced motion, without a target icon or without t
   assert.equal(flyTo({ badge: "cart", fromRect: from, copy, duration: 800, doc: doc(false, hidden) }), null);
   assert.equal(flyTo({ badge: "cart", fromRect: from, copy: { style: {} }, duration: 800, doc: doc(false, icon) }), null);
   assert.equal(flyTo({ badge: "cart", fromRect: null, copy, duration: 800, doc: doc(false, icon) }), null);
+});
+
+// A small page for flyPicture: elements record their style and animations; the header icon is at the top right.
+function fakePage({ width = 1280, height = 800 } = {}) {
+  const made = [];
+  const element = tag => {
+    const node = {
+      tagName: tag.toUpperCase(), style: {}, attributes: {}, children: [], className: "",
+      setAttribute(name, value) { this.attributes[name] = value; },
+      append(child) { this.children.push(child); },
+      remove() { this.removed = true; },
+      animate(frames, options) {
+        (this.animations ??= []).push({ frames, options });
+        return { finished: Promise.resolve(), cancel() {} };
+      }
+    };
+    made.push(node);
+    return node;
+  };
+  const icon = { getBoundingClientRect: () => rect(1200, 14, 44, 44) };
+  const doc = {
+    made, createElement: element, body: element("body"),
+    defaultView: { innerWidth: width, innerHeight: height, matchMedia: () => ({ matches: false }) },
+    querySelector: selector => (selector === FLIGHT_TARGETS.cart ? icon : null)
+  };
+  return doc;
+}
+
+test("flyPicture flies a 48px copy of the card's or the page's picture to the cart (SCRUM-184)", async () => {
+  const doc = fakePage();
+  const picture = { tagName: "IMG", currentSrc: "/images/a.jpg", src: "/images/a.jpg?x",
+    getBoundingClientRect: () => rect(100, 200, 300, 300) };
+  const flight = flyPicture({ picture, button: null, doc });
+  assert.ok(flight);
+  const copy = doc.made.find(node => node.tagName === "IMG");
+  assert.equal(copy.src, "/images/a.jpg");
+  assert.equal(copy.alt, "");
+  assert.equal(copy.className, "fly-picture");
+  const carrier = doc.made.find(node => node.className === "fly-copy");
+  assert.equal(carrier.style.width, "48px");
+  assert.equal(carrier.style.left, `${100 + 150 - 24}px`);
+  assert.equal(await flight.landed, true);
+  assert.equal(carrier.removed, true);
+});
+
+test("flyPicture starts from the button when the picture is off screen, and clones a placeholder", () => {
+  const doc = fakePage({ height: 600 });
+  const placeholder = {
+    tagName: "DIV", getBoundingClientRect: () => rect(20, -500, 300, 300),
+    cloneNode() { return { style: {}, removeAttribute(name) { this.removedAttribute = name; }, animate: () => ({ finished: Promise.resolve(), cancel() {} }) }; }
+  };
+  const button = { getBoundingClientRect: () => rect(20, 500, 300, 44) };
+  assert.ok(flyPicture({ picture: placeholder, button, doc }));
+  const carrier = doc.made.find(node => node.className === "fly-copy");
+  assert.equal(carrier.style.top, `${500 + 22 - 24}px`);
+  assert.equal(carrier.children[0].removedAttribute, "style");
+  assert.equal(carrier.children[0].className, "fly-picture");
+  assert.equal(flyPicture({ picture: null, doc }), null);
 });

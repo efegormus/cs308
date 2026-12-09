@@ -1,5 +1,5 @@
 import { reducedMotion } from "./motion.js";
-import { FLIGHT_EASE_X, FLIGHT_EASE_Y } from "./product-motion.js";
+import { CART_FLIGHT_SIZE, FLIGHT_EASE_X, FLIGHT_EASE_Y, PRODUCT_MOTION } from "./product-motion.js";
 
 // Flights to the header (SCRUM-185, shared with the product card in SCRUM-184): a copy of an element flies on a bent
 // path to a header icon, and the icon's count bubble bumps when it lands. The path comes from the two elements'
@@ -145,4 +145,29 @@ export function flyTo({ badge, fromRect, copy, duration, size = null, doc = glob
       down.cancel();
     }
   };
+}
+
+/**
+ * Flies a 48px copy of a product picture (an img, or the "No image available" placeholder) to the header's cart icon:
+ * the product page's "Add to cart" and the product card's (SCRUM-184). The flight starts from the picture when part of
+ * it is on screen, otherwise from `button`. Returns flyTo's { landed, cancel }, or null when nothing flies.
+ */
+export function flyPicture({ picture, button = null, doc = globalThis.document }) {
+  if (!picture || !doc) return null;
+  let copy;
+  if (picture.tagName === "IMG") {
+    copy = doc.createElement("img");
+    copy.src = picture.currentSrc || picture.src;
+    copy.alt = "";
+  } else {
+    copy = picture.cloneNode(true);
+    copy.removeAttribute?.("style");
+  }
+  copy.className = "fly-picture";
+  const view = doc.defaultView;
+  return flyTo({
+    badge: "cart", copy, duration: PRODUCT_MOTION.cartFlight, size: CART_FLIGHT_SIZE, doc,
+    fromRect: flightStart(picture.getBoundingClientRect(), button?.getBoundingClientRect(),
+      { width: view?.innerWidth ?? 0, height: view?.innerHeight ?? 0 })
+  });
 }

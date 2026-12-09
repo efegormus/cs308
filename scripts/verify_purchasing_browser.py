@@ -66,6 +66,53 @@ def wishlist_badge_proof(page, url, product, products):
     print("PASS: the header wishlist count follows add and remove, bumps only with motion allowed and stops at 99+")
 
 
+def card_heart_proof(page, url, product):
+    """SCRUM-184: a customer's card hearts. /products and the home page each send one wishlist request (the header's
+    count and every heart share it); the heart starts empty, a save flies to the header, whose bubble bumps once on
+    landing, and a second press removes the product again."""
+    start = page.url
+    wishlist_gets = []
+    on_request = lambda request: wishlist_gets.append(request.url) if request.method == "GET"         and request.url.split("?")[0].endswith("/api/customer/wishlist") else None
+    page.on("request", on_request)
+    hearts = page.locator(".product-card .card-heart-button")
+    try:
+        for path in ("/products", "/"):
+            wishlist_gets.clear()
+            page.goto(url + path)
+            expect(hearts.first).to_be_enabled()
+            page.wait_for_load_state("networkidle")
+            assert hearts.count() > 1 and len(wishlist_gets) == 1, (path, hearts.count(), wishlist_gets)
+        page.goto(url + "/products?" + urlencode({"search": product["name"]}))
+        card = page.locator(".product-card").filter(has=page.get_by_role("heading", name=product["name"], exact=True))
+        heart = card.locator(".card-heart-button")
+        expect(heart).to_have_attribute("aria-label", f'Save {product["name"]} to wishlist')
+        expect(heart).to_have_attribute("aria-pressed", "false")
+        badge = page.locator(".site-header .site-wishlist-count")
+        expect(badge).to_have_count(0)
+        expect(heart).to_be_enabled()
+        page.wait_for_load_state("networkidle")  # the pictures, so the card's height is final
+        page.evaluate("""() => { window.__wishlistBumps = 0; document.addEventListener('animationstart', event => {
+            if (event.animationName === 'site-header-badge-bump' && event.target.closest('.site-wishlist')) window.__wishlistBumps += 1;
+        }, true); }""")
+        height = card.evaluate("node => node.getBoundingClientRect().height")
+        heart.click()
+        expect(page.locator(".fly-copy")).to_have_count(1)
+        expect(heart).to_have_attribute("aria-pressed", "true")
+        expect(heart).to_have_attribute("aria-label", f'Remove {product["name"]} from wishlist')
+        expect(badge).to_have_text("1")
+        expect(page.locator(".fly-copy")).to_have_count(0)
+        page.wait_for_timeout(2500)  # past the hold's grace, so a late count reload would have bumped again
+        assert page.evaluate("window.__wishlistBumps") == 1, page.evaluate("window.__wishlistBumps")
+        assert abs(card.evaluate("node => node.getBoundingClientRect().height") - height) < 0.5, "the heart must not change the card's height"
+        heart.click()
+        expect(heart).to_have_attribute("aria-pressed", "false")
+        expect(badge).to_have_count(0)
+    finally:
+        page.remove_listener("request", on_request)
+    page.goto(start)
+    print("PASS: card hearts: one wishlist request on /products and on the home page, save flies and bumps once, remove")
+
+
 def verify(url, assembly, executable=None, report=None, smtp_url=None):
     if urlparse(url).hostname not in ("localhost", "127.0.0.1"):
         raise ValueError("Purchasing verification is restricted to a disposable local server.")
@@ -176,10 +223,14 @@ def verify(url, assembly, executable=None, report=None, smtp_url=None):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             print("PASS: hosted React guest cart → login → automatic merge → decline/success → protected PDF; double-submit protection, mobile layout and deep-link refresh")
             wishlist_badge_proof(page, url, product, products)
+            card_heart_proof(page, url, product)
 
             assert post(manager, "/api/auth/login", {"email": f"manager-{suffix}@example.com", "password": password}).status == 200
             staff = manager.new_page()
             staff.on("pageerror", lambda error: errors.append(str(error)))
+            staff.goto(url + "/products")
+            expect(staff.locator(".product-card").first).to_be_visible()
+            expect(staff.locator(".card-heart-button")).to_have_count(0)  # SCRUM-184: staff have no wishlist
             staff.goto(url + "/deliveries")
             card = staff.locator(".purchase-card").filter(has=staff.get_by_role("heading", name=re.compile(f"Order #{order}$")))
             expect(card).to_be_visible()

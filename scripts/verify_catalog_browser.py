@@ -216,6 +216,134 @@ def product_page_proof(browser, base_url, product, expect):
           "rating summary, cart flight and bump (none on failure or with reduced motion), phone layout")
 
 
+# SCRUM-184: records every view transition: which elements carry a product-image name at that moment, whether
+# html.product-transition is set, and whether the browser ran it ("ok") or skipped it (the error's name).
+TRANSITION_SPY = """
+window.__transitions = [];
+const start = Document.prototype.startViewTransition;
+if (start) Document.prototype.startViewTransition = function (update) {
+  const named = [...document.querySelectorAll('*')].filter(node => getComputedStyle(node).viewTransitionName.startsWith('product-image-'));
+  const record = {
+    names: named.map(node => getComputedStyle(node).viewTransitionName),
+    sections: named.map(node => node.closest('section')?.getAttribute('aria-labelledby') ?? node.closest('section')?.id ?? ''),
+    classed: document.documentElement.classList.contains('product-transition'), ready: 'pending'
+  };
+  window.__transitions.push(record);
+  const transition = start.call(this, update);
+  transition.ready.then(() => { record.ready = 'ok'; }, error => { record.ready = error.name; });
+  return transition;
+};
+"""
+
+
+def card_proof(browser, base_url, expect):
+    """SCRUM-184: the product card as a guest. The heart on the picture shows the login note and asks nothing; Add to
+    cart flies the picture to the cart; a plain click on a card's title moves to the product page with a view
+    transition in which only the clicked card's picture carries the name, the page opens at the top and its items rise
+    in; reduced motion and a page opened from its URL get none of it."""
+    context = browser.new_context(viewport={"width": 1440, "height": 1000})
+    context.add_init_script(TRANSITION_SPY)
+    page = context.new_page()
+    errors, wishlist_gets = [], []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda request: wishlist_gets.append(request.url) if "/api/customer/wishlist" in request.url else None)
+    named_now = """[...document.querySelectorAll('*')].map(node => getComputedStyle(node).viewTransitionName)
+        .filter(name => name.startsWith('product-image-'))"""
+    try:
+        page.goto(base_url + "/products")
+        card = page.locator(".product-card").first
+        expect(card).to_be_visible()
+        page.wait_for_load_state("networkidle")  # the pictures, so the card's height is final
+        name = card.locator("h3").inner_text()
+        heart = card.get_by_role("button", name=f"Save {name} to wishlist", exact=True)
+        expect(heart).to_have_attribute("aria-pressed", "false")
+        media = card.locator(".product-media").bounding_box()
+        box = heart.bounding_box()
+        assert round(box["width"]) == 44 and round(box["height"]) == 44, box
+        assert abs(box["x"] + box["width"] - (media["x"] + media["width"])) <= 8, (box, media)
+        assert box["y"] - media["y"] <= 8, (box, media)
+        assert page.evaluate(named_now) == [], "no card carries the name before a click"
+        # The guest's heart: the note in the card, gone after about 3.6 s; the card keeps its height.
+        height = card.bounding_box()["height"]
+        heart.click()
+        note = card.locator(".card-heart-note")
+        expect(note).to_have_text("Log in with a customer account to use a wishlist.")
+        expect(note).to_have_attribute("role", "status")
+        expect(note.get_by_role("link")).to_have_attribute("href", re.compile(r"^/login\?returnUrl="))
+        inner, outer = note.bounding_box(), card.bounding_box()
+        assert outer["x"] <= inner["x"] and inner["x"] + inner["width"] <= outer["x"] + outer["width"], (inner, outer)
+        assert note.evaluate("node => getComputedStyle(node).position") == "absolute"
+        assert abs(card.bounding_box()["height"] - height) < 0.5, (card.bounding_box(), height)
+        page.mouse.move(1, 1)
+        expect(note).to_have_count(0, timeout=6000)
+        stars = page.locator(".product-card .review-stars").first
+        if stars.count():
+            star = stars.evaluate("node => { const probe = document.createElement('span'); probe.style.color = 'var(--star)'; node.after(probe); const color = getComputedStyle(probe).color; probe.remove(); return [getComputedStyle(node).color, color]; }")
+            assert star[0] == star[1], star
+        # Add to cart on the card: the picture flies to the cart and the bubble bumps on landing.
+        stocked = page.locator(".product-card").filter(has=page.get_by_role("button", name="Add to cart", exact=True)).first
+        stocked.get_by_role("button", name="Add to cart", exact=True).click()
+        expect(page.locator(".fly-copy img, .fly-copy .image-placeholder")).to_have_count(1)
+        expect(page.locator(".site-header .site-cart-count")).to_have_class(re.compile(r"\bis-bumping\b"))
+        expect(page.locator(".fly-copy")).to_have_count(0)
+        assert wishlist_gets == [], "a guest asks for no wishlist"
+        print("PASS: card heart: 44px on the picture's top right, guest note inside the card for about 3.6 s, no "
+              "wishlist request, gold card stars, Add to cart flies to the cart")
+
+        # Home page: a Deals card, then a Popular card. Only the clicked card carries the name, and only at the click.
+        for section in ("home-deals-title", "home-popular-title"):
+            page.goto(base_url + "/")
+            cards = page.locator(f'section[aria-labelledby="{section}"] .product-card')
+            expect(cards.first).to_be_visible()
+            assert page.evaluate(named_now) == []
+            link = cards.first.locator("h3 a")
+            product_id = re.search(r"id=(\d+)", link.get_attribute("href")).group(1)
+            link.click()
+            expect(page).to_have_url(re.compile(rf"/product\?id={product_id}$"))
+            expect(page.locator(".product-detail h1")).to_be_visible()
+            page.wait_for_function("window.__transitions.at(-1).ready !== 'pending'")
+            record = page.evaluate("window.__transitions.at(-1)")
+            assert record == {"names": [f"product-image-{product_id}"], "sections": [section], "classed": True, "ready": "ok"}, record
+            assert page.locator(".product-detail h1").evaluate("node => getComputedStyle(node).animationName") == "product-rise"
+            page.wait_for_function("!document.documentElement.classList.contains('product-transition')", timeout=3000)
+            assert page.evaluate(named_now) == [f"product-image-{product_id}"]
+        # Scrolled down a long list: the product page still opens at the top, with its picture in view.
+        page.goto(base_url + "/products")
+        expect(page.locator(".product-card").first).to_be_visible()
+        page.wait_for_load_state("networkidle")
+        far = page.locator(".product-card h3 a").last
+        far.evaluate("node => node.scrollIntoView({ block: 'center' })")
+        assert page.evaluate("scrollY") > 500
+        far.click()
+        expect(page).to_have_url(re.compile(r"/product\?id=\d+$"))
+        page.wait_for_function("window.__transitions.at(-1).ready !== 'pending'")
+        assert page.evaluate("window.__transitions.at(-1).ready") == "ok"
+        assert page.evaluate("scrollY") == 0
+        frame = page.locator(".product-image-frame").bounding_box()
+        assert 0 <= frame["y"] < 1000, frame
+        print("PASS: card to product page: a view transition from Deals and from Popular with the name on the clicked "
+              "card alone, items rising after it, the class removed, and the page at the top after a long scroll")
+
+        # Reduced motion: no transition, no class, no name, no rise. A page opened from its URL: no rise either.
+        page.emulate_media(reduced_motion="reduce")
+        page.goto(base_url + "/products")
+        link = page.locator(".product-card h3 a").first
+        link.click()
+        expect(page).to_have_url(re.compile(r"/product\?id=\d+$"))
+        expect(page.locator(".product-detail h1")).to_be_visible()
+        assert page.evaluate("window.__transitions.length") == 0
+        assert not page.evaluate("document.documentElement.classList.contains('product-transition')")
+        assert page.locator(".product-detail h1").evaluate("node => getComputedStyle(node).animationName") == "none"
+        page.emulate_media(reduced_motion="no-preference")
+        page.reload()
+        expect(page.locator(".product-detail h1")).to_be_visible()
+        assert page.locator(".product-detail h1").evaluate("node => getComputedStyle(node).animationName") == "none"
+        assert not errors, errors
+    finally:
+        context.close()
+    print("PASS: reduced motion moves without a transition; a product page opened from its URL shows at once")
+
+
 def verify(base_url, executable=None, expect_seeded=False):
     from playwright.sync_api import expect, sync_playwright
 
@@ -511,6 +639,7 @@ def verify(base_url, executable=None, expect_seeded=False):
         print("PASS: search on submit only (Enter or button, never while typing), × clears, results heading, counts, "
               "no results, Ctrl+K and hint kept, out-of-stock products found but not addable")
         product_page_proof(browser, base_url, stocked, expect)
+        card_proof(browser, base_url, expect)
 
         fixture_categories = [{"id": 41, "name": "Phones", "description": None}, {"id": 99, "name": "Tablets", "description": None}]
         fixture_products = [
