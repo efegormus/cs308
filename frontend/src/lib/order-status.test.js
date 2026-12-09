@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ORDER_STEPS, orderStatusBadge, orderStatusLabel, showsProgress, stepStates } from "./order-status.js";
+import { ORDER_STEPS, orderStatusBadge, orderStatusLabel, paymentNote, showsProgress, stepStates } from "./order-status.js";
 
 test("the steps are processing, in transit and delivered, in that order", () => {
   assert.deepEqual(ORDER_STEPS, ["Processing", "InTransit", "Delivered"]);
@@ -34,6 +34,11 @@ test("each status has a badge tone and an icon, so color is never the only signa
 
 test("an unknown status stays visible in the neutral tone without an icon", () => {
   assert.deepEqual(orderStatusBadge("Strange"), { label: "Strange", tone: "neutral", icon: "" });
+});
+
+test("a refunded order says so and every other payment status stays silent (SCRUM-209)", () => {
+  assert.equal(paymentNote("Refunded"), "Payment refunded");
+  for (const status of ["Confirmed", "Pending", "Failed", "Unknown", undefined]) assert.equal(paymentNote(status), null);
 });
 
 test("only an order on its way shows the step line", () => {

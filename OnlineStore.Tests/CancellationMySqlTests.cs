@@ -86,6 +86,24 @@ public class CancellationMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlF
         Assert.Equal(OrderStatus.Cancelled, order.Status);
         Assert.NotNull(order.CancelledAt);
         Assert.Equal(OrderStatus.Cancelled, (await check.Deliveries.SingleAsync()).Status);
+        // SCRUM-209: the order shows Refunded; the payment row stays Confirmed so revenue = payments - refunds still holds.
+        Assert.Equal(PaymentStatus.Refunded, order.PaymentStatus);
+        Assert.Equal(PaymentStatus.Confirmed, (await check.Payments.SingleAsync()).Status);
+    }
+
+    [MySqlFact]
+    public async Task MySql_Cancel_RefundedOrder_StaysInHistoryAndKeepsItsInvoice()
+    {
+        var g = await PaidOrderAsync();
+        await CancelAsync(g.Buyer.Id, g.OrderId);
+        await using var db = fixture.Create();
+        var history = await OrderHistory.ListAsync(db, g.Buyer.Id, null, default);
+        var row = history.Orders.Single();
+        Assert.Equal("Cancelled", row.Status);
+        Assert.Equal("Refunded", row.PaymentStatus);
+        var root = Path.Combine(Path.GetTempPath(), "cancel-invoice-" + Guid.NewGuid().ToString("N"));
+        var invoices = new OnlineStore.Invoicing.InvoiceService(db, new OnlineStore.Invoicing.FileInvoiceStorage(root), TimeProvider.System);
+        Assert.True(await invoices.EnsureAsync(g.OrderId, default));
     }
 
     [MySqlFact]

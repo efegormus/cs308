@@ -20,7 +20,8 @@ public sealed class InvoiceService(StoreDbContext db, IInvoiceStorage storage, T
     public async Task<bool> EnsureAsync(long orderId, CancellationToken ct)
     {
         var order = await LoadAsync(orderId, ct);
-        if (order is null || order.PaymentStatus != PaymentStatus.Confirmed || order.PurchasedAt is null) return false;
+        if (order is null || order.PaymentStatus is not (PaymentStatus.Confirmed or PaymentStatus.Refunded) || order.PurchasedAt is null)
+            return false;
 
         var invoice = order.Invoice;
         if (invoice is null)

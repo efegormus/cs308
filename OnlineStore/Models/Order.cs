@@ -63,6 +63,16 @@ public partial class Order
         return true;
     }
 
+    // SCRUM-209: when a paid order is cancelled its payment is paid back, so the order shows Refunded instead of Confirmed.
+    // Only a cancelled order whose payment was Confirmed changes; everything else (and a second call) answers false.
+    // The Payments row stays Confirmed and the Refunds row records the money, so revenue reports are not affected.
+    public bool MarkRefundedAfterCancellation()
+    {
+        if (Status != OrderStatus.Cancelled || PaymentStatus != PaymentStatus.Confirmed) return false;
+        PaymentStatus = PaymentStatus.Refunded;
+        return true;
+    }
+
     public bool CanRequestReturn(DateTime requestedAtUtc)
     {
         RequireUtc(requestedAtUtc);

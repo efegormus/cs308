@@ -174,5 +174,14 @@ The React pages and ASP.NET hosting are documented in [react-hosting.md](react-h
   `Cancelled`, answers 200 with `alreadyCancelled: true` and restores nothing, so stock is never restored twice.
 - The refund is recorded in the same transaction as a `Completed` `Refunds` row with reason `Cancellation`, for the
   full payment amount (the database allows one cancellation refund per order). The mock payment gateway has no refund
-  call, so no money really moves. `paymentStatus` and the payment stay `Confirmed`: the profit report (SCRUM-152)
-  counts revenue as confirmed payments minus completed refunds, so a cancelled order drops out of revenue and cost.
+  call, so no money really moves. The order's `paymentStatus` becomes `Refunded` (SCRUM-209), so the order card, the
+  order page and `GET /api/customer/orders` agree with the dialog that says the payment is refunded. The `Payments` row stays
+  `Confirmed`: the profit report (SCRUM-152) counts revenue as confirmed payments minus completed refunds, so a cancelled
+  order drops out of revenue and cost. A `Refunded` order stays in the history and keeps its invoice. Orders cancelled before
+  this change keep `Confirmed`. To fix a local database once, run (the MySQL container reads its root password from a mounted secret):
+
+  ```
+  docker exec -it cs308-mysql-1 sh
+  mysql -uroot -p"$(cat /run/secrets/mysql-root-password)" onlinestore
+  UPDATE Orders SET PaymentStatus='Refunded' WHERE Status='Cancelled' AND PaymentStatus='Confirmed';
+  ```

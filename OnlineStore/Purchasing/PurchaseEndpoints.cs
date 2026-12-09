@@ -63,7 +63,7 @@ public static class PurchaseEndpoints
     private static async Task<PurchaseReceipt> WithInvoiceAsync(PurchaseReceipt receipt, InvoiceService invoices,
         ILogger log, CancellationToken ct)
     {
-        if (receipt.InvoiceStatus == "Ready" || receipt.PaymentStatus != "Confirmed") return receipt;
+        if (receipt.InvoiceStatus == "Ready" || receipt.PaymentStatus is not ("Confirmed" or "Refunded")) return receipt;
         try
         {
             if (!await invoices.EnsureAsync(receipt.OrderId, ct)) return receipt;
