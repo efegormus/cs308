@@ -17,9 +17,35 @@ Every paid order gets exactly one numbered PDF invoice. The code is in `OnlineSt
 the unique index on `Invoices.OrderId` lets only one row in, and the others reuse it. It never
 changes stock, payment or order status.
 
+## Numbering and legacy gaps (SCRUM-210)
+
+Earlier invoices used `Order.Id` as their suffix. MySQL auto-increment IDs are
+not a gapless counter: even a rolled-back insert can consume an ID. An order-ID
+gap therefore propagated directly into the invoice list; it does not by itself
+mean a paid order or PDF disappeared. The real-MySQL regression test reproduces
+this with a rolled-back order between two successful purchases.
+
+New invoices use a separate yearly series derived from the largest **committed
+invoice number** for that purchase year. Issuance holds a database-specific MySQL
+named lock on the same physical connection until PDF storage and invoice insertion
+finish. The invoice row commits through EF's SaveChanges transaction before the
+lock is released. A failed PDF/write does not reserve a number; retries of an
+issued order reuse its stored number/document. Concurrent issuers of different
+orders receive distinct consecutive numbers. The first invoice in a new purchase
+year starts at 000001. Order IDs remain independently generated and may have gaps.
+No schema migration or destructive reset is required.
+
+Existing numbers, purchase snapshots, PDFs and email references are not rewritten.
+An upgraded database continues after the highest existing number for the year
+(e.g. legacy 000064 → new 000065); historic gaps remain explained here. Do not
+renumber already issued documents or delete invoice records to make a list look
+consecutive. Deploy the updated issuer to every app instance together; mixed old
+and new issuers do not share the numbering policy. The advisory lock applies to
+our single MySQL server; this is not a multi-primary numbering scheme.
+
 ## What is printed
 
-Only purchase-time data: the invoice number (`INV-<purchase year>-<order id, 6 digits>`), order
+Only purchase-time data: the invoice number (`INV-<purchase year>-<invoice sequence, at least 6 digits>`), order
 number, purchase and issue dates, the customer name, tax ID and address snapshots, every line with
 the quantity and the unit price actually paid (discounts included), and the total in TRY. Later
 changes to the customer profile or to product prices never change an issued invoice.
