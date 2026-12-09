@@ -8,6 +8,22 @@ v2 and a running engine**, or an existing local MySQL 8.0.16+ server.
 Install Node.js 22.22+ and npm for React. ASP.NET Core serves the built React app
 and the API from the same origin. See [React hosting](react-hosting.md).
 
+## Choose the route that owns your database
+
+| Existing setup | Database configuration | Start the application |
+| --- | --- | --- |
+| Compose created by `scripts/dev.py init` | `.local/dev.json` and `.local/mysql-password` | `python3 scripts/dev.py run` |
+| An existing MySQL server configured with ASP.NET User Secrets | `ConnectionStrings:DefaultConnection` in User Secrets | `dotnet run --project OnlineStore --launch-profile http` |
+
+The database commands in `dev.py` always inject the Compose connection string
+into the child process. Environment configuration overrides User Secrets. Do not
+use `dev.py run`, `migrate`, `seed`, `seed-demo` or `role` for the User Secrets
+route: an unrelated `.local/mysql-password` can cause “Access denied for user
+'onlinestore'” even when the User Secrets connection works. Do not overwrite
+password files or reset a database to fix this configuration mix-up.
+`frontend-build`, `frontend` and `check` do not load database credentials and can
+be used with either route.
+
 ## Docker route: fresh clone
 
 From the repository root:
@@ -78,12 +94,39 @@ python3 scripts/init_data_keys.py
 dotnet tool restore
 dotnet restore cs308.sln
 dotnet ef database update --project OnlineStore -- --environment Development
-dotnet run --project OnlineStore --launch-profile http -- --seed
+dotnet run --project OnlineStore --launch-profile http -- --seed-demo
 npm --prefix frontend ci
 npm --prefix frontend run build
 dotnet run --project OnlineStore --launch-profile http
 python3 scripts/dev.py check
 ```
+
+The `http` launch profile selects Development and loads this project's User
+Secrets. The migration command explicitly selects the same environment. Start
+the existing MySQL service separately; these commands do not start Docker or
+create a database/user. Provision the empty database/user first, as in the
+README. `--seed-demo` installs the full role/order fixtures; `--seed` installs
+only the catalog. Keep the data-key file with its database: do not regenerate
+keys for existing encrypted data.
+
+After pulling the real-product catalog, back up the database and preview the
+catalog sync using the **same User Secrets route**:
+
+```sh
+dotnet run --project OnlineStore --launch-profile http -- --sync-catalog --dry-run
+dotnet run --project OnlineStore --launch-profile http -- --sync-catalog
+npm --prefix frontend ci
+npm --prefix frontend run build
+dotnet run --project OnlineStore --launch-profile http
+```
+
+The sync preserves product IDs, orders and reviews. It updates matching catalog
+prices, stock, images and specifications, adds missing seed SKUs and hides old
+`DEMO-` products. It does not reset the database. Rebuilding React packages the
+new image files. See [demo data](demo-data.md) for the sync contract and backups.
+If a shell already exports `ConnectionStrings__DefaultConnection`, remove that
+stale override before using User Secrets; do not paste connection strings into
+issues, screenshots or shared commands.
 
 User Secrets load in Development only. Outside that environment supply
 ConnectionStrings__DefaultConnection and MySql__ServerVersion through a secret
@@ -120,6 +163,7 @@ the variable is absent, so a normal unit run cannot be mistaken for MySQL proof.
 | docker not found / daemon unavailable | Install Docker with Compose v2 and start its engine; `docker info` must succeed |
 | Port 3306 already used | Choose another host port at init, or stop the conflicting local service |
 | MySQL unhealthy | `docker compose ps` and `docker compose logs mysql`; allow first-start initialization to finish |
+| Access denied with `dev.py run`, but `dotnet run` works | You are using the User Secrets route with the Compose launcher; use `dotnet run --project OnlineStore --launch-profile http` |
 | Access denied after editing secrets | Secret files and initialized volume disagree; restore the original secrets or intentionally rotate the database user password |
 | Missing connection configuration | Use the helper, or load User Secrets in Development / the documented environment variable |
 | Table does not exist / API 503 | Apply all migrations; confirm database/server version and MySQL health |
@@ -139,8 +183,10 @@ For hot reload, keep the backend on port 5200 in one terminal and run
 Open http://localhost:5173. Vite proxies `/api` to ASP.NET, preserving same-origin
 session/CSRF cookies.
 
-For a demo with one server, run `python3 scripts/dev.py frontend-build` then
-`python3 scripts/dev.py run` and use port 5200. Rebuild/restart after changing
+For a demo with one server, run `python3 scripts/dev.py frontend-build`, then
+start with the command for your route: `python3 scripts/dev.py run` for Compose,
+or `dotnet run --project OnlineStore --launch-profile http` for User Secrets.
+Use port 5200. Rebuild/restart after changing
 frontend source. The frontend helper commands do not read or pass database secrets.
 
 `dotnet publish OnlineStore -c Release -o .local/publish` runs the locked npm build and
