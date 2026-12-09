@@ -21,6 +21,7 @@
 .cart-page .cart-line-info p { margin: var(--space-xxs) 0 0; color: var(--muted); }
 .cart-page .cart-line-info a { font-weight: 600; overflow-wrap: anywhere; }
 .cart-page .cart-line-info .cart-line-warning { color: var(--danger-fg); }
+.cart-page .cart-line-info .cart-line-note { margin: 0; color: var(--muted); font: var(--type-body-sm); }
 .cart-page .cart-line-total { margin: 0; font-weight: 600; white-space: nowrap; }
 
 /* Quantity: minus and plus (44px squares) around an <output>. */

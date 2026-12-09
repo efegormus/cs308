@@ -6,7 +6,7 @@ import { CartSummary } from "../components/CartSummary.js";
 import { CheckoutSteps } from "../components/CheckoutSteps.js";
 import { EmptyState, ErrorState, LoadingState } from "../components/RequestStates.js";
 import Button from "../components/ui/Button.jsx";
-import { fetchCart, MAX_LINE_QUANTITY, removeCartItem, setCartItemQuantity } from "../lib/cart-api.js";
+import { fetchCart, lineLimitNote, MAX_LINE_QUANTITY, removeCartItem, setCartItemQuantity } from "../lib/cart-api.js";
 import { loginHref } from "../lib/auth-utils.js";
 import { formatPrice, safeImageUrl } from "../lib/product-display.js";
 import { useRequest } from "../lib/useRequest.js";
@@ -35,6 +35,7 @@ function CartLine({ line, busy, onRemove, onQuantity }) {
           aria-label={`Remove ${line.name} from the cart`}>
           Remove
         </Button>
+        {line.available && lineLimitNote(line) && <p className="cart-line-note">{lineLimitNote(line)}</p>}
         {!line.available && (
           <p className="cart-line-warning" role="status">
             This item is no longer available in the quantity you chose. Remove it before checkout.

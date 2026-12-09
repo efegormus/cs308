@@ -4,6 +4,16 @@
 // The most one request may set, as in the API (CartEndpoints.MaxQuantityPerRequest).
 export const MAX_LINE_QUANTITY = 99;
 
+/**
+ * The note under a cart line whose + button is disabled because the limit is reached (SCRUM-219), or null while it can
+ * still grow: "No more stock." when every unit in stock is in the cart, "Up to 99 of one product." at the cart's cap.
+ */
+export function lineLimitNote(line) {
+  const room = Math.min(line.stockQuantity, MAX_LINE_QUANTITY);
+  if (!(line.quantity >= room) || line.stockQuantity < 1) return null;
+  return line.stockQuantity <= MAX_LINE_QUANTITY ? "No more stock." : `Up to ${MAX_LINE_QUANTITY} of one product.`;
+}
+
 // Sent on window after every successful change to the cart, so the header's item count follows (SCRUM-123).
 export const CART_CHANGED_EVENT = "cart-changed";
 

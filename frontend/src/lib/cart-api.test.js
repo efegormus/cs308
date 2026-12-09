@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addCartItem, CartError, fetchCart, parseCart, removeCartItem, setCartItemQuantity } from "./cart-api.js";
+import { addCartItem, CartError, fetchCart, lineLimitNote, parseCart, removeCartItem, setCartItemQuantity } from "./cart-api.js";
 
 const line = {
   productId: 10, name: "Phone Ten", unitPrice: 100.5, quantity: 2, stockQuantity: 5,
@@ -108,4 +108,17 @@ test("addCartItem rejects bad input before any request and reports the HTTP stat
   assert.throws(() => addCartItem(10, 100, "tok"), CartError);
   assert.equal(calls.length, 0);
   await assert.rejects(addCartItem(10, 1, "tok"), error => error.status === 409);
+});
+
+// SCRUM-219: a disabled + says why.
+test("a cart line at its limit says so, and one that can still grow says nothing", () => {
+  assert.equal(lineLimitNote({ quantity: 2, stockQuantity: 5 }), null);
+  assert.equal(lineLimitNote({ quantity: 5, stockQuantity: 5 }), "No more stock.");
+  assert.equal(lineLimitNote({ quantity: 3, stockQuantity: 1 }), "No more stock.");
+  assert.equal(lineLimitNote({ quantity: 1, stockQuantity: 1 }), "No more stock.");
+  assert.equal(lineLimitNote({ quantity: 98, stockQuantity: 500 }), null);
+  assert.equal(lineLimitNote({ quantity: 99, stockQuantity: 500 }), "Up to 99 of one product.");
+  assert.equal(lineLimitNote({ quantity: 99, stockQuantity: 99 }), "No more stock.");
+  // Nothing in stock is the "unavailable" warning's job, not this note's.
+  assert.equal(lineLimitNote({ quantity: 1, stockQuantity: 0 }), null);
 });
