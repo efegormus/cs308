@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PROFILE_INCOMPLETE_TITLE, fetchQuote, fetchReceipt, recoverPurchase, submitCheckout, fetchDeliveries, transitionDelivery, mergeGuestCart, isQuote, isReceipt, needsCompleteProfile } from "./purchase-api.js";
 import { normalizeRequestError } from "./request-errors.js";
+import { checkoutMessage } from "./checkout-errors.js";
 const line = { productId: 1, name: "<script>literal text</script>", quantity: 1, unitPrice: 10, total: 10 };
 const quote = { cartId: 1, quoteToken: "A".repeat(64), currency: "TRY", name: "Customer", taxId: "Tax", email: "test@example.com", address: "Address", items: [line], total: 10 };
 const receipt = { orderId: 1, cartId: 1, currency: "TRY", status: "Processing", paymentStatus: "Confirmed", purchasedAt: "2026-01-01T12:00:00Z", deliveredAt: null, name: "Customer", taxId: "Tax", address: "Address", items: [line], total: 10, invoiceStatus: "Pending" };
@@ -58,4 +59,33 @@ test("only the incomplete-profile 409 is marked for the profile redirect; the ti
   globalThis.fetch.mock.mockImplementation(async () => new Response("not json", { status: 409 }));
   await assert.rejects(fetchQuote(), error => error.status === 409 && !needsCompleteProfile(error));
   assert.equal(needsCompleteProfile({ status: 400, reason: "profile-incomplete" }), false);
+});
+
+test("known checkout problems get a reason code and an owned message; the server title is never forwarded", async t => {
+  const problem = (status, title) => new Response(JSON.stringify({ status, title }), { status, headers: { "Content-Type": "application/problem+json" } });
+  const attempt = { ...quote, key: "00000000-0000-0000-0000-000000000000" };
+  const card = { number: "4242424242424242", expiryMonth: 12, expiryYear: 2030, securityCode: "123" };
+  const cases = [
+    [409, "Your cart is empty. Add products before checkout.", "cart-empty", "Your cart is empty."],
+    [409, "This cart has already been checked out.", "already-placed", "This order was already placed."],
+    [409, "Your cart, profile or prices changed. Review the updated checkout.", "prices-changed", "A price in your cart changed. Review your cart."],
+    [409, "Stock changed. Review your cart before trying again.", "stock-changed", "Some products are no longer available in the quantity you chose. Review your cart."],
+    [400, "Enter valid mock payment details.", "card-invalid", "Check your card details and try again."]
+  ];
+  t.mock.method(globalThis, "fetch", async () => problem(409, ""));
+  for (const [status, title, reason, message] of cases) {
+    globalThis.fetch.mock.mockImplementation(async () => problem(status, title));
+    await assert.rejects(submitCheckout(attempt, card, "csrf"), error => {
+      assert.equal(error.status, status);
+      assert.equal(error.reason, reason);
+      assert.equal(checkoutMessage(error), message);
+      assert.equal(JSON.stringify(error).includes(title), false);
+      return true;
+    });
+  }
+  // An unknown title, or a known 409 title on another status, keeps the generic message for its status.
+  globalThis.fetch.mock.mockImplementation(async () => problem(409, "Something new"));
+  await assert.rejects(submitCheckout(attempt, card, "csrf"), error => error.status === 409 && error.reason === undefined && checkoutMessage(error) === null);
+  globalThis.fetch.mock.mockImplementation(async () => problem(500, "Your cart is empty. Add products before checkout."));
+  await assert.rejects(submitCheckout(attempt, card, "csrf"), error => error.status === 500 && error.reason === undefined);
 });

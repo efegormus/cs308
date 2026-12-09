@@ -1,4 +1,7 @@
 import { parseCart } from "./cart-api.js";
+import { PROFILE_INCOMPLETE_TITLE, checkoutReason } from "./checkout-errors.js";
+
+export { PROFILE_INCOMPLETE_TITLE };
 
 // Purchase responses are validated before rendering. Never forward an API title/detail or payment input into errors.
 const id = value => Number.isSafeInteger(value) && value > 0;
@@ -37,9 +40,8 @@ function isPage(value) {
     && (value.nextAfterId === null || id(value.nextAfterId));
 }
 
-// The checkout's 409 for a legacy account without tax ID or address (CheckoutService.ValidateCustomer, SCRUM-103).
-// The title is only compared, never shown; other 409s (cart changed, empty cart) keep their current handling.
-export const PROFILE_INCOMPLETE_TITLE = "Complete your customer profile before checkout.";
+// A checkout 409 (and the 400 for the card) is classified by its title into a reason code (checkout-errors.js).
+// The title is only compared, never shown or forwarded; any other 409 keeps the generic message for its status.
 
 async function problemTitle(response) {
   try {
@@ -63,8 +65,10 @@ async function request(path, { body, token, signal, missing = false } = {}, vali
     ...(body === undefined ? {} : { body: JSON.stringify(body) })
   });
   if (missing && response.status === 404) return null;
-  if (response.status === 409 && await problemTitle(response) === PROFILE_INCOMPLETE_TITLE)
-    throw { status: 409, headers: response.headers, reason: "profile-incomplete" };
+  if (response.status === 409 || response.status === 400) {
+    const reason = checkoutReason(response.status, await problemTitle(response));
+    if (reason) throw { status: response.status, headers: response.headers, reason };
+  }
   if (!response.ok) throw { status: response.status, headers: response.headers };
   let data;
   try { data = await response.json(); } catch { throw { kind: "invalid-response" }; }
