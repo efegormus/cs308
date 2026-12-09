@@ -12,13 +12,15 @@ test("comments and the form are cards that use the theme surface", () => {
   assert.match(css, /\.review-comment \{[^}]*background: var\(--surface\)/);
   assert.match(css, /\.review-form \{[^}]*background: var\(--surface\)/);
 });
-// SCRUM-134: the rating select and the comment textarea are the shared Input, which takes its colors, border and focus
-// ring from the theme (ui/Input.css), so reviews.css no longer styles them.
-test("fields are the shared Input, not page rules", () => {
+// SCRUM-134: the comment textarea is the shared Input, which takes its colors, border and focus ring from the theme
+// (ui/Input.css), so reviews.css does not style it. SCRUM-185: the rating is five real radio buttons drawn as stars.
+test("the comment is the shared Input and the rating a radio group of stars", () => {
   const reviews = readFileSync(new URL("../components/ProductReviews.jsx", import.meta.url), "utf8");
-  assert.match(reviews, /<Input select label="Rating" id="review-rating"/);
   assert.match(reviews, /<Input multiline label="Comment \(optional\)" id="review-comment"/);
-  assert.doesNotMatch(reviews, /<select|<textarea|<label/);
+  assert.match(reviews, /<fieldset className="star-input" role="radiogroup"/);
+  assert.match(reviews, /<input type="radio" name=\{name\}/);
+  assert.match(reviews, /aria-label=\{`\$\{star\} \$\{star === 1 \? "star" : "stars"\}, \$\{ratingWord\(star\)\}`\}/);
+  assert.doesNotMatch(reviews, /<select|<textarea/);
   assert.doesNotMatch(css, /\.review-form (select|textarea)/);
 });
 

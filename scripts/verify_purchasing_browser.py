@@ -22,14 +22,20 @@ def wishlist_badge_proof(page, url, product, products):
     link = page.locator(".site-header .site-wishlist")
     badge = link.locator(".site-wishlist-count")
 
-    def add_on_product_page():
+    def add_on_product_page(reduced=False):
         page.goto(url + f'/product?id={product["id"]}')
         expect(link).to_have_attribute("aria-label", "Wishlist, 0 items")
         expect(badge).to_have_count(0)
-        page.get_by_role("button", name="Save to wishlist", exact=True).click()
+        heart = page.get_by_role("button", name="Save to wishlist", exact=True)
+        expect(heart).to_have_attribute("aria-pressed", "false")
+        heart.click()
+        # SCRUM-185: a copy of the heart flies to the header icon (not with reduced motion); the bubble bumps on landing.
+        expect(page.locator(".fly-copy")).to_have_count(0 if reduced else 1)
+        expect(heart).to_have_attribute("aria-pressed", "true")
         expect(link).to_have_attribute("aria-label", "Wishlist, 1 item")
         expect(badge).to_have_text("1")
         expect(badge).to_have_class(re.compile(r"\bis-bumping\b"))
+        expect(page.locator(".fly-copy")).to_have_count(0)
         return badge.evaluate("node => getComputedStyle(node).animationName")
 
     def remove_on_wishlist_page():
@@ -43,7 +49,7 @@ def wishlist_badge_proof(page, url, product, products):
     remove_on_wishlist_page()
     page.emulate_media(reduced_motion="reduce")
     try:
-        assert add_on_product_page() == "none", "the bubble must not bump with reduced motion"
+        assert add_on_product_page(reduced=True) == "none", "the bubble must not bump with reduced motion"
         remove_on_wishlist_page()
     finally:
         page.emulate_media(reduced_motion="no-preference")

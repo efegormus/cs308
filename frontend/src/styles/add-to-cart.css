@@ -1,8 +1,40 @@
 /* The "Add to cart" box of the product page (SCRUM-70). The quantity is the shared Input, the action the shared Button
-   ("Out of stock" is the unavailable Button). Colors only from tokens. */
-.add-to-cart { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm); margin: var(--space-md) 0; }
-.add-to-cart .add-to-cart-quantity { width: 6rem; }
+   ("Out of stock" is the unavailable Button). Colors only from tokens.
+   SCRUM-185: [− quantity +] as one pill, then the button, which takes the rest of the row. */
+.add-to-cart { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin: 0; min-width: 0; }
+.add-to-cart-button { display: flex; flex: 1 1 160px; min-width: 0; }
+.add-to-cart-button .ui-button, .add-to-cart > .ui-button { width: 100%; flex: 1 1 160px; }
 .add-to-cart-ok, .add-to-cart-error, .add-to-cart-note { flex-basis: 100%; margin: 0; }
 /* SCRUM-163: shown while the typed amount is more than can be added. */
-.add-to-cart-note { color: var(--muted); font-size: 0.875rem; }
+.add-to-cart-note { color: var(--muted); font: var(--type-body-sm); }
 .add-to-cart-error { color: var(--danger); }
+
+/* The pill: 44px high, a full radius, the shared field edge. The number box inside drops its own frame. */
+.quantity-pill {
+  position: relative; box-sizing: content-box; display: inline-flex; align-items: center; flex: none; height: var(--touch-target);
+  border: 1px solid var(--field-line); border-radius: var(--radius-full); background: var(--surface); color: var(--fg);
+}
+.quantity-pill:focus-within { border-color: var(--accent); }
+.quantity-pill:has(.ui-input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.quantity-step {
+  display: inline-grid; place-items: center; width: var(--touch-target); height: 100%; padding: 0; border: 0;
+  border-radius: var(--radius-full); background: transparent; color: var(--fg); font: var(--type-heading-sm); cursor: pointer;
+  transition: transform var(--product-press) var(--ease-standard), opacity var(--dur-fast) var(--ease-standard);
+}
+.quantity-step:hover:not(:disabled) { background: var(--bg); }
+.quantity-step:active:not(:disabled) { transform: scale(0.88); }
+.quantity-step:disabled { opacity: 0.35; cursor: default; }
+.quantity-step:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.quantity-window { width: 3rem; height: 100%; overflow: hidden; }
+.quantity-window .ui-field { height: 100%; gap: 0; }
+.quantity-window .ui-input {
+  width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent;
+  color: var(--fg); font: var(--type-label); font-size: 16px; text-align: center; box-shadow: none; appearance: textfield;
+}
+.quantity-window .ui-input::-webkit-inner-spin-button, .quantity-window .ui-input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.quantity-window .ui-input:focus, .quantity-window .ui-input:focus-visible { outline: none; box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .quantity-step { transition: none; }
+  .quantity-step:active:not(:disabled) { transform: none; }
+}

@@ -41,6 +41,9 @@ colors:
   footer-fg-soft: "#e5e7eb"   # [Uyarlandı] new; the old light --header-fg-soft value
   sale-bg: "#b3262b"          # [Uyarlandı] new; HP bloom-deep as the discount badge fill
   sale-fg: "#ffffff"          # [Uyarlandı] new; discount badge text
+  star: "#c27c0e"             # [Uyarlandı] new (SCRUM-185); gold of the rating stars and bars (dark #f5b82e)
+  heart: "#c4283a"            # [Uyarlandı] new (SCRUM-185); the saved wishlist heart (dark #ff7a8a)
+  warn: "#9a6700"             # [Uyarlandı] new (SCRUM-185); edge and tint of "Waiting for approval" (dark #e3b341)
 
 typography:
   heading-lg:                 # [Uyarlandı] page title (h1)
@@ -296,6 +299,20 @@ components:
   success-fill:               # [Proje] login and register success
     backgroundColor: "{colors.ok}"
     textColor: "{colors.accent-fg}"
+  rating-fill:                # [Uyarlandı] SCRUM-185; gold of the stars and distribution bars (on line-colored ones)
+    backgroundColor: "{colors.star}"
+    textColor: "{colors.fg}"
+  wishlist-heart-saved:       # [Uyarlandı] SCRUM-185; the saved heart on the product page
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.heart}"
+    rounded: "{rounded.button}"
+    width: 44px
+    height: 44px
+  review-pending-edge:        # [Uyarlandı] SCRUM-185; edge of "Waiting for approval" (the pill: 16% warn tint, fg text)
+    backgroundColor: "{colors.warn}"
+    textColor: "{colors.surface}"
+    typography: "{typography.badge}"
+    rounded: "{rounded.full}"
 ---
 
 # Siesta design system
@@ -370,6 +387,9 @@ from borders and one light shadow, not from heavy elevation.
 | `--footer-fg-soft` | `#e5e7eb` | [Uyarlandı] | New. Footer secondary text |
 | `--sale-bg` | `#b3262b` | [Uyarlandı] | New. Discount badge fill (HP bloom-deep) |
 | `--sale-fg` | `#ffffff` | [Uyarlandı] | New. Discount badge text |
+| `--star` | `#c27c0e` | [Uyarlandı] | New (SCRUM-185). Gold of the rating stars, the distribution bars and the chosen stars of the review form; 3.4:1 on `--surface`. The empty stars are `--line` (display) or `--field-line` (form) |
+| `--heart` | `#c4283a` | [Uyarlandı] | New (SCRUM-185). The saved (filled) wishlist heart and its edge; 5.66:1 on `--surface` |
+| `--warn` | `#9a6700` | [Uyarlandı] | New (SCRUM-185). Edge of the "Waiting for approval" pill, which has a 16% `--warn` tint and `--fg` text |
 | `--chart-revenue` | `#2563eb` | [Uyarlandı] | New (SCRUM-172). Revenue drawn as its own line (the prototype's overlapping mode). The stacked chart draws revenue as the profit band's top edge in `--chart-profit`, so nothing uses this token yet |
 | `--chart-cost` | `#dc5b5b` | [Uyarlandı] | New (SCRUM-172). The sales chart's cost band and line. Softer than `--danger`: a cost is not an error |
 | `--chart-profit` | `#16a34a` | [Uyarlandı] | New (SCRUM-172). The sales chart's profit band, above the cost edge only |
@@ -419,6 +439,7 @@ now hold the dark values below, and the new `--header-*` tokens have one value f
 | `--footer-fg` | `#ffffff` | [Uyarlandı] New |
 | `--footer-fg-soft` | `#cfd5df` | [Uyarlandı] New |
 | `--sale-bg`, `--sale-fg` | `#b3262b`, `#ffffff` | [Uyarlandı] New; same as light, see Open questions |
+| `--star`, `--heart`, `--warn` | `#f5b82e`, `#ff7a8a`, `#e3b341` | [Uyarlandı] New (SCRUM-185); 9.19:1, 6.56:1 and 8.42:1 on `--surface` |
 | `--chart-revenue`, `--chart-cost`, `--chart-profit` | `#6d8cff`, `#f47c7c`, `#3fb950` | [Uyarlandı] New (SCRUM-172) |
 | `--chart-fill-top`, `--glow-corner`, `--glow-halo` | `0.42`, `0.18`, `0.55` | [Uyarlandı] New; stronger than light, where the glow would look washed out |
 
@@ -734,7 +755,9 @@ that wrapped onto two lines) with the Siesta header: one dark row, with every ca
   login, logout and cart change. A signed-in customer's wishlist link has the same bubble with the number of saved
   products (SCRUM-196; a guest's has none, since the wishlist needs an account). Both bubbles stop at "99+", and both
   links say the count ("Wishlist, 3 items"). When the wishlist count changes, its bubble bumps: 420ms, up to 1.35
-  and back over 0.9, `--ease-standard`; never on the first load and never with reduced motion.
+  and back over 0.9, `--ease-standard`; never on the first load and never with reduced motion. SCRUM-185: when a
+  copy flies from the product page to the wishlist or cart icon, that bubble bumps when the copy lands instead
+  (`useBadgeBump`, `lib/fly.js`); the cart bubble bumps only then, never on a plain count change.
 - **Current page.** A header link of the current page has a 2px `--header-accent` line under it (an
   inset shadow) and `aria-current="page"`.
 - **Up to 1024px** the Categories label is visually hidden (the button keeps its name) and the pill
@@ -917,13 +940,68 @@ the status and a **connected step line** for the way to delivery (`components/Or
 - Skeleton and empty states of the customer lists (`SkeletonState`, `EmptyState` in `RequestStates.js`): the
   skeleton shimmer stops under `prefers-reduced-motion`.
 
-### Rating stars and reviews [Belirsiz]
+### Product page [Karar verildi: SCRUM-185]
 
-Requirement 5. Decision pending.
+`/product?id=<id>` (`components/ProductDetail.jsx`, `styles/product-detail.css`):
+
+- **Hero band.** A 12px-corner panel with a 1px `--line` edge, `--shadow` and a soft gradient: 9% `--accent` on
+  `--surface` at the top left, `--surface` in the middle, 4% at the bottom right. Gallery left, details right, two
+  equal columns; one column up to 768px. From 769px the gallery is sticky under the header.
+- **Gallery.** A square picture with 16px corners and a 1px `--line` frame, the stock status as a pill on its top
+  left (`--ok-fg` or `--danger` text on a 12% tint, 55% edge; the count stays in the stock line on the right).
+  SCRUM-197's thumbnails sit under it as a 4-column strip of square, 44px-or-larger buttons (`aria-pressed`, the
+  shown one with an `--accent` edge and ring); a product with one picture has no strip. The large picture (or the
+  placeholder) alone carries `view-transition-name: product-image-<id>` for the card-to-page transition (SCRUM-184).
+  `initialImage` picks the first picture shown; an index outside the gallery means the cover.
+- **Details.** Category link and brand on one line (caption type, `--muted`, lowercase, 0.08em spacing), the title
+  (`heading-lg`), the description (`--muted`), the price (`Price`, with the struck list price when discounted) and the
+  stock line with its count. Then one row: the quantity pill, "Add to cart" taking the rest, and the square heart.
+  Up to 480px the pill and the heart share the first row and "Add to cart" fills the second.
+- **Quantity pill.** − number + in one 44px pill with a `--field-line` edge; the number box still takes typing
+  (SCRUM-163). − stops at 1 and + at the most that can be added; a button at its limit is disabled at 35% opacity.
+  A pressed button shrinks to 0.88 (120ms); after a step the number slides in from below (more) or above (less) in
+  180ms. A visually hidden live region says "Quantity 3" after a step.
+- **Heart.** A 44px square icon button with a 4px corner and a `--field-line` edge, `aria-label="Save to wishlist"`
+  and `aria-pressed`; saved, the heart is filled and the edge and icon are `--heart`. A click saves or removes. A
+  guest's click shows a bubble under the heart: "Log in with a customer account to use a wishlist." with the login
+  link, `role="status"`; it fades over its last 900ms and leaves the page after 3.6s (it pauses while hovered or
+  focused). Staff see "A customer account is required to use a wishlist."
+- **Flights** (`lib/fly.js`, shared with the product card). Saving: a copy of the heart flies to the header's wishlist
+  icon in 800ms. Add to cart: a 48px copy of the picture (or of the button, when the picture is off screen) flies to
+  the cart icon in 850ms. The path comes from the two elements' rectangles (divided by the page's CSS zoom): the x
+  movement eases in, the y movement eases out, so it bends; the copy shrinks to about the icon and fades to 0.35. The
+  bubble bumps when the copy lands. No icon on the page, reduced motion or no Web Animations API: no flight. A failed
+  request stops the flight and shows the usual error; nothing bumps.
+- **At a glance.** Four cards in a row (two per row up to 768px): Model, Warranty, Availability ("N in stock" or
+  "Out of stock") and Brand; a missing value reads "Not specified".
+- **Technical details and reviews.** Two columns (2 : 3), one column up to 1024px. Technical details is
+  `specRows` as a zebra table (every other row 4% `--fg` on `--surface`) in a 10px-corner frame.
+
+### Rating stars and reviews [Karar verildi: SCRUM-185]
+
+Requirement 5. The reviews section (`components/ProductReviews.jsx`, `ProductRatingSummary.jsx`, `styles/reviews.css`)
+puts a summary next to the reviews once it is 600px wide (a container query), otherwise above them.
+
+- **Stars.** Five `--line` stars with five `--star` stars on top, cut at the average's share (4.8 → 96%). They are
+  decoration (`aria-hidden`); the number next to them is the value.
+- **Summary card.** The average (Poppins 48px), large stars, "Based on N ratings", then a bar per star from 5 to 1
+  (`ratingDistribution`, SCRUM-195): an 8px `--line` track with a `--star` fill, the count beside it. The bars grow
+  from the left (700ms, 70ms apart). Without ratings it is a card saying "No ratings yet". Under it: only customers
+  with a delivered order can rate and review; ratings show at once, comments after approval.
+- **Review cards.** A 40px avatar with the initials (14% `--accent` tint), the name, the date ("7 Dec 2026") and a
+  green "Verified purchase" pill (only buyers of a delivered order can review), then the text. Cards rise 8px and
+  fade in (260ms, 40ms apart). "More comments" is a secondary `Button`. No comments: a dashed `--field-line` box.
+- **Form.** The rating is a `radiogroup` of five real radio buttons drawn as 44px stars (arrow keys move between
+  them); hovering fills the stars up to the pointer, the chosen star bounces (300ms) and the word for the rating
+  (Poor, Fair, Good, Very good, Excellent) stands next to them; "Clear rating" takes it back, since a rating is
+  optional. The comment is the shared multiline `Input` with a "12 / 2000" counter. "Waiting for approval" is a
+  yellow pill (`--warn`); approved and rejected keep their colors. A guest gets a card with "Log in to review a
+  delivered purchase."
+- **Loading.** Gray skeleton blocks for the summary and the list; a failed load shows the shared `ErrorState`.
 
 ### Wishlist [Belirsiz]
 
-Requirements 11 and 14. Decision pending.
+Requirements 11 and 14. The wishlist page is not decided yet. The product page's heart is decided (see Product page).
 
 ### Admin panel [Uyarlandı]
 
@@ -1169,6 +1247,12 @@ cancelled discounts (SCRUM-172); other pages keep their inline `role="status"` l
   apart; link hover 4px, 200ms; featured card rise and image zoom 320ms; search focus ring 200ms; typing hint
   65ms / 1.5s / 28ms with a 1s caret blink; name pill width 320ms and name 240ms after 80ms; account menu reveal
   200ms and its entries 220ms, 50ms apart from 60ms. Keyframes start with `site-header-`.
+- Product page (SCRUM-185): flights to the header 800ms (heart) and 850ms (48px picture to the cart), x ease-in
+  `cubic-bezier(0.55, 0, 1, 0.45)` and y ease-out `cubic-bezier(0, 0.55, 0.45, 1)`; the bubble bump on landing; the
+  guest note's 3.6s life with a 900ms fade; the quantity slide 180ms and button press 120ms; rating bars 700ms, 70ms
+  apart; review cards 260ms, 40ms apart; the chosen star's bounce 300ms. The values live in
+  `frontend/src/lib/product-motion.js` and reach CSS as custom properties on `.product-detail`; keyframes start with
+  `product-` and `reviews-`.
 - No animation library.
 - `prefers-reduced-motion: reduce` turns these off and shows the final state at once. The reveal
   masks must come off in that mode too, or they clip the focus ring. On the home page side cards
@@ -1178,7 +1262,9 @@ cancelled discounts (SCRUM-172); other pages keep their inline `role="status"` l
   not lift and the side sheet appears without the slide. On the profile page the cards do not rise, and after a save
   the check and "Saved" show at once without the fill. A Modal and a toast appear at once, without the rise
   or the fade. In the header no animation or transition runs at all: the bar, panel, scrim, pill and menu
-  change at once, and the search shows one hint term without the typing or the caret.
+  change at once, and the search shows one hint term without the typing or the caret. On the product page nothing
+  flies, the quantity changes without sliding, the bars and review cards are there at once, the stars do not bounce,
+  and the guest note leaves after its 3.6s without fading.
 
 ## Accessibility patterns [Proje]
 
@@ -1408,12 +1494,12 @@ is the home page (SCRUM-126) and the items DESIGN.md marks [Belirsiz]; the rows 
 | Purchase card | `--surface`, `--line` | Matches: `--surface`, 1px `--line`, `--shadow`, 10px corners | `purchases.css` |
 | Purchase input | 44px, 6px, `--field-line` | Matches: the checkout fields are `Input`, as is the header search | `components/ui/Input.css` |
 | Purchase message | `--danger-bg` / `--danger-fg` for errors | Matches: errors use the shared error state; the unused `.purchase-message` rules are gone | `request-states.css` |
-| Product page | Framed card, gallery and details side by side, `Button`s, 44px links | Matches: layout restored on tokens (one column up to 768px), the gallery is the large picture with a strip of 64px thumbnails under it (cover first, the shown one with an `--accent` border), `Input`, `Button` (unavailable for Out of stock), secondary wishlist button; the reviews section uses the tokens, `Input` (select and multiline) and `Button` (SCRUM-134) | `pages/ProductPage.jsx`, `components/ProductDetail.jsx`, `AddToCart.jsx`, `WishlistButton.jsx`, `ProductReviews.jsx`, `styles/product-detail.css`, `add-to-cart.css`, `reviews.css` |
+| Product page | See Product page (SCRUM-185) | Matches: hero band, square picture with the stock pill and a 4-column thumbnail strip (sticky from 769px), quantity pill, flexible "Add to cart" and the heart, flights to the header, At a glance, Technical details next to the reviews (SCRUM-185) | `pages/ProductPage.jsx`, `components/ProductDetail.jsx`, `AddToCart.jsx`, `WishlistButton.jsx`, `ProductReviews.jsx`, `styles/product-detail.css`, `add-to-cart.css`, `reviews.css` |
 | Wishlist | Product-card frame, `Button` | Matches: `Card`, secondary Remove `Button`, 44px title links (SCRUM-134); the look is still [Belirsiz] | `pages/WishlistPage.jsx`, `styles/wishlist.css` |
 | Dashboard and support | Tokens, type scale, 44px links | Matches (SCRUM-134); the order status badge is the SCRUM-178 pill | `pages/DashboardPage.jsx`, `pages/RoleHomePages.jsx`, `styles/role-home.css` |
 | Error box "Try again" | Secondary button | Matches: `ui-button ui-button--secondary` (SCRUM-134) | `components/RequestStates.js`, `styles/request-states.css` |
 | Order status badge and step line | Decided (see Order status badges) | Matches: tinted pill with icon, connected step line, on the orders page and the dashboard (SCRUM-178) | `components/OrderStatus.js`, `order-status.css` |
-| Rating stars and reviews | [Belirsiz] (see Rating stars and reviews) | Stars are `--accent` text characters (the look is undecided); the reviews section is on the tokens: spacing, corners, `heading-md` / `heading-sm` titles, a `badge`-type status pill, `Input` fields and `Button` actions (SCRUM-134) | `components/ProductReviews.jsx`, `reviews.css` |
+| Rating stars and reviews | See Rating stars and reviews (SCRUM-185) | Matches on the product page: `--star` stars over `--line` ones, summary card with distribution bars, review cards, star radio group, `--warn` pending pill (SCRUM-185). The product card's rating line still uses `--accent` characters until SCRUM-184 | `components/ProductReviews.jsx`, `ProductRatingSummary.jsx`, `reviews.css` |
 
 ### Layout and responsive
 

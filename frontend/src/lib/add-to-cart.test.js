@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  addToCartError, clampQuantity, maxAddQuantity, quantityLimitNote, quantityToAdd, settledQuantityText, withCsrfRetry
+  addToCartError, canStep, clampQuantity, maxAddQuantity, quantityLimitNote, quantityToAdd, settledQuantityText, stepQuantity,
+  withCsrfRetry
 } from "./add-to-cart.js";
 
 test("maxAddQuantity is the stock, capped at 99, and 0 when there is nothing to add", () => {
@@ -104,4 +105,27 @@ test("withCsrfRetry throws a second 400 and never retries other failures", async
   await assert.rejects(withCsrfRetry(async () => { calls += 1; throw failure(409); }, async () => "t",
     async () => assert.fail("no refresh for 409")), error => error.status === 409);
   assert.equal(calls, 1);
+});
+
+// SCRUM-185: the − and + of the quantity pill.
+test("stepQuantity moves one step from the typed amount and stays between 1 and max", () => {
+  assert.equal(stepQuantity("1", 1, 5), "2");
+  assert.equal(stepQuantity("5", 1, 5), "5");
+  assert.equal(stepQuantity("2", -1, 5), "1");
+  assert.equal(stepQuantity("1", -1, 5), "1");
+  assert.equal(stepQuantity("", 1, 5), "2", "an empty box counts as 1");
+  assert.equal(stepQuantity("abc", -1, 5), "1");
+  assert.equal(stepQuantity("9", -1, 5), "4", "a typed amount over the stock steps down from the stock");
+  assert.equal(stepQuantity("3", 1, 1), "1");
+});
+
+test("canStep disables − at 1 and + at max", () => {
+  assert.equal(canStep("1", -1, 5), false);
+  assert.equal(canStep("1", 1, 5), true);
+  assert.equal(canStep("5", 1, 5), false);
+  assert.equal(canStep("5", -1, 5), true);
+  assert.equal(canStep("1", 1, 1), false);
+  assert.equal(canStep("1", 1, 0), false, "nothing to add");
+  assert.equal(canStep("", -1, 5), false);
+  assert.equal(canStep("", 1, 5), true);
 });

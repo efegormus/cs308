@@ -77,7 +77,7 @@ def review_proof(page, staff, customer, manager, browser, url, order, products, 
             assert post(customer, "/api/product-management/comments/1/moderation", {"status": "Approved", "version": "1"}).status == 403
             assert manager.request.get(own_url).status == 403
             body = f"Browser acceptance {suffix} {decision} <img src=x onerror=alert(1)>"
-            page.get_by_label("Rating", exact=True).select_option("5")
+            page.get_by_role("radio", name="5 stars, Excellent", exact=True).check()  # SCRUM-185: stars, not a select
             page.get_by_label("Comment (optional)").fill(body)
             page.get_by_role("button", name="Submit review", exact=True).click()
             expect(page.locator(".own-comment")).to_contain_text("Waiting for approval")
