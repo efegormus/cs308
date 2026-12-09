@@ -115,7 +115,7 @@ public class InvoiceMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixtur
         await using var check = fixture.Create();
         var invoice = await check.Invoices.SingleAsync();
         Assert.Equal("Original address", invoice.AddressSnapshot);
-        Assert.Equal($"INV-{DateTime.UtcNow.Year}-{receipt.OrderId:D6}", invoice.InvoiceNumber);
+        Assert.Equal($"INV-{DateTime.UtcNow.Year}-000001", invoice.InvoiceNumber);
         Assert.True(File.Exists(Path.Combine(storageRoot, invoice.ProtectedDocumentKey!)));
         Assert.Equal("Original address", (await buyer.GetFromJsonAsync<InvoiceData>(detailPath))!.Address);
     }
@@ -148,6 +148,119 @@ public class InvoiceMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixtur
         await using var check = fixture.Create();
         var invoice = await check.Invoices.SingleAsync();
         Assert.NotNull(invoice.ProtectedDocumentKey);
+    }
+
+    private static Order NumberingOrder(User buyer, Product product, DateTime? purchasedAt = null)
+    {
+        var order = new Order { UserId = buyer.Id }.WithCustomerSnapshot(buyer);
+        order.OrderItems.Add(OrderItem.Snapshot(product, 1));
+        order.ConfirmPayment(purchasedAt ?? DateTime.UtcNow);
+        return order;
+    }
+
+    [MySqlFact]
+    public async Task MySql_RolledBackOrderId_DoesNotCreateAnInvoiceNumberGap()
+    {
+        var users = await SeedAsync();
+        long firstId, rolledBackId, secondId;
+        var storage = new FileInvoiceStorage(storageRoot);
+        await using (var db = fixture.Create())
+        {
+            var first = NumberingOrder(users.Buyer, await db.Products.SingleAsync());
+            db.Orders.Add(first); await db.SaveChangesAsync(); firstId = first.Id;
+            Assert.True(await new InvoiceService(db, storage, TimeProvider.System).EnsureAsync(firstId, default));
+        }
+        await using (var db = fixture.Create())
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            var failed = NumberingOrder(users.Buyer, await db.Products.SingleAsync());
+            db.Orders.Add(failed); await db.SaveChangesAsync(); rolledBackId = failed.Id;
+            await transaction.RollbackAsync();
+        }
+        await using (var db = fixture.Create())
+        {
+            var second = NumberingOrder(users.Buyer, await db.Products.SingleAsync());
+            db.Orders.Add(second); await db.SaveChangesAsync(); secondId = second.Id;
+            Assert.True(await new InvoiceService(db, storage, TimeProvider.System).EnsureAsync(secondId, default));
+        }
+        Assert.True(rolledBackId > firstId && secondId > rolledBackId);
+        await using var check = fixture.Create();
+        Assert.False(await check.Orders.AnyAsync(o => o.Id == rolledBackId));
+        Assert.Equal(new[] { $"INV-{DateTime.UtcNow.Year}-000001", $"INV-{DateTime.UtcNow.Year}-000002" },
+            await check.Invoices.OrderBy(i => i.InvoiceNumber).Select(i => i.InvoiceNumber).ToArrayAsync());
+    }
+
+    [MySqlFact]
+    public async Task MySql_FailedPdfThenConcurrentDifferentOrders_KeepACommittedConsecutiveSeries()
+    {
+        var users = await SeedAsync();
+        long[] ids;
+        await using (var db = fixture.Create())
+        {
+            var product = await db.Products.SingleAsync();
+            var orders = Enumerable.Range(0, 5).Select(_ => NumberingOrder(users.Buyer, product)).ToArray();
+            db.Orders.AddRange(orders); await db.SaveChangesAsync(); ids = orders.Select(o => o.Id).ToArray();
+        }
+        var storage = new FileInvoiceStorage(storageRoot);
+        await using (var failed = fixture.Create())
+        {
+            await Assert.ThrowsAsync<IOException>(() => new InvoiceService(failed, new UnavailableStorage(), TimeProvider.System)
+                .EnsureAsync(ids[0], default));
+        }
+        var results = await Task.WhenAll(ids.Select(async id =>
+        {
+            await using var db = fixture.Create();
+            return await new InvoiceService(db, storage, TimeProvider.System).EnsureAsync(id, default);
+        }));
+        Assert.All(results, Assert.True);
+        await using var check = fixture.Create();
+        var before = await check.Invoices.AsNoTracking().OrderBy(i => i.InvoiceNumber).ToListAsync();
+        Assert.Equal(Enumerable.Range(1, 5).Select(n => $"INV-{DateTime.UtcNow.Year}-{n:D6}"), before.Select(i => i.InvoiceNumber));
+        Assert.Equal(5, before.Select(i => i.OrderId).Distinct().Count());
+        foreach (var invoice in before)
+        {
+            var bytes = await storage.ReadAsync(invoice.ProtectedDocumentKey!, default);
+            Assert.Equal(invoice.PdfSha256, System.Security.Cryptography.SHA256.HashData(bytes!));
+            Assert.True(await new InvoiceService(check, storage, TimeProvider.System).EnsureAsync(invoice.OrderId, default));
+            Assert.Equal(bytes, await storage.ReadAsync(invoice.ProtectedDocumentKey!, default));
+        }
+        Assert.Equal(5, await check.Invoices.CountAsync());
+    }
+
+    [MySqlFact]
+    public async Task MySql_LegacyInvoiceIsUnchanged_AndEachPurchaseYearHasItsOwnSeries()
+    {
+        var users = await SeedAsync();
+        var storage = new FileInvoiceStorage(storageRoot);
+        await using var db = fixture.Create();
+        var product = await db.Products.SingleAsync();
+        var year = DateTime.UtcNow.Year;
+        var old = NumberingOrder(users.Buyer, product);
+        db.Orders.Add(old); await db.SaveChangesAsync();
+        var service = new InvoiceService(db, storage, TimeProvider.System);
+        Assert.True(await service.EnsureAsync(old.Id, default));
+        var legacy = await db.Invoices.SingleAsync();
+        legacy.InvoiceNumber = $"INV-{year}-000064";
+        legacy.ProtectedDocumentKey = legacy.InvoiceNumber + ".pdf";
+        var bytes = InvoiceDocument.Render(InvoiceService.DataFor(old, legacy));
+        legacy.PdfSha256 = System.Security.Cryptography.SHA256.HashData(bytes);
+        await storage.SaveAsync(legacy.ProtectedDocumentKey, bytes, default); await db.SaveChangesAsync();
+        var newer = NumberingOrder(users.Buyer, product);
+        var priorYear = NumberingOrder(users.Buyer, product, new DateTime(year - 1, 12, 1, 10, 0, 0, DateTimeKind.Utc));
+        db.Orders.AddRange(newer, priorYear); await db.SaveChangesAsync();
+        Assert.True(await service.EnsureAsync(newer.Id, default));
+        Assert.True(await service.EnsureAsync(priorYear.Id, default));
+        Assert.True(await service.EnsureAsync(old.Id, default));
+        Assert.Equal($"INV-{year}-000065", (await db.Invoices.SingleAsync(i => i.OrderId == newer.Id)).InvoiceNumber);
+        Assert.Equal($"INV-{year - 1}-000001", (await db.Invoices.SingleAsync(i => i.OrderId == priorYear.Id)).InvoiceNumber);
+        Assert.Equal($"INV-{year}-000064", legacy.InvoiceNumber);
+        Assert.Equal(bytes, await storage.ReadAsync(legacy.ProtectedDocumentKey, default));
+    }
+
+    private sealed class UnavailableStorage : IInvoiceStorage
+    {
+        public Task SaveAsync(string key, byte[] content, CancellationToken ct) => throw new IOException("Test storage unavailable");
+        public Task<byte[]?> ReadAsync(string key, CancellationToken ct) => Task.FromResult<byte[]?>(null);
     }
 
     private static async Task Login(HttpClient client, string email) =>
