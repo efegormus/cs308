@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isCompleteProduct, isLoadedProduct, parseProductId, specRows } from "./product-detail.js";
+import { glanceItems, initialImageIndex, isCompleteProduct, isLoadedProduct, parseProductId, specRows } from "./product-detail.js";
 
 test("parseProductId accepts plain positive integers", () => {
   assert.equal(parseProductId("2147483648"),2147483648);
@@ -46,4 +46,28 @@ test("isLoadedProduct accepts a wrapped product and a wrapped not-found, nothing
   assert.equal(isLoadedProduct(undefined), false);
   assert.equal(isLoadedProduct("product"), false);
   assert.equal(isLoadedProduct({}), false);
+});
+
+// SCRUM-185
+test("initialImageIndex keeps an index of the gallery and falls back to the cover", () => {
+  assert.equal(initialImageIndex(0, 3), 0);
+  assert.equal(initialImageIndex(2, 3), 2);
+  assert.equal(initialImageIndex(3, 3), 0);
+  assert.equal(initialImageIndex(-1, 3), 0);
+  assert.equal(initialImageIndex(1.5, 3), 0);
+  assert.equal(initialImageIndex("1", 3), 0);
+  assert.equal(initialImageIndex(undefined, 3), 0);
+  assert.equal(initialImageIndex(0, 0), 0);
+});
+
+test("glanceItems gives Model, Warranty, Availability and Brand in this order", () => {
+  assert.deepEqual(glanceItems({ model: " X1 ", warrantyStatus: "2 years", stockQuantity: 7, brandName: "Acme" }), [
+    { label: "Model", value: "X1" },
+    { label: "Warranty", value: "2 years" },
+    { label: "Availability", value: "7 in stock" },
+    { label: "Brand", value: "Acme" }
+  ]);
+  assert.deepEqual(glanceItems({ model: "", stockQuantity: 0 }).map(item => item.value),
+    ["Not specified", "Not specified", "Out of stock", "Not specified"]);
+  assert.equal(glanceItems(null).length, 4);
 });

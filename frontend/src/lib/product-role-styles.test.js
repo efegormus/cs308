@@ -14,10 +14,10 @@ test("the stylesheets use theme tokens only, without fallback colors", () => {
   }
 });
 
-test("the product page has its two-column layout back, one column up to 768px", () => {
+test("the product page has its two-column hero, one column up to 768px (SCRUM-185)", () => {
   const css = read("styles/product-detail.css");
-  assert.match(css, /\.product-page \.product-detail \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/);
-  assert.match(css, /@media \(max-width: 768px\) \{\s*\.product-page \.product-detail \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(css, /\.product-page \.product-detail \.product-hero \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/);
+  assert.match(css, /@media \(max-width: 768px\) \{[^@]*\.product-page \.product-detail \.product-hero \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
   assert.match(css, /\.product-page \.product-detail \.price \{[^}]*font: var\(--type-price\)/);
   assert.match(read("pages/ProductPage.jsx"), /className="route-page catalog-page product-page"/);
 });
