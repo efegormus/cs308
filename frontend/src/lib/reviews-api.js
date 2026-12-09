@@ -1,7 +1,22 @@
 const id = value => Number.isSafeInteger(value) && value > 0;
 
+const STAR_KEYS = ["1", "2", "3", "4", "5"];
+const count = value => Number.isSafeInteger(value) && value >= 0;
+
+// SCRUM-195: the ratings per star, { "1": n, …, "5": n }. A missing key, or a missing object (an older server),
+// counts as 0. A present count must be a non-negative integer.
+export function ratingDistribution(value) {
+  return Object.fromEntries(STAR_KEYS.map(key => [key, count(value?.[key]) ? value[key] : 0]));
+}
+
+function isDistribution(value) {
+  if (value === undefined || value === null) return true;
+  return typeof value === "object" && !Array.isArray(value)
+    && STAR_KEYS.every(key => value[key] === undefined || count(value[key]));
+}
+
 export function isProductReviews(value) {
-  return id(value?.productId) && Number.isSafeInteger(value.ratingCount) && value.ratingCount >= 0
+  return id(value?.productId) && isDistribution(value.ratingDistribution) && Number.isSafeInteger(value.ratingCount) && value.ratingCount >= 0
     && (value.ratingCount === 0 ? value.averageRating === null
       : Number.isFinite(value.averageRating) && value.averageRating >= 1 && value.averageRating <= 5)
     && (value.nextAfterId === null || id(value.nextAfterId))
@@ -19,7 +34,7 @@ export async function fetchProductReviews(productId, { signal, afterId = 0 } = {
   let data;
   try { data = await response.json(); } catch { throw { kind: "invalid-response" }; }
   if (!isProductReviews(data) || data.productId !== productId) throw { kind: "invalid-response" };
-  return data;
+  return { ...data, ratingDistribution: ratingDistribution(data.ratingDistribution) };
 }
 
 export function isCustomerReview(value) {

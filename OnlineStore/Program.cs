@@ -13,6 +13,7 @@ using OnlineStore.Hosting;
 using OnlineStore.Dashboards;
 using OnlineStore.Reviews;
 using OnlineStore.Pricing;
+using OnlineStore.Returns;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -62,6 +63,9 @@ builder.Services.AddScoped<ICheckoutPaymentGateway, MockPaymentGateway>();
 builder.Services.AddScoped<CheckoutService>();
 builder.Services.AddScoped<DeliveryService>();
 builder.Services.AddScoped<CancellationService>();
+builder.Services.AddScoped<ReturnService>();
+builder.Services.AddScoped<ReturnDecisionService>();
+builder.Services.AddScoped<RefundNoticeDispatcher>();
 builder.Services.AddScoped<ReviewService>();
 builder.Services.AddScoped<ModerationService>();
 builder.Services.AddScoped<WishlistDiscountNotifier>();
@@ -72,6 +76,7 @@ var invoiceRoot = builder.Configuration["Invoices:StoragePath"];
 builder.Services.AddSingleton<IInvoiceStorage>(new FileInvoiceStorage(string.IsNullOrWhiteSpace(invoiceRoot)
     ? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "invoices") : invoiceRoot));
 builder.Services.AddScoped<InvoiceService>();
+builder.Services.AddScoped<InvoiceListService>();
 builder.Services.AddScoped<InvoiceEmailOutbox>();
 builder.Services.AddScoped<InvoiceEmailDispatcher>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
@@ -110,6 +115,13 @@ if (args.Contains(DemoSeedCommand.Flag))
     return;
 }
 
+// `--sync-catalog [--dry-run]` updates an existing database to the seed file without deleting products.
+if (args.Contains(SyncCatalogCommand.Flag))
+{
+    Environment.ExitCode = await SyncCatalogCommand.RunAsync(app, args);
+    return;
+}
+
 // `dotnet run --project OnlineStore -- --seed` loads the sample data and exits (development only).
 if (args.Contains(SeedCommand.Flag))
 {
@@ -130,9 +142,11 @@ app.MapCatalogEndpoints();
 app.MapProductEndpoints();
 app.MapAccountEndpoints();
 app.MapPurchaseEndpoints();
+app.MapReturnEndpoints();
 app.MapCartEndpoints();
 app.MapWishlistEndpoints();
 app.MapInvoiceEndpoints();
+app.MapInvoiceListEndpoints();
 app.MapDashboardEndpoints();
 OnlineStore.Reporting.ProfitReportEndpoints.MapProfitReportEndpoints(app);
 app.MapReviewEndpoints();

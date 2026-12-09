@@ -1,21 +1,42 @@
 # SCRUM-120 demo data
 
-The development seed contains 55 products across 10 top-level departments and
+The development seed contains 129 products across 10 top-level departments and
 10 subcategories. It includes sold-out stock, brands, images, typed specifications,
 prices, costs, serial numbers, model names, warranty and distributor details.
-The 30 added Nova products are explicitly fictional demo models; none of their
-prices/specifications are retail claims.
+The products are real retail models (Apple, Samsung, Google, Sony, Lenovo and others), several of
+them in more than one colour; their names, model names, colours and specifications follow the
+manufacturers. Prices and stock are sample values, and serial numbers, costs (about 70% of the
+price), warranty and distributor details are demo data.
 
-Product pictures and descriptions (SCRUM-127): every product has a square picture in
-`frontend/public/assets/catalog/products/`, named after its seed key, and a written description.
-45 products have an original 512x512 SVG illustration (no real brand marks) and the 10 real-brand phones and
-tablets have a `.jpg` photo (see `docs/IMAGE-CREDITS.md` for where they come from). The product
-card shows the picture at 1:1, and the pictures work offline. `scripts/test_seed_catalog.py` checks that each
-image exists, is square and is not shared, that photos are at most 150 KB and are listed in the credits file,
-and that each description is written for its product.
-The seed skips SKUs that already exist, so a database seeded earlier keeps its old pictures
-and descriptions. To load the new ones, start from an empty database (this deletes the demo
-data in it): `docker compose down -v`, then run the database, migrate and seed commands again.
+A department lists its subcategories' products too, so a product sits in the most specific category that
+fits it: every phone is in Smartphones (shown under Phones as well), the Android tablets are in Android
+Tablets, and the Garmin Forerunner is in Smartwatches. Products that fit no subcategory (the iPads, the
+fitness bands, the speakers, …) stay in the department itself.
+
+Product pictures: every product has 4 to 7 square photos in
+`frontend/public/assets/catalog/products/`, named `<seed key>-<n>.jpg`. `-1` is the cover
+(`imageUrl`); the product's `images` list holds all of them in order, cover first. The seed
+stores one `ProductImage` row per picture (`SortOrder` in that order, `IsPrimary` only for the
+cover, `AltText` = the product name). The product card shows the cover with up to four
+thumbnails, and the product page shows the cover with a thumbnail strip. Where each photo comes
+from is in `docs/IMAGE-CREDITS.md` (manufacturer images, course project use only).
+`scripts/test_seed_catalog.py` checks that each image exists, is a square JPEG and is not shared,
+that covers are at most 150 KB, that every photo is listed in the credits file, and that each
+description is written for its product.
+The seed skips SKUs that already exist, so a database seeded earlier keeps its old products and
+pictures. To bring such a database up to date without deleting anything, run
+
+```sh
+dotnet run --project OnlineStore --launch-profile http -- --sync-catalog --dry-run
+dotnet run --project OnlineStore --launch-profile http -- --sync-catalog
+```
+
+The first command only lists the SKUs it would add, update and hide. The second adds the missing
+products, updates the products whose SKU is in the seed in place (name, description, price, stock,
+pictures and specifications; the ID stays, so orders, ratings and comments keep pointing at them, and
+order items keep their own purchase-time name and price) and hides (`IsActive = false`) the old
+`DEMO-` products that are no longer in the seed. No product is deleted; only the updated products' old
+picture and specification rows are replaced. Back up the database first.
 
 ## Initialize
 
@@ -100,7 +121,7 @@ disposable database or manage that campaign explicitly.
 
 `DemoSeedMySqlTests` runs the full seed twice on the guarded local `_tests`
 database, with temporary private credentials and invoice storage. It checks
-department counts, 55 products, all four roles, two customers with several
+department counts, 129 products, all four roles, two customers with several
 delivered products and unreviewed lines, exact initial rating averages and
 moderation states. The second run preserves passwords, edited stock, a customer's
 new review and a moderator's changed decision. `DemoAccountCredentialsTests`
@@ -117,3 +138,43 @@ The CI MySQL job already sets the disposable connection and runs these tests.
 Without the variable, MySQL tests are skipped; a unit-only pass is not database
 verification. Review APIs/screens remain SCRUM-80/81/137/141; fixtures alone do not
 implement those features.
+
+## Sprint 4 role-screen extension (SCRUM-177)
+
+The full seed now adds four purchases to the original eight, retaining all older
+fixtures: three reporting orders (`DEMO-REPORT-21D`, `-14D`, `-7D`) and one delivered
+`DEMO-RETURN-PENDING-001` order with a Requested return. The new dates are relative
+to the preceding UTC day, with fixed hours, so no purchase is in the future and
+invoice/revenue views have several dates. The Requested return starts within
+30 days of its confirmed purchase, has no receipt/approval/refund yet, and leaves
+inventory unchanged until actual processing. The old approved return stays intact.
+
+A second support conversation, with stable public ID ending `000177`, waits for
+an agent and contains a customer message. The existing active conversation and
+PDF attachment are retained. Attachment download/UI depends on SCRUM-166; this
+seed does not implement that feature. Two campaigns cover the phone and tablet,
+and the second customer has wishlist entries for both. Sold-out products and all
+required product fields remain in the original catalog.
+
+Named markers make repeat runs idempotent: existing purchase dates and paid prices,
+passwords, review/return decisions, agent assignments and stock edits are retained.
+Temporary fixture checkout carts preserve the demo customer's existing draft.
+The new purchases are backdated only when first created through the checkout,
+delivery and invoice services with an isolated fixture clock. Existing issued
+invoices and payment snapshots are never rewritten. As with the original 30-day
+campaign, time-sensitive examples age naturally; reseeding does not falsify history.
+
+For a clean rehearsal with the documented private native MySQL setup, use this
+single **destructive local reset** command only when you intend to replace the demo:
+
+```sh
+.local/db-redesign/venv/bin/python scripts/redesign_db.py reset --reset-local
+```
+
+It backs up the local `onlinestore` database, private account/key files and invoices,
+then recreates that local database, migrates and runs `--seed-demo`. For an additive
+upgrade use the same helper's `seed` command instead. Keep the backup private.
+The five role/customer credentials remain in ignored
+`.local/db-redesign/demo-accounts.json`; never put their passwords in a PR.
+Every machine uses the same SKU/order markers, scenarios and relative UTC dates;
+passwords remain independently generated per machine for security.

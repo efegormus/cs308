@@ -14,10 +14,10 @@ test("the stylesheets use theme tokens only, without fallback colors", () => {
   }
 });
 
-test("the product page has its two-column layout back, one column up to 768px", () => {
+test("the product page has its two-column hero, one column up to 768px (SCRUM-185)", () => {
   const css = read("styles/product-detail.css");
-  assert.match(css, /\.product-page \.product-detail \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/);
-  assert.match(css, /@media \(max-width: 768px\) \{\s*\.product-page \.product-detail \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(css, /\.product-page \.product-detail \.product-hero \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/);
+  assert.match(css, /@media \(max-width: 768px\) \{[^@]*\.product-page \.product-detail \.product-hero \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
   assert.match(css, /\.product-page \.product-detail \.price \{[^}]*font: var\(--type-price\)/);
   assert.match(read("pages/ProductPage.jsx"), /className="route-page catalog-page product-page"/);
 });
@@ -32,7 +32,7 @@ test("an unavailable Button is gray at full opacity (open question 17, option A)
   assert.match(read("components/ui/Button.css"), /\.ui-button--unavailable:disabled \{ background: var\(--line\); color: var\(--muted\);[^}]*opacity: 1;/);
   assert.match(read("components/ProductCard.jsx"), /<Button unavailable aria-describedby=\{nameId\}>Out of stock<\/Button>/);
   assert.match(read("components/AddToCart.jsx"), /<Button unavailable>Out of stock<\/Button>/);
-  assert.match(read("components/AddToCart.jsx"), /<Button onClick=\{add\} disabled=\{busy\}>/);
+  assert.match(read("components/AddToCart.jsx"), /<Button onClick=\{add\} disabled=\{busy \|\| quantity === null\}>/);
 });
 
 test("the wishlist rules left products.css", () => {

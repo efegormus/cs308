@@ -211,7 +211,7 @@ and `accountMenuLinks` / `canUseWishlist` in `lib/role-routes.js` (SCRUM-164). `
 | Categories panel | `#category-button` (`aria-expanded`, `aria-controls="category-panel"`) opens a full-width panel with a scrim (in `<body>`). Left: every top-level category of `GET /api/categories` as buttons (one Tab stop; Up/Down/Home/End; focus activates; hover activates after 150ms; Enter or click opens `/products?categoryId=<id>`, which filters the page (SCRUM-165); on touch the first tap on another item only activates it), a sliding highlight pill and "All products". Middle: "All <category>" and its subcategories. Right (from 1025px): the category's best seller from `GET /api/products?categoryId=<id>&sort=popularity&pageSize=1`, asked only while open and cached per category; no product, no card. Escape or the scrim close it and refocus the button |
 | Search | `Input` (44px, 10px corners, `--field-line` edge, `--header-accent` focus edge and ring) and a `--header-accent` submit `Button`; opens `/products?search=<text>` only on submit (button or Enter; `searchFieldReducer`, SCRUM-165), and the product list passes `search` to `useCatalog`. While the field has text, a 44px × (`.site-search-clear`, "Clear search") empties it, refocuses it and drops `search` from `/products` (other filters stay); the browser's own clear button is hidden. A typing hint "Search <term>" (`aria-hidden`) shows while empty and unfocused; the placeholder stays for screen readers. Ctrl+K / Cmd+K focuses it; a "Ctrl K" chip shows from 769px |
 | Account area | Guest: `#auth-link` Login. Signed in: the name pill `#user-name` ("Account menu, <name>"), which opens the account menu joined under it: My orders, Wishlist, Profile for a customer; the panel and shortcuts for staff; then `#logout` "Sign out" |
-| Wishlist, cart | 44px round icons for guests and customers. Cart count in a `--header-accent` bubble with `--header` text (hidden at 0). The count reloads on page change, login, logout and the `cart-changed` event that `cart-api.js` sends after every change |
+| Wishlist, cart | 44px round icons for guests and customers. Cart count in a `--header-accent` bubble with `--header` text (hidden at 0). The count reloads on page change, login, logout and the `cart-changed` event that `cart-api.js` sends after every change. SCRUM-196: a signed-in customer's wishlist link has the same bubble (`.site-wishlist-count`, `useWishlistCount`), reloaded on page change, login, logout and the `wishlist-changed` event of `wishlist-api.js`; both bubbles stop at "99+" and both links say the count ("Wishlist, 3 items", `countLinkLabel` in `lib/site-header.js`). When the wishlist count changes the bubble bumps (`site-header-badge-bump`, 420ms, scale 1.35 then 0.9, `--ease-standard`); not on the first load, and not with reduced motion |
 | Current page | 2px `--header-accent` line (inset shadow) and `aria-current="page"` |
 | Footer | `--footer` background, store name "Siesta", Products / Cart / Orders (Cart and Orders for guests and customers), copyright in `--footer-fg-soft`. Links `--footer-fg`, underlined, 44px high. No support link until the customer chat exists |
 | Requests | The header and the page share one `GET /api/categories` when they load together (`fetchCategories`). The hint needs no request; the featured card asks only while the panel is open |
@@ -379,6 +379,24 @@ only adds the column, the gap between the cards and the note. DESIGN.md's Custom
 | Save: `--ok` fill, then the check and "Saved" | 0.95s, then 1.8s | — | As on login |
 
 With reduced motion nothing animates, the masks come off and the check shows at once without the fill.
+
+## Home page (SCRUM-143)
+
+After TA feedback that the home page was long and not appealing, `pages/HomePage.jsx` shows, top to bottom:
+
+| Part | What it shows |
+| --- | --- |
+| Hero | Eyebrow, headline, one line of text, "Start shopping" (`/products`) and "See the deals" (`#deals`, only when there are deals). Three product photos fanned out on the right, decorative (`aria-hidden`). Dark gradient from the header colors, so it reads the same in both themes |
+| Shop by category | One card per top-level category that has products, with its picture from `public/assets/catalog`, its name and its product count (subcategories included). Links to `/products?categoryId=<id>` |
+| Deals | In-stock discounted products, biggest discount first, at most 4, as product cards with a "−20%" badge |
+| Popular right now | The first 4 in-stock products in popularity order that are not in Deals |
+
+One `GET /api/categories` and one `GET /api/products?sort=popularity&order=desc` feed every section
+(`lib/home-sections.js`). Grids: 5 category columns and 4 product columns at full width, 3 and 2 up to 1024px,
+1 and 1 up to 480px (category cards turn into rows with a 64px picture).
+
+The coverflow below is no longer on the home page; `CategoryCoverflow.jsx`, `ViewCursor.jsx` and `lib/coverflow.js`
+are kept for now.
 
 ## Home page coverflow
 

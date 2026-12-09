@@ -20,7 +20,7 @@ import uuid
 from playwright.sync_api import expect, sync_playwright
 
 PM_MENU = ["Overview", "Deliveries", "Reviews", "Low stock", "Stock", "Catalog"]
-SM_MENU = ["Overview", "Invoices", "Pricing", "Discounts"]
+SM_MENU = ["Overview", "Invoices", "Pricing", "Discounts", "Returns"]
 # Controlled moderation UI cases (SCRUM-141) use a small route-mocked queue, 3 to a page.
 # verify_purchasing_browser.py separately exercises real customer submissions and decisions against MySQL.
 def moderation_comment(id, product, author, rating, body):
@@ -159,6 +159,52 @@ def verify(url, assembly, executable=None):
             expect(page).to_have_url(url + "/manage")
             print("PASS: product manager sections load, the menu marks the current one, and a sales section sends back to the overview")
 
+            # SCRUM-173: compact delivery actions keep the existing versioned API contract.
+            delivery = {"id": 900177, "orderId": 900177, "customerId": 1,
+                        "address": "Demo delivery address", "status": "Processing", "paymentStatus": "Confirmed",
+                        "createdAt": "2026-12-01T10:00:00Z", "deliveredAt": None, "version": "1",
+                        "items": [{"productId": 1, "name": "Demo delivery product", "quantity": 1, "total": 100}],
+                        "total": 100, "canShip": True, "canDeliver": False}
+            delivery_posts = []
+            def delivery_list(route):
+                route.fulfill(status=200, json={"items": [delivery], "nextAfterId": None})
+            def delivery_decision(route):
+                body = route.request.post_data_json
+                delivery_posts.append(body)
+                assert body["version"] == delivery["version"]
+                if len(delivery_posts) == 1:
+                    route.fulfill(status=409, json={"title": "SECRET conflict detail"})
+                    return
+                target = body["status"]
+                assert target in ("InTransit", "Delivered")
+                delivery.update(status=target, version=str(int(delivery["version"]) + 1),
+                                canShip=False, canDeliver=target == "InTransit",
+                                deliveredAt="2026-12-04T10:00:00Z" if target == "Delivered" else None)
+                route.fulfill(status=200, json=delivery)
+            page.route("**/api/product-management/deliveries?*", delivery_list)
+            page.route("**/api/product-management/deliveries/900177/status", delivery_decision)
+            page.goto(url + "/manage/deliveries")
+            shipping = page.get_by_role("button", name="Mark in transit", exact=True)
+            shipping.click()
+            expect(page.get_by_role("alert")).to_be_visible()
+            expect(shipping).to_be_disabled()
+            assert len(delivery_posts) == 1 and "SECRET" not in page.content()
+            page.get_by_role("button", name="Refresh deliveries", exact=True).click()
+            expect(shipping).to_be_enabled()
+            shipping.evaluate("b => { b.click(); b.click(); }")
+            finish = page.get_by_role("button", name="Mark delivered", exact=True)
+            expect(finish).to_be_visible()
+            assert len(delivery_posts) == 2
+            finish.click()
+            expect(page.get_by_text("Complete", exact=True)).to_be_visible()
+            expect(finish).to_have_count(0)
+            assert len(delivery_posts) == 3
+            page.reload()
+            expect(page.get_by_text("Complete", exact=True)).to_be_visible()
+            page.unroute("**/api/product-management/deliveries?*")
+            page.unroute("**/api/product-management/deliveries/900177/status")
+            print("PASS: compact delivery actions require refresh after 409, send once on double click, and remove terminal actions")
+
             # Review moderation (SCRUM-141) against a mocked queue: list pages, approve, reject, 409, empty queue.
             queue = {review["id"]: dict(review) for review in REVIEWS}
             decisions = []
@@ -292,7 +338,8 @@ def verify(url, assembly, executable=None):
             assert "₺" in kpis.first.inner_text()
             assert page.locator(".admin-kpi").first.evaluate("element => getComputedStyle(element).animationName") == "none"
             no_sideways_scroll(page, "SM overview")
-            for label, path in [("Invoices", "/manage/invoices"), ("Pricing", "/manage/pricing"), ("Discounts", "/manage/discounts")]:
+            for label, path in [("Invoices", "/manage/invoices"), ("Pricing", "/manage/pricing"), ("Discounts", "/manage/discounts"),
+                                ("Returns", "/manage/returns")]:
                 menu_link(page, label).click()
                 expect(page).to_have_url(url + path)
                 expect(menu_link(page, label)).to_have_attribute("aria-current", "page")

@@ -119,10 +119,20 @@
   margin: 0; padding: 0; list-style: none; }
 @media (max-width: 1024px) { .catalog-page .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .catalog-page .product-grid { grid-template-columns: minmax(0, 1fr); } }
-.catalog-page .product-card { height: 100%; overflow-wrap: anywhere; }
+.catalog-page .product-card { position: relative; height: 100%; overflow-wrap: anywhere; }
+/* SCRUM-143: the discount badge on the image corner (ProductCard showDiscount). */
+.catalog-page .product-card-badge { position: absolute; top: calc(var(--space-lg) + var(--space-xs)); left: calc(var(--space-lg) + var(--space-xs)); z-index: 1; }
 .catalog-page .product-card .product-image, .catalog-page .product-card .image-placeholder {
   height: auto; aspect-ratio: 1 / 1; border-radius: var(--radius-tile); background: var(--bg); }
 .catalog-page .product-card .image-placeholder { padding: var(--space-md); font: var(--type-body-sm); text-align: center; }
+/* Up to four thumbnails under the card image (DESIGN.md Product card): 44px touch targets on --bg, 8px corners; the
+   one shown has an --accent border. Pointing at one or choosing it swaps the card image. */
+.catalog-page .product-card-thumbs { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-sm); }
+.catalog-page .product-card-thumb { width: var(--touch-target); height: var(--touch-target); padding: 2px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius-tile); background: var(--bg); }
+.catalog-page .product-card-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 6px; }
+.catalog-page .product-card-thumb[aria-pressed="true"] { border-color: var(--accent); }
+.catalog-page .product-card-thumb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .catalog-page .product-card h3 { margin: var(--space-md) 0 var(--space-xs); font: var(--type-heading-sm); }
 /* The title link's hit area is 44px high (20px type at line height 1.2 plus 10px above and below), without moving it. */
 .catalog-page .product-card h3 a { display: inline-block; padding-block: 10px; margin-block: -10px; color: inherit; }
@@ -158,7 +168,8 @@
 
 /* Image frame: the sale badge sits on the corner; the placeholder gets an icon above its text. */
 .catalog-page .product-media { position: relative; }
-.catalog-page .product-media .product-badge { position: absolute; top: var(--space-xs); left: var(--space-xs); }
+/* The badge sits in the image frame, so its corner offset is smaller than the card-level rule above. */
+.catalog-page .product-media .product-card-badge { top: var(--space-xs); left: var(--space-xs); }
 .catalog-page .product-card .image-placeholder { flex-direction: column; gap: var(--space-xs); border: 1px dashed var(--line); }
 .catalog-page .product-card .image-placeholder svg { flex: none; }
 

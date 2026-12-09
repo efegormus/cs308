@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
+import { useBadgeBump } from "../hooks/useBadgeBump.js";
 import { useCartCount } from "../hooks/useCartCount.js";
+import { useWishlistCount } from "../hooks/useWishlistCount.js";
 import { loginHref } from "../lib/auth-utils.js";
 import { removeCatalogParams, searchFieldReducer, searchSubmitPath } from "../lib/catalog-query.js";
 import { canUseCart, canUseWishlist, headerLinks, isPublicPath } from "../lib/role-routes.js";
 import { searchHintTerms } from "../lib/search-hints.js";
-import { headerScroll } from "../lib/site-header.js";
+import { countBadgeText, countLinkLabel, headerScroll } from "../lib/site-header.js";
 import AccountMenu from "./AccountMenu.jsx";
 import CategoryMenu from "./CategoryMenu.jsx";
 import HeaderSearch from "./HeaderSearch.jsx";
@@ -32,6 +34,13 @@ export default function Header() {
   const showCart = canUseCart(role);
   // Wait for the first account check, so a signed-in visitor's page load does not also ask for a guest cart.
   const cartCount = useCartCount(authReady && showCart, `${location.pathname}|${account?.id ?? "guest"}|${cartMergeVersion ?? 0}`);
+  // Only a signed-in customer has a wishlist to count; a guest's wishlist link leads to the login (SCRUM-196).
+  const showWishlist = canUseWishlist(role);
+  const wishlistCount = useWishlistCount(authReady && Boolean(account) && showWishlist, `${location.pathname}|${account?.id ?? "guest"}`);
+  const wishlistBump = useBadgeBump(wishlistCount, "wishlist");
+  // The cart bubble bumps only when a product flies into the cart (SCRUM-185), not on every count change.
+  const cartBump = useBadgeBump(cartCount, "cart", { bumpOnChange: false });
+  const wishlistBadge = countBadgeText(wishlistCount);
   const onCategories = useCallback(names => {
     setCategoryNames(current => (current.join("\n") === names.join("\n") ? current : names));
   }, []);
@@ -104,7 +113,7 @@ export default function Header() {
     navigate(query ? `/products?${query}` : "/products");
   }
 
-  const cartLabel = cartCount === null ? "Cart" : `Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`;
+  const cartLabel = countLinkLabel("Cart", cartCount);
 
   return (
     <header className={compact ? "site-header is-compact" : "site-header"}>
@@ -121,12 +130,16 @@ export default function Header() {
             {headerLinks(role).map(([to, label]) => (
               <NavLink key={to} className="site-header-link" to={to} end>{label}</NavLink>
             ))}
-            {canUseWishlist(role) && (
-              <NavLink className="site-icon-link site-wishlist" to="/wishlist" end aria-label="Wishlist">
+            {showWishlist && (
+              <NavLink className="site-icon-link site-wishlist" to="/wishlist" end aria-label={countLinkLabel("Wishlist", wishlistCount)}>
                 <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
                   <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor"
                     strokeWidth="2" strokeLinejoin="round" />
                 </svg>
+                {wishlistBadge && (
+                  <span key={wishlistBump} className={wishlistBump > 0 ? "site-wishlist-count is-bumping" : "site-wishlist-count"}
+                    aria-hidden="true">{wishlistBadge}</span>
+                )}
               </NavLink>
             )}
             {account
@@ -140,7 +153,10 @@ export default function Header() {
                   <circle cx="9.5" cy="19.5" r="1.5" fill="currentColor" />
                   <circle cx="17" cy="19.5" r="1.5" fill="currentColor" />
                 </svg>
-                {cartCount > 0 && <span className="site-cart-count" aria-hidden="true">{cartCount > 99 ? "99+" : cartCount}</span>}
+                {countBadgeText(cartCount) && (
+                  <span key={cartBump} className={cartBump > 0 ? "site-cart-count is-bumping" : "site-cart-count"}
+                    aria-hidden="true">{countBadgeText(cartCount)}</span>
+                )}
               </NavLink>
             )}
           </nav>

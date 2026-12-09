@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import Card from "../ui/Card.jsx";
 import { formatKpi, startCountUp } from "../../lib/count-up.js";
 import { MOTION, reducedMotion } from "../../lib/motion.js";
-import { changeSpeech, changeText, changeTone, sparklinePath } from "../../lib/sales-overview.js";
+import { changeNote, changeSpeech, changeText, changeTone, sparklinePath } from "../../lib/sales-overview.js";
 
 // One KPI card (SCRUM-124). Card `index` rises in index × kpiStagger ms after the first, and its value counts from 0
 // once the card starts to rise. Reduced motion shows the final value at once. Screen readers get the final value only:
@@ -38,7 +38,7 @@ export default function KpiCard({ label, value, kind = "count", hint, index = 0,
     </p>
     {rich && (change || path) && <div className="admin-kpi-foot">
       {change ? <p className={`admin-kpi-change admin-kpi-change--${tone}`}>
-        <span aria-hidden="true">{changeText(change)} <small>vs prev. {days} days</small></span>
+        <span aria-hidden="true">{changeText(change)} {changeNote(change, days) && <small>{changeNote(change, days)}</small>}</span>
         <span className="admin-sr">{changeSpeech(change, days)}</span>
       </p> : <span />}
       {path && <svg className="admin-kpi-spark" viewBox="0 0 96 30" preserveAspectRatio="none" aria-hidden="true" focusable="false">

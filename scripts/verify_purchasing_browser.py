@@ -16,6 +16,56 @@ import uuid
 from playwright.sync_api import expect, sync_playwright
 
 
+def wishlist_badge_proof(page, url, product, products):
+    """SCRUM-196: the header's wishlist link counts the signed-in customer's wishlist and its bubble bumps on a change."""
+    start = page.url  # The order receipt; the delivery steps after this proof use it again.
+    link = page.locator(".site-header .site-wishlist")
+    badge = link.locator(".site-wishlist-count")
+
+    def add_on_product_page(reduced=False):
+        page.goto(url + f'/product?id={product["id"]}')
+        expect(link).to_have_attribute("aria-label", "Wishlist, 0 items")
+        expect(badge).to_have_count(0)
+        heart = page.get_by_role("button", name="Save to wishlist", exact=True)
+        expect(heart).to_have_attribute("aria-pressed", "false")
+        heart.click()
+        # SCRUM-185: a copy of the heart flies to the header icon (not with reduced motion); the bubble bumps on landing.
+        expect(page.locator(".fly-copy")).to_have_count(0 if reduced else 1)
+        expect(heart).to_have_attribute("aria-pressed", "true")
+        expect(link).to_have_attribute("aria-label", "Wishlist, 1 item")
+        expect(badge).to_have_text("1")
+        expect(badge).to_have_class(re.compile(r"\bis-bumping\b"))
+        expect(page.locator(".fly-copy")).to_have_count(0)
+        return badge.evaluate("node => getComputedStyle(node).animationName")
+
+    def remove_on_wishlist_page():
+        page.goto(url + "/wishlist")
+        expect(badge).to_have_text("1")
+        page.get_by_role("button", name=f'Remove {product["name"]} from wishlist', exact=True).click()
+        expect(link).to_have_attribute("aria-label", "Wishlist, 0 items")
+        expect(badge).to_have_count(0)
+
+    assert add_on_product_page() == "site-header-badge-bump"
+    remove_on_wishlist_page()
+    page.emulate_media(reduced_motion="reduce")
+    try:
+        assert add_on_product_page(reduced=True) == "none", "the bubble must not bump with reduced motion"
+        remove_on_wishlist_page()
+    finally:
+        page.emulate_media(reduced_motion="no-preference")
+    many = [{"productId": product["id"], "addedAt": "2026-12-07T10:00:00Z", "product": products[0]}] * 120
+    page.route("**/api/customer/wishlist", lambda route: route.fulfill(status=200, json=many))
+    try:
+        page.goto(url + "/products")
+        expect(link).to_have_attribute("aria-label", "Wishlist, 120 items")
+        expect(badge).to_have_text("99+")
+        expect(badge).not_to_have_class(re.compile(r"\bis-bumping\b"))
+    finally:
+        page.unroute("**/api/customer/wishlist")
+    page.goto(start)
+    print("PASS: the header wishlist count follows add and remove, bumps only with motion allowed and stops at 99+")
+
+
 def verify(url, assembly, executable=None, report=None, smtp_url=None):
     if urlparse(url).hostname not in ("localhost", "127.0.0.1"):
         raise ValueError("Purchasing verification is restricted to a disposable local server.")
@@ -125,6 +175,7 @@ def verify(url, assembly, executable=None, report=None, smtp_url=None):
             expect(page.locator("#receipt")).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             print("PASS: hosted React guest cart → login → automatic merge → decline/success → protected PDF; double-submit protection, mobile layout and deep-link refresh")
+            wishlist_badge_proof(page, url, product, products)
 
             assert post(manager, "/api/auth/login", {"email": f"manager-{suffix}@example.com", "password": password}).status == 200
             staff = manager.new_page()

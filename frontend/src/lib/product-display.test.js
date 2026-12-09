@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatPrice, ratingSummary, safeImageUrl, specRow, stockLabel, stockPill, stockStatus, stockTone } from "./product-display.js";
+import { formatPrice, productImageUrls, ratingSummary, safeImageUrl, specRow, stockLabel, stockPill, stockStatus, stockTone } from "./product-display.js";
 
 const base = "http://localhost:5173/products";
 
@@ -113,4 +113,12 @@ test("stockPill never shows the count on the card, and agrees with stockStatus a
     assert.equal(stockPill(quantity).inStock, stockStatus(quantity).inStock, String(quantity));
     assert.doesNotMatch(stockPill(quantity).text, /\d/);
   }
+});
+
+test("productImageUrls puts the cover first, drops repeats and unsafe URLs, and stops at the limit", () => {
+  const urls = ["/a-1.jpg", "/a-2.jpg", "javascript:alert(1)", "/a-2.jpg", "/a-3.jpg", "/a-4.jpg"];
+  assert.deepEqual(productImageUrls("/a-1.jpg", urls, 3, base),
+    ["http://localhost:5173/a-1.jpg", "http://localhost:5173/a-2.jpg", "http://localhost:5173/a-3.jpg"]);
+  assert.deepEqual(productImageUrls("/a-1.jpg", undefined, 4, base), ["http://localhost:5173/a-1.jpg"]);
+  assert.deepEqual(productImageUrls(null, null, 4, base), []);
 });

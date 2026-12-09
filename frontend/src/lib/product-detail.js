@@ -34,3 +34,21 @@ export function isCompleteProduct(product) {
     && Number.isFinite(product.price) && product.price >= 0
     && Number.isSafeInteger(product.stockQuantity) && product.stockQuantity >= 0;
 }
+
+// SCRUM-185: which picture the gallery shows first. The product card passes the picture it showed (SCRUM-184), so the
+// page opens on the same one; anything that is not an index of the gallery falls back to the cover (0).
+export function initialImageIndex(value, count) {
+  return Number.isSafeInteger(value) && value >= 0 && value < count ? value : 0;
+}
+
+// SCRUM-185: the four "At a glance" cards, always in this order. A missing value reads "Not specified".
+export function glanceItems(product) {
+  const text = value => (typeof value === "string" && value.trim() !== "" ? value.trim() : "Not specified");
+  const stock = product?.stockQuantity;
+  return [
+    { label: "Model", value: text(product?.model) },
+    { label: "Warranty", value: text(product?.warrantyStatus) },
+    { label: "Availability", value: Number.isSafeInteger(stock) && stock > 0 ? `${stock} in stock` : "Out of stock" },
+    { label: "Brand", value: text(product?.brandName) }
+  ];
+}

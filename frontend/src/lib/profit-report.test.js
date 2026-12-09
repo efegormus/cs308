@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   CHART_GAP, HALO_RADIUS, chartFrame, chartScales, chartSummary, fetchProfitReport, isProfitReport, labelHidden, labelledDays,
-  monotonePath, monotoneSegments, nearestDayIndex, niceTicks, pillTop, profitHighlights, profitPeriod, stackedPaths, tooltipPosition
+  MIN_TREND_DAYS, hasTrend, monotonePath, monotoneSegments, nearestDayIndex, niceTicks, pillTop, profitHighlights, profitPeriod,
+  salesDayCount, stackedPaths, tooltipPosition
 } from "./profit-report.js";
 
 const day = (date, revenue, cost) => ({ date, revenue, cost, profit: Math.round((revenue - cost) * 100) / 100 });
@@ -184,6 +185,24 @@ test("labelledDays keeps the first and last day and at most the limit", () => {
   assert.equal(many[0], 0);
   assert.equal(many[many.length - 1], 29);
   assert.ok(many.length <= 7);
+});
+
+test("a trend needs at least three days with sales; one or two days are one spike (SCRUM-191)", () => {
+  const quiet = day => (date => ({ date, revenue: 0, cost: 0, profit: 0 }))(day);
+  const dates = ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"];
+  assert.equal(MIN_TREND_DAYS, 3);
+  assert.equal(salesDayCount(dates.map(quiet)), 0);
+  assert.equal(hasTrend(dates.map(quiet)), false);
+  const one = [day("2026-11-01", 500, 250), ...dates.slice(1).map(quiet)];
+  assert.equal(salesDayCount(one), 1);
+  assert.equal(hasTrend(one), false);
+  const two = [day("2026-11-01", 500, 250), day("2026-11-02", 100, 50), ...dates.slice(2).map(quiet)];
+  assert.equal(hasTrend(two), false);
+  const three = [day("2026-11-01", 500, 250), day("2026-11-02", 100, 50), day("2026-11-03", 80, 40), ...dates.slice(3).map(quiet)];
+  assert.equal(salesDayCount(three), 3);
+  assert.equal(hasTrend(three), true);
+  // A refund-only day (cost without revenue) still counts as a day with activity.
+  assert.equal(salesDayCount([day("2026-11-01", 0, 30)]), 1);
 });
 
 test("profitHighlights picks the best and worst day among days with activity", () => {

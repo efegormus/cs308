@@ -47,6 +47,27 @@ class SeedProductImageTests(unittest.TestCase):
                 self.assertEqual(width, height, product["seedKey"] + " is not square")
                 self.assertLessEqual(path.stat().st_size, 150 * 1024, product["seedKey"] + " is larger than 150 KB")
 
+    def test_gallery_lists_the_cover_first_and_every_picture_is_a_square_jpeg(self):
+        seen = set()
+        for product in PRODUCTS:
+            images = product["images"]
+            self.assertGreaterEqual(len(images), 1, product["seedKey"])
+            self.assertEqual(images[0], product["imageUrl"], product["seedKey"] + ": the cover must come first")
+            for url in images:
+                self.assertNotIn(url, seen, url + " is used twice")
+                seen.add(url)
+                path = PUBLIC / url.lstrip("/")
+                self.assertTrue(path.is_file(), url + " is missing")
+                self.assertEqual(path.suffix, ".jpg", url)
+                width, height = jpeg_size(path)
+                self.assertEqual(width, height, url + " is not square")
+                self.assertLessEqual(path.stat().st_size, 200 * 1024, url + " is larger than 200 KB")
+
+    def test_every_picture_in_the_catalog_folder_belongs_to_a_product(self):
+        used = {Path(url).name for product in PRODUCTS for url in product["images"]}
+        files = {path.name for path in (PUBLIC / "assets" / "catalog" / "products").iterdir()}
+        self.assertEqual(files, used, "unused or missing catalog pictures")
+
     def test_every_photo_is_listed_in_the_image_credits(self):
         credits = (ROOT / "docs" / "IMAGE-CREDITS.md").read_text(encoding="utf-8")
         photos = [path.name for path in (PUBLIC / "assets" / "catalog" / "products").glob("*.jpg")]

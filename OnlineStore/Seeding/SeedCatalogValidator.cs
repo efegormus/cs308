@@ -89,6 +89,11 @@ public static class SeedCatalogValidator
                 errors.Add($"Product {key} has negative stock.");
             if (product.Cost < 0 || product.Cost > product.Price)
                 errors.Add($"Product {key} has an invalid sample cost.");
+            if (product.Images.Any(string.IsNullOrWhiteSpace) ||
+                product.Images.Distinct(StringComparer.OrdinalIgnoreCase).Count() != product.Images.Count)
+                errors.Add($"Product {key} has an empty or repeated image.");
+            if (product.Images.Count > 0 && product.Images[0] != product.ImageUrl)
+                errors.Add($"Product {key}: the first image must be the cover (imageUrl).");
             if (string.IsNullOrWhiteSpace(product.CategoryCode) ||
                 !categoryCodes.Contains(product.CategoryCode))
                 errors.Add($"Product {key} references an unknown category: {product.CategoryCode}.");

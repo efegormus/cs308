@@ -82,7 +82,9 @@ in the interval. `netRevenue` is gross revenue minus completed refunds for that
 interval; refund events can therefore make a period's net revenue negative.
 Pending and failed payments/refunds do not affect these totals. Amounts use TRY.
 
-The response includes up to ten latest invoices (without customer/tax snapshots)
+The response includes up to ten latest invoices (without customer/tax snapshots;
+for every invoice in a date range with the customer name, see
+[Invoices in a date range](invoices.md#invoices-in-a-date-range-scrum-86))
 and up to ten discounts that have not been cancelled and whose active interval
 contains the current UTC time.
 

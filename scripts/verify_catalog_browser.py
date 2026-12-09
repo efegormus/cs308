@@ -115,6 +115,107 @@ def status_text(product_count, section_count):
     return f'{products_label(product_count)} in {section_count} {"section" if section_count == 1 else "sections"}'
 
 
+def product_page_proof(browser, base_url, product, expect):
+    """SCRUM-185: the product page as a guest. The detail and reviews are the real API's, except that the product gets
+    four pictures and a stock of 2 (route), so the gallery and the quantity limits are always there to check."""
+    context = browser.new_context(viewport={"width": 1440, "height": 1000})
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    detail_url = re.compile(rf".*/api/products/{product['id']}$")
+    pictures = []
+
+    def detail(route):
+        response = route.fetch()
+        data = response.json()
+        cover = data.get("imageUrl") or "/assets/catalog/phones.svg"
+        pictures[:] = [cover, cover + "?picture=2", cover + "?picture=3", cover + "?picture=4"]
+        data["images"] = [{"url": url, "altText": None} for url in pictures]
+        data["stockQuantity"] = 2
+        route.fulfill(response=response, json=data)
+
+    page.route(detail_url, detail)
+    try:
+        page.goto(base_url + f'/product?id={product["id"]}')
+        expect(page.locator(".product-detail h1")).to_have_text(product["name"])
+        # Gallery: SCRUM-197's thumbnails in one row of four; a thumbnail shows its picture and is pressed.
+        thumbs = page.locator(".product-thumb")
+        expect(thumbs).to_have_count(4)
+        assert len(set(thumbs.evaluate_all("els => els.map(e => Math.round(e.getBoundingClientRect().top))"))) == 1
+        thumbs.nth(2).click()
+        expect(thumbs.nth(2)).to_have_attribute("aria-pressed", "true")
+        expect(page.locator(".product-image")).to_have_attribute("src", re.compile(r"picture=3$"))
+        named = page.evaluate("""[...document.body.querySelectorAll('*')]
+            .map(e => getComputedStyle(e).viewTransitionName).filter(name => name !== 'none')""")
+        assert named == [f'product-image-{product["id"]}'], named
+        assert page.locator(".product-gallery").evaluate("e => getComputedStyle(e).position") == "sticky"
+        expect(page.locator(".product-glance-label")).to_have_text(["Model", "Warranty", "Availability", "Brand"])
+        expect(page.locator(".product-specs")).to_contain_text("Product ID")
+        # Quantity pill: − off at 1, + off at the stock (2); the number box still takes typing (SCRUM-163).
+        minus = page.get_by_role("button", name="Decrease quantity", exact=True)
+        plus = page.get_by_role("button", name="Increase quantity", exact=True)
+        quantity = page.get_by_role("spinbutton", name="Quantity", exact=True)
+        expect(minus).to_be_disabled()
+        plus.click()
+        expect(quantity).to_have_value("2")
+        expect(plus).to_be_disabled()
+        expect(minus).to_be_enabled()
+        minus.click()
+        expect(quantity).to_have_value("1")
+        # The guest's heart: a note with the login link, gone from the page after about 3.6 s.
+        page.get_by_role("button", name="Save to wishlist", exact=True).click()
+        note = page.locator(".wishlist-login")
+        expect(note).to_have_text("Log in with a customer account to use a wishlist.")
+        expect(note).to_have_attribute("role", "status")
+        expect(note.get_by_role("link")).to_have_attribute("href", re.compile(r"^/login\?returnUrl="))
+        page.mouse.move(1, 1)
+        expect(note).to_have_count(0, timeout=6000)
+        # Reviews: the summary card with five bars (or the empty card) and the review rule.
+        reviews = page.request.get(base_url + f'/api/products/{product["id"]}/reviews').json()
+        if reviews["ratingCount"]:
+            expect(page.locator(".rating-bar")).to_have_count(5)
+            expect(page.locator(".rating-summary-count")).to_contain_text(str(reviews["ratingCount"]))
+        else:
+            expect(page.locator(".rating-summary.is-empty")).to_be_visible()
+        expect(page.locator(".reviews-rule")).to_be_visible()
+        # Add to cart (a guest cart): a 48px copy of the picture flies to the cart icon, whose bubble bumps on landing.
+        cart_badge = page.locator(".site-header .site-cart-count")
+        page.get_by_role("button", name="Add to cart", exact=True).click()
+        expect(page.locator(".fly-copy img")).to_have_count(1)
+        expect(page.locator(".add-to-cart-ok")).to_be_visible()
+        expect(cart_badge).to_have_class(re.compile(r"\bis-bumping\b"))
+        expect(page.locator(".fly-copy")).to_have_count(0)
+        # A refused add stops the flight and shows the error; the bubble does not bump.
+        page.reload()
+        page.route("**/api/cart/items", lambda route: route.fulfill(status=409, json={}))
+        page.get_by_role("button", name="Add to cart", exact=True).click()
+        expect(page.locator(".add-to-cart-error")).to_be_visible()
+        expect(page.locator(".fly-copy")).to_have_count(0)
+        expect(cart_badge).not_to_have_class(re.compile(r"\bis-bumping\b"))
+        page.unroute("**/api/cart/items")
+        # Reduced motion: no flight, no growing bars, and the note still leaves after its time.
+        page.emulate_media(reduced_motion="reduce")
+        page.reload()
+        page.get_by_role("button", name="Add to cart", exact=True).click()
+        expect(page.locator(".add-to-cart-ok")).to_be_visible()
+        assert page.locator(".fly-copy").count() == 0
+        if reviews["ratingCount"]:
+            assert page.locator(".rating-bar-fill").first.evaluate("e => getComputedStyle(e).animationName") == "none"
+        page.get_by_role("button", name="Save to wishlist", exact=True).click()
+        expect(page.locator(".wishlist-login")).to_be_visible()
+        expect(page.locator(".wishlist-login")).to_have_count(0, timeout=6000)
+        page.emulate_media(reduced_motion="no-preference")
+        # Phones: one column, the gallery scrolls with the page, nothing scrolls sideways.
+        page.set_viewport_size({"width": 375, "height": 800})
+        assert page.locator(".product-gallery").evaluate("e => getComputedStyle(e).position") == "static"
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert not errors, errors
+    finally:
+        context.close()
+    print("PASS: product page: 4-picture gallery, one view-transition name, quantity pill limits, guest wishlist note, "
+          "rating summary, cart flight and bump (none on failure or with reduced motion), phone layout")
+
+
 def verify(base_url, executable=None, expect_seeded=False):
     from playwright.sync_api import expect, sync_playwright
 
@@ -158,13 +259,14 @@ def verify(base_url, executable=None, expect_seeded=False):
         own = {category_id: [p for p in products if p["categoryId"] == category_id] for category_id in ordered}
         with_products = [category_id for category_id in ordered if own[category_id]]
 
-        # The home page's "Browse tablets" link opens the page filtered to Tablets and its subcategories (SCRUM-165:
-        # the page loads every match in pages of 100 and groups them itself).
+        # The home page's Tablets category card (SCRUM-143) opens the page filtered to Tablets and its subcategories
+        # (SCRUM-165: the page loads every match in pages of 100 and groups them itself).
         page.goto(base_url)
         tablets = next((category for category in categories if category["name"] == "Tablets"), None)
         if tablets:
-            link = page.get_by_role("link", name="Browse tablets")
-            expect(link).to_have_attribute("href", f'/products?categoryId={tablets["id"]}')
+            link = page.locator(f'a.home-category-card[href="/products?categoryId={tablets["id"]}"]')
+            expect(link).to_have_count(1)
+            expect(link.locator(".home-category-name")).to_have_text("Tablets")
             with page.expect_response(
                 lambda response: is_products_api_url(response.url)
                 and parse_qs(urlparse(response.url).query).get("pageSize") == ["100"]
@@ -179,7 +281,7 @@ def verify(base_url, executable=None, expect_seeded=False):
             expect(page.locator(".category-section")).to_have_count(len(shown))
             expect(page.locator("#catalog-status")).to_have_text(
                 status_text(sum(len(own[category_id]) for category_id in shown), len(shown)))
-            print("PASS: the home page's Browse link opens /products filtered to the category and its subcategories")
+            print("PASS: the home page's category card opens /products filtered to the category and its subcategories")
 
         # All products: one section per category that has products of its own, in tree order, three cards each first.
         page.goto(base_url + "/products")
@@ -408,6 +510,7 @@ def verify(base_url, executable=None, expect_seeded=False):
             expect(page.get_by_role("button", name="Out of stock", exact=True)).to_be_disabled()
         print("PASS: search on submit only (Enter or button, never while typing), × clears, results heading, counts, "
               "no results, Ctrl+K and hint kept, out-of-stock products found but not addable")
+        product_page_proof(browser, base_url, stocked, expect)
 
         fixture_categories = [{"id": 41, "name": "Phones", "description": None}, {"id": 99, "name": "Tablets", "description": None}]
         fixture_products = [

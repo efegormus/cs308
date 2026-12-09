@@ -71,6 +71,19 @@ public class ProductListItemDtoTests
     }
 
     [Fact]
+    public void Map_ListsUpToFourPicturesInOrderWithTheCoverFirst()
+    {
+        var product = CreateProduct(stock: 4);
+        for (var index = 5; index >= 0; index--)
+            product.Images.Add(new ProductImage { Id = 10 + index, StorageKey = $"/p-{index + 1}.jpg", SortOrder = index, IsPrimary = index == 0 });
+
+        var dto = Map(product);
+
+        Assert.Equal("/p-1.jpg", dto.ImageUrl);
+        Assert.Equal(new[] { "/p-1.jpg", "/p-2.jpg", "/p-3.jpg", "/p-4.jpg" }, dto.ImageUrls);
+    }
+
+    [Fact]
     public void Map_CopiesDescriptionForCatalogIntegration()
     {
         var product = CreateProduct(stock: 4);

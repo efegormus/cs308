@@ -167,6 +167,7 @@ public class ReviewMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixture
         Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
         var page = (await response.Content.ReadFromJsonAsync<ProductReviews>())!;
         Assert.Equal(4d, page.AverageRating); Assert.Equal(1, page.RatingCount); Assert.Empty(page.Comments);
+        Assert.Equal(new[] { 0, 0, 0, 1, 0 }, new[] { "1", "2", "3", "4", "5" }.Select(key => page.RatingDistribution[key]));
         Assert.DoesNotContain("script", await response.Content.ReadAsStringAsync());
         Assert.Null((await other.GetFromJsonAsync<CustomerReview>(path))!.Comment);
         Assert.Equal(HttpStatusCode.OK, (await Post(buyer, path, new { rating = 4, comment = "<script>text only</script>" })).StatusCode);

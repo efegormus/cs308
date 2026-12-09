@@ -20,6 +20,18 @@ export function safeImageUrl(imageUrl, base = globalThis.location?.href) {
   return ["http:", "https:"].includes(url.protocol) ? url.href : null;
 }
 
+// The product's pictures for a gallery or the card thumbnails: the cover first, then the others in order, each made safe
+// with safeImageUrl, without repeats, at most `limit`. Unsafe or missing URLs are left out.
+export function productImageUrls(cover, urls, limit = Infinity, base = globalThis.location?.href) {
+  const list = [];
+  for (const url of [cover, ...(Array.isArray(urls) ? urls : [])]) {
+    const safe = safeImageUrl(url, base);
+    if (safe && !list.includes(safe)) list.push(safe);
+    if (list.length >= limit) break;
+  }
+  return list;
+}
+
 export function stockLabel(stockQuantity) {
   const inStock = stockQuantity > 0;
   return { inStock, text: inStock ? `In stock · ${stockQuantity} available` : "Out of stock" };

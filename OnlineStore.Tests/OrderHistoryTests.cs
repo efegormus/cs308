@@ -162,4 +162,40 @@ public class OrderHistoryTests
         Assert.Equal("Ready", summary.InvoiceStatus);
         Assert.Equal($"/api/customer/orders/{order.Id}/invoice", summary.InvoiceUrl);
     }
+
+    // SCRUM-89: a delivered order lists its lines with what can still be returned, and the window closes 30 days
+    // after the purchase (not after the delivery).
+    [Fact]
+    public async Task List_DeliveredOrderShowsReturnableUnitsAndTheReturnDeadline()
+    {
+        await using var db = NewDb();
+        var user = NewUser("a@example.com");
+        var product = NewProduct("P1");
+        db.AddRange(user, product);
+        await db.SaveChangesAsync();
+        var delivered = PaidOrder(user, product, quantity: 3, unitPrice: 85m);
+        Assert.True(delivered.TransitionTo(OrderStatus.InTransit, Purchased.AddDays(1)));
+        Assert.True(delivered.TransitionTo(OrderStatus.Delivered, Purchased.AddDays(25)));
+        var line = delivered.OrderItems.Single();
+        line.DeliveryAllocatedQuantity = line.DeliveredQuantity = 3;
+        line.ReturnRequestedQuantity = 2;
+        line.RefundedQuantity = 1;
+        var processing = PaidOrder(user, product);
+        db.Orders.AddRange(delivered, processing);
+        await db.SaveChangesAsync();
+
+        var open = await OrderHistory.ListAsync(db, user.Id, null, default, now: Purchased.AddDays(30));
+        var summary = open.Orders.Single(order => order.OrderId == delivered.Id);
+        Assert.True(summary.CanReturn);
+        Assert.Equal(Purchased.AddDays(30), summary.ReturnDeadline);
+        var item = Assert.Single(summary.ReturnItems!);
+        Assert.Equal(new OrderReturnItem(product.Id, product.Name, 85m, Returnable: 1, Pending: 1, Refunded: 1), item);
+        var notDelivered = open.Orders.Single(order => order.OrderId == processing.Id);
+        Assert.False(notDelivered.CanReturn);
+        Assert.Null(notDelivered.ReturnDeadline);
+        Assert.Empty(notDelivered.ReturnItems!);
+
+        var late = await OrderHistory.ListAsync(db, user.Id, null, default, now: Purchased.AddDays(30).AddSeconds(1));
+        Assert.False(late.Orders.Single(order => order.OrderId == delivered.Id).CanReturn);
+    }
 }

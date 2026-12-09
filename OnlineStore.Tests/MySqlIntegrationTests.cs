@@ -42,6 +42,7 @@ public sealed class MySqlFixture : IAsyncLifetime
         await db.ChatAttachments.ExecuteDeleteAsync();
         await db.ChatMessages.ExecuteDeleteAsync();
         await db.Conversations.ExecuteDeleteAsync();
+        await db.InvoiceEmailDeliveries.ExecuteDeleteAsync(); // Refund emails point to refunds (SCRUM-161).
         await db.Refunds.ExecuteDeleteAsync();
         await db.ReturnRequests.ExecuteDeleteAsync();
         await db.Ratings.ExecuteDeleteAsync();
@@ -51,7 +52,6 @@ public sealed class MySqlFixture : IAsyncLifetime
         await db.CartItems.ExecuteDeleteAsync();
         await db.DeliveryItems.ExecuteDeleteAsync();
         await db.Deliveries.ExecuteDeleteAsync();
-        await db.InvoiceEmailDeliveries.ExecuteDeleteAsync();
         await db.Invoices.ExecuteDeleteAsync();
         await db.Payments.ExecuteDeleteAsync();
         await db.DiscountProducts.ExecuteDeleteAsync();
@@ -102,14 +102,14 @@ public class MySqlIntegrationTests(MySqlFixture fixture) : IClassFixture<MySqlFi
         await fixture.ResetAsync();
         await using var db = fixture.Create();
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
-        Assert.Equal(new SeedResult(20, 55), await SeedDataLoader.LoadAsync(db, SampleCatalog()));
+        Assert.Equal(new SeedResult(20, 129), await SeedDataLoader.LoadAsync(db, SampleCatalog()));
         var product = await db.Products.FirstAsync();
         product.StockQuantity = 123;
         await db.SaveChangesAsync();
         Assert.Equal(new SeedResult(0, 0), await SeedDataLoader.LoadAsync(db, SampleCatalog()));
         Assert.Equal(123, await db.Products.Where(p => p.Id == product.Id).Select(p => p.StockQuantity).SingleAsync());
         Assert.Equal(20, await db.Categories.CountAsync());
-        Assert.Equal(55, await db.Products.CountAsync());
+        Assert.Equal(129, await db.Products.CountAsync());
     }
 
     [MySqlFact]

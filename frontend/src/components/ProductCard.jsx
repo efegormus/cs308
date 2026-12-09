@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { addCartItem } from "../lib/cart-api.js";
 import { addToCartError, withCsrfRetry } from "../lib/add-to-cart.js";
-import { ratingSummary, safeImageUrl, specRow, stockPill } from "../lib/product-display.js";
+import { productImageUrls, ratingSummary, specRow, stockPill } from "../lib/product-display.js";
 import { discountPercent } from "../lib/pricing.js";
 import { canUseCart } from "../lib/role-routes.js";
 import { starRow } from "../lib/stars.js";
@@ -16,20 +16,30 @@ import Card from "./ui/Card.jsx";
 // can sit directly in a <ul>. Top to bottom: 1:1 image, name, spec row, price, stock status, then the actions.
 // Out-of-stock products are shown and found by search too (requirement 7), but their button is disabled; the server
 // checks the stock again. The card shows the stock status only; the product page shows the count (requirement 3).
-export default function ProductCard({ product }) {
+// showDiscount puts a "−20%" badge on the image corner, as in the home page's Deals (SCRUM-143).
+// A product with more than one picture gets up to four small thumbnails under the image; pointing at one or
+// choosing it shows that picture in the card.
+export default function ProductCard({ product, showDiscount = false }) {
   const { account, csrfToken, refreshCsrf } = useAuth();
   const nameId = useId();
   const [imageFailed, setImageFailed] = useState(false);
+  const [shownImage, setShownImage] = useState(0);
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState(false);
   const [error, setError] = useState(null);
-  const imageUrl = safeImageUrl(product.imageUrl);
+  const images = productImageUrls(product.imageUrl, product.imageUrls, 4);
+  const imageUrl = images[Math.min(shownImage, images.length - 1)] ?? null;
   const spec = specRow(product);
   const stock = stockPill(product.stockQuantity);
-  const percent = discountPercent(product.price, product.listPrice);
   const rating = ratingSummary(product);
+  const percent = showDiscount ? discountPercent(product.price, product.listPrice) : null;
   // The cart API answers 403 to staff, so they get no cart button (the header hides their cart the same way).
   const showCart = canUseCart(account?.role ?? null);
+
+  function showImage(index) {
+    setShownImage(index);
+    setImageFailed(false);
+  }
 
   async function add() {
     setBusy(true);
@@ -65,12 +75,23 @@ export default function ProductCard({ product }) {
             </div>
           )}
           {percent !== null && (
-            <Badge className="product-badge">
+            <Badge className="product-card-badge">
               <span aria-hidden="true">−{percent}%</span>
               <span className="ui-visually-hidden">{percent} percent off</span>
             </Badge>
           )}
         </div>
+        {images.length > 1 && (
+          <div className="product-card-thumbs">
+            {images.map((url, index) => (
+              <button key={url} type="button" className="product-card-thumb" aria-pressed={index === shownImage}
+                aria-label={`Show picture ${index + 1} of ${images.length} of ${product.name}`}
+                onMouseEnter={() => showImage(index)} onClick={() => showImage(index)}>
+                <img src={url} alt="" loading="lazy" />
+              </button>
+            ))}
+          </div>
+        )}
         <h3 id={nameId}><Link to={`/product?id=${product.id}`}>{product.name}</Link></h3>
         {spec && (
           <p className={`product-spec ${spec.kind === "brand" ? "product-brand" : "product-description"}`}>{spec.text}</p>

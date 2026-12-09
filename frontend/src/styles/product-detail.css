@@ -1,40 +1,148 @@
 /* The product page (SCRUM-110), /product?id=… Scoped to .product-page; colors only from tokens (DESIGN.md).
-   SCRUM-123 step 3 removed the page's layout rules by mistake; this brings the layout back on the design system:
-   a framed card with the gallery and the details side by side, one column up to 768px. The page also carries
-   .catalog-page (products.css, loaded later), so the rules start with .product-page .product-detail to win over its
-   .catalog-page .price and image rules. */
+   The page also carries .catalog-page (products.css, loaded later), so the rules start with .product-page
+   .product-detail to win over its .catalog-page .price and image rules.
+   SCRUM-185: a hero band (soft gradient) with the gallery and the details side by side, "At a glance" under it, then
+   "Technical details" next to the reviews; one column up to 768px. The motion timings come from productMotionVars()
+   (lib/product-motion.js) on .product-detail; reduced motion turns every animation off at the end of this file. */
 .route-page.product-page { font: var(--type-body-md); }
 .product-page .back-link { margin: 0 0 var(--space-md); }
 /* Links that stand alone are 44px touch targets. */
 .product-page :is(.back-link, .product-category, .wishlist-login) a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
 
-.product-page .product-detail {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-xxl);
-  padding: var(--space-xl); background: var(--surface); color: var(--fg);
-  border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow);
+.product-page .product-detail { display: grid; gap: var(--space-xxl); color: var(--fg); }
+.product-page .product-detail h2 { margin: 0 0 var(--space-md); font: var(--type-heading-md); }
+
+/* Hero band: gallery left, details right. */
+.product-page .product-detail .product-hero {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-xxl); align-items: start;
+  padding: var(--space-xl); border: 1px solid var(--line); border-radius: var(--radius-panel); box-shadow: var(--shadow);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 9%, var(--surface)) 0%, var(--surface) 55%,
+    color-mix(in srgb, var(--accent) 4%, var(--surface)) 100%);
 }
+
+/* Gallery: a square picture with round corners, the stock badge on its top left, and a 4-column strip under it
+   (SCRUM-197's thumbnails; the one shown has an --accent edge). */
 .product-page .product-detail .product-gallery { display: grid; gap: var(--space-sm); align-content: start; }
+.product-page .product-detail .product-image-frame {
+  position: relative; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius-product);
+  background: var(--surface); border: 1px solid var(--line);
+}
 .product-page .product-detail .product-image,
 .product-page .product-detail .image-placeholder {
-  width: 100%; height: 360px; object-fit: contain; border-radius: var(--radius-tile); background: var(--bg);
+  display: block; width: 100%; height: 100%; object-fit: contain; border-radius: var(--radius-product); background: var(--surface);
 }
-.product-page .product-detail .product-category { margin: 0; font: var(--type-body-sm); }
+.product-page .product-detail .image-placeholder { display: grid; place-items: center; color: var(--muted); font: var(--type-label); }
+.product-page .product-detail .product-stock-badge {
+  position: absolute; top: var(--space-sm); left: var(--space-sm); padding: var(--space-xxs) var(--space-sm);
+  border: 1px solid color-mix(in srgb, var(--ok-fg) 55%, var(--surface)); border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--ok-fg) 12%, var(--surface)); color: var(--ok-fg); font: var(--type-caption);
+}
+.product-page .product-detail .product-stock-badge.is-out {
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--surface));
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface)); color: var(--danger);
+}
+.product-page .product-detail .product-thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-xs); }
+.product-page .product-detail .product-thumb {
+  aspect-ratio: 1; min-height: var(--touch-target); padding: var(--space-xxs); cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius-tile); background: var(--surface);
+  transition: border-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard);
+}
+.product-page .product-detail .product-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 6px; }
+.product-page .product-detail .product-thumb:hover { border-color: var(--field-line); }
+.product-page .product-detail .product-thumb[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.product-page .product-detail .product-thumb:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Details: category · brand (small, lowercase, spaced), title, description, price, stock, actions. */
+.product-page .product-detail .product-info { display: grid; align-content: start; min-width: 0; }
+.product-page .product-detail .product-category {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-xs); margin: 0;
+  color: var(--muted); font: var(--type-caption); letter-spacing: 0.08em; text-transform: lowercase;
+}
+.product-page .product-detail .product-brand { color: var(--muted); }
 .product-page .product-detail h1 { margin: var(--space-xxs) 0 var(--space-sm); font: var(--type-heading-lg); overflow-wrap: anywhere; }
-.product-page .product-detail .product-brand { margin: 0 0 var(--space-xs); color: var(--muted); font: var(--type-label); }
-.product-page .product-detail .product-description { margin: 0 0 var(--space-md); color: var(--muted); }
+.product-page .product-detail .product-description { margin: 0 0 var(--space-md); color: var(--muted); white-space: pre-line; }
 /* Price (token price) and the stock line with its count (token caption). */
-.product-page .product-detail .price { margin: var(--space-md) 0 var(--space-xxs); padding: 0; font: var(--type-price); }
-.product-page .product-detail .stock { margin: 0; font: var(--type-caption); }
-.product-page .product-detail .wishlist-action { display: grid; justify-items: start; gap: var(--space-xs); }
-.product-page .product-detail .wishlist-action p { margin: 0; }
-.product-page .product-detail .product-specs {
-  display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-xs) var(--space-lg);
-  margin: var(--space-xl) 0 0; font: var(--type-body-sm);
+.product-page .product-detail .price { margin: var(--space-xs) 0 var(--space-xxs); padding: 0; font: var(--type-price); }
+.product-page .product-detail .stock { margin: 0 0 var(--space-lg); font: var(--type-caption); color: var(--ok-fg); }
+.product-page .product-detail .stock.out-of-stock { color: var(--danger); }
+
+/* [quantity] [Add to cart, flexible] [heart]. Messages of either side drop under the row. */
+.product-page .product-detail .product-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-sm); align-items: start; }
+.product-page .product-detail .wishlist-staff { grid-column: 1 / -1; margin: 0; color: var(--muted); font: var(--type-body-sm); }
+.product-page .product-detail .wishlist-action { position: relative; }
+.product-page .product-detail .wishlist-toggle {
+  display: grid; place-items: center; width: var(--touch-target); height: var(--touch-target); padding: 0;
+  border: 1px solid var(--field-line); border-radius: var(--radius-button); background: var(--surface); color: var(--fg);
+  cursor: pointer; transition: transform var(--product-press) var(--ease-standard), color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
 }
+.product-page .product-detail .wishlist-toggle .wishlist-heart { fill: transparent; transition: fill var(--dur-fast) var(--ease-standard); }
+.product-page .product-detail .wishlist-toggle:hover:not(:disabled) { border-color: var(--heart); color: var(--heart); }
+.product-page .product-detail .wishlist-toggle:active:not(:disabled) { transform: scale(0.9); }
+.product-page .product-detail .wishlist-toggle[aria-pressed="true"] { border-color: var(--heart); color: var(--heart); }
+.product-page .product-detail .wishlist-toggle[aria-pressed="true"] .wishlist-heart { fill: currentColor; }
+.product-page .product-detail .wishlist-toggle:disabled { cursor: default; opacity: 0.7; }
+.product-page .product-detail .wishlist-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.product-page .product-detail .wishlist-error { grid-column: 1 / -1; margin: var(--space-xs) 0 0; color: var(--danger); font: var(--type-body-sm); }
+/* The guest note: a small bubble under the heart that fades over its last 900ms and then leaves the page (its
+   animationend). Keyframe 75% = 1 - noteFade / noteLife (a test keeps them equal). Hover and focus pause it. */
+.product-page .product-detail .wishlist-login {
+  position: absolute; top: calc(100% + var(--space-xs)); right: 0; z-index: 5; width: max-content; max-width: min(22rem, 80vw);
+  margin: 0; padding: var(--space-xs) var(--space-sm); border: 1px solid var(--line); border-radius: var(--radius-tile);
+  background: var(--surface); box-shadow: var(--shadow-menu); color: var(--fg); font: var(--type-body-sm);
+  animation: product-note-life var(--product-note-life) linear forwards;
+}
+.product-page .product-detail .wishlist-login:is(:hover, :focus-within) { animation-play-state: paused; }
+.product-page .product-detail .wishlist-login a { min-height: var(--touch-target); }
+@keyframes product-note-life { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes product-note-hold { from { visibility: visible; } to { visibility: visible; } }
+
+/* At a glance: four cards in a row, two per row on phones. */
+.product-page .product-detail .product-glance ul {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); margin: 0; padding: 0; list-style: none;
+}
+.product-page .product-detail .product-glance-card {
+  display: grid; gap: var(--space-xxs); padding: var(--space-md); background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow); min-width: 0;
+}
+.product-page .product-detail .product-glance-label { color: var(--muted); font: var(--type-caption); letter-spacing: 0.06em; text-transform: uppercase; }
+.product-page .product-detail .product-glance-value { font: var(--type-label); overflow-wrap: anywhere; }
+
+/* Technical details next to the reviews. */
+.product-page .product-detail .product-more { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-xxl); align-items: start; }
+.product-page .product-detail .product-specs {
+  margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); font: var(--type-body-sm);
+}
+.product-page .product-detail .product-spec-row { display: grid; grid-template-columns: minmax(7rem, 2fr) minmax(0, 3fr); gap: var(--space-md); padding: var(--space-sm) var(--space-md); }
+.product-page .product-detail .product-spec-row:nth-child(odd) { background: color-mix(in srgb, var(--fg) 4%, var(--surface)); }
 .product-page .product-detail .product-specs dt { color: var(--muted); font-weight: 600; }
 .product-page .product-detail .product-specs dd { margin: 0; overflow-wrap: anywhere; }
 
+/* Wide screens: the gallery stays in view while the details scroll past it. */
+@media (min-width: 769px) {
+  .product-page .product-detail .product-gallery { position: sticky; top: calc(var(--header-height) + var(--space-md)); }
+}
+@media (max-width: 1024px) {
+  .product-page .product-detail .product-more { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  /* Phones: [quantity] … [heart] on the first row, a full-width "Add to cart" under them. The Add to cart box lends its
+     parts to the row's grid. */
+  .product-page .product-detail .product-actions .add-to-cart { display: contents; }
+  .product-page .product-detail .product-actions :is(.quantity-pill, .add-to-cart > .ui-button) { grid-column: 1; grid-row: 1; justify-self: start; }
+  .product-page .product-detail .product-actions .wishlist-action { grid-column: 2; grid-row: 1; }
+  .product-page .product-detail .product-actions .add-to-cart-button { grid-column: 1 / -1; grid-row: 2; }
+  .product-page .product-detail .product-actions :is(.add-to-cart-ok, .add-to-cart-error, .add-to-cart-note) { grid-column: 1 / -1; }
+}
 @media (max-width: 768px) {
-  .product-page .product-detail { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); padding: var(--space-md); }
-  .product-page .product-detail .product-image, .product-page .product-detail .image-placeholder { height: 280px; }
+  .product-page .product-detail { gap: var(--space-xl); }
+  .product-page .product-detail .product-hero { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); padding: var(--space-md); }
+  .product-page .product-detail .product-glance ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-page .product-detail :is(.product-thumb, .wishlist-toggle, .wishlist-heart) { transition: none; }
+  .product-page .product-detail .wishlist-toggle:active:not(:disabled) { transform: none; }
+  /* The note still leaves after its time, at once and without the fade. */
+  .product-page .product-detail .wishlist-login { animation-name: product-note-hold; }
 }

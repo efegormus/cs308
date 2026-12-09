@@ -208,9 +208,18 @@
   transition: background-color var(--dur-fast) var(--ease-standard);
 }
 .site-header .site-icon-link:hover, .site-header .site-icon-link[aria-current="page"] { background: var(--header-hover); }
-.site-header .site-cart-count {
+.site-header .site-cart-count, .site-header .site-wishlist-count {
   position: absolute; top: 2px; right: 0; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--radius-full);
   background: var(--header-accent); color: var(--header); font: var(--type-caption); line-height: 20px; text-align: center;
+}
+/* SCRUM-196: the wishlist count bumps when it changes (not on the first load); SCRUM-185: both bubbles bump when a
+   flight from the product page lands on them. Reduced motion turns it off below. */
+.site-header :is(.site-wishlist-count, .site-cart-count).is-bumping { animation: site-header-badge-bump 420ms var(--ease-standard); }
+@keyframes site-header-badge-bump {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.35); }
+  65% { transform: scale(0.9); }
+  100% { transform: scale(1); }
 }
 
 /* The name pill and the account menu joined under it. */

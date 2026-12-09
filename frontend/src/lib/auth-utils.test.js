@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  NETWORK_ERROR, REGISTER_FIELDS, isLoginPath, loginErrorMessage, loginHref, parseAccount, parseRetryAfter,
+  NETWORK_ERROR, REGISTER_FIELDS, fetchCurrentAccount, isLoginPath, loginErrorMessage, loginHref, parseAccount, parseRetryAfter,
   registerFieldErrors, registerHref, runHooks, safeReturnUrl, validateConfirmPassword, validateEmail,
   validateHomeAddress, validateName, validateNewPassword, validatePassword, validateRegisterEmail,
   validateRegistration, validateTaxId
@@ -245,6 +245,42 @@ test("parseRetryAfter uses the number when valid and 60 otherwise", () => {
   for (const value of [null, undefined, "", "0", "-5", "1.5", "abc", "10s", "Wed, 21 Oct 2026 07:28:00 GMT"]) {
     assert.equal(parseRetryAfter(value), 60, String(value));
   }
+});
+
+// SCRUM-192: the session check of an anonymous visitor reports nothing; a real failure is reported once.
+const answer = (status, body) => async () => ({ status, ok: status >= 200 && status < 300, json: async () => body });
+const checked = async fetchImpl => {
+  const reports = [];
+  const account = await fetchCurrentAccount({ fetchImpl, report: (...details) => reports.push(details) });
+  return { account, reports };
+};
+
+test("the session check treats 200 with null as nobody logged in and reports nothing", async () => {
+  assert.deepEqual(await checked(answer(200, null)), { account: null, reports: [] });
+});
+
+test("the session check also treats a 401 from an older server as nobody logged in and reports nothing", async () => {
+  assert.deepEqual(await checked(answer(401, null)), { account: null, reports: [] });
+});
+
+test("the session check returns the account of a logged-in visitor and asks for JSON", async () => {
+  let request;
+  const found = await checked(async (url, options) => {
+    request = { url, accept: options.headers.Accept };
+    return answer(200, { id: 7, name: "Ada", email: "ada@example.com", role: "Customer", roles: ["Customer"] })();
+  });
+  assert.deepEqual(found, { account: { id: 7, name: "Ada", email: "ada@example.com", role: "Customer" }, reports: [] });
+  assert.deepEqual(request, { url: "/api/auth/me", accept: "application/json" });
+});
+
+test("the session check reports a server error or a network failure and treats the visitor as logged out", async () => {
+  const server = await checked(answer(500, null));
+  assert.equal(server.account, null);
+  assert.deepEqual(server.reports, [["Session check failed: HTTP 500"]]);
+  const failure = new TypeError("Failed to fetch");
+  const network = await checked(async () => { throw failure; });
+  assert.equal(network.account, null);
+  assert.deepEqual(network.reports, [["Session check failed:", failure]]);
 });
 
 test("parseAccount keeps only the public fields and rejects bad shapes", () => {

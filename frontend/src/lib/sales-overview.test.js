@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { changeSpeech, changeText, changeTone, overviewPeriods, parseDays, percentChange, sparklinePath } from "./sales-overview.js";
+import { changeNote, changeSpeech, changeText, changeTone, overviewPeriods, parseDays, percentChange, sparklinePath } from "./sales-overview.js";
 
 test("the period comes from ?days= and falls back to 30", () => {
   assert.equal(parseDays("7"), 7);
@@ -39,24 +39,32 @@ test("a rise is good, except for refunds, where it is bad", () => {
   assert.equal(changeTone({ kind: "down", percent: 5 }), "bad");
   assert.equal(changeTone({ kind: "up", percent: 5 }, { higherIsBad: true }), "bad");
   assert.equal(changeTone({ kind: "down", percent: 5 }, { higherIsBad: true }), "good");
-  assert.equal(changeTone({ kind: "new" }, { higherIsBad: true }), "bad");
   assert.equal(changeTone({ kind: "flat", percent: 0 }), "neutral");
   assert.equal(changeTone(null), "neutral");
 });
 
-test("the badge reads ▲ 12%, ▼ 3%, 0% or New", () => {
+test("with no earlier data the badge is neutral, even for refunds, and says so (SCRUM-191)", () => {
+  assert.equal(changeTone({ kind: "new" }), "neutral");
+  assert.equal(changeTone({ kind: "new" }, { higherIsBad: true }), "neutral");
+  assert.equal(changeText({ kind: "new" }), "No earlier data");
+  assert.equal(changeNote({ kind: "new" }, 30), "");
+});
+
+test("the badge reads ▲ 12%, ▼ 3% or 0%, followed by the period it is compared with", () => {
   assert.equal(changeText({ kind: "up", percent: 12 }), "▲ 12%");
   assert.equal(changeText({ kind: "down", percent: 3 }), "▼ 3%");
   assert.equal(changeText({ kind: "flat", percent: 0 }), "0%");
-  assert.equal(changeText({ kind: "new" }), "New");
   assert.equal(changeText(null), "");
+  assert.equal(changeNote({ kind: "up", percent: 12 }, 30), "vs prev. 30 days");
+  assert.equal(changeNote({ kind: "flat", percent: 0 }, 7), "vs prev. 7 days");
+  assert.equal(changeNote(null, 30), "");
 });
 
 test("the badge has words for screen readers instead of arrows", () => {
   assert.equal(changeSpeech({ kind: "up", percent: 12 }, 30), "up 12% on the previous 30 days");
   assert.equal(changeSpeech({ kind: "down", percent: 3 }, 7), "down 3% on the previous 7 days");
   assert.equal(changeSpeech({ kind: "flat", percent: 0 }, 30), "no change on the previous 30 days");
-  assert.equal(changeSpeech({ kind: "new" }, 90), "new: nothing in the previous 90 days");
+  assert.equal(changeSpeech({ kind: "new" }, 90), "no earlier data: nothing in the previous 90 days");
   assert.equal(changeSpeech(null, 30), "");
 });
 

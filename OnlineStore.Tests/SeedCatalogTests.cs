@@ -28,7 +28,31 @@ public class SeedCatalogTests
             var image = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(SeedFilePath)!,
                 "..", "frontend", "public", p.ImageUrl!.TrimStart('/')));
             Assert.True(File.Exists(image), p.SeedKey + " image missing");
+            Assert.NotEmpty(p.Images);
+            Assert.Equal(p.ImageUrl, p.Images[0]);
         });
+    }
+
+    [Fact]
+    public void Validator_RejectsAGalleryWhoseFirstPictureIsNotTheCover()
+    {
+        var catalog = Load();
+        var first = catalog.Products[0];
+        var modified = catalog with { Products = catalog.Products
+            .Select((p, i) => i == 0 ? p with { Images = first.Images.AsEnumerable().Reverse().ToList() } : p).ToList() };
+        Assert.Contains(SeedCatalogValidator.Validate(modified),
+            e => e.Contains("first image must be the cover", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Validator_RejectsARepeatedPicture()
+    {
+        var catalog = Load();
+        var first = catalog.Products[0];
+        var modified = catalog with { Products = catalog.Products
+            .Select((p, i) => i == 0 ? p with { Images = first.Images.Append(first.Images[0]).ToList() } : p).ToList() };
+        Assert.Contains(SeedCatalogValidator.Validate(modified),
+            e => e.Contains("repeated image", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -51,9 +75,22 @@ public class SeedCatalogTests
     [Fact]
     public void SeedFile_ContainsProductsInBothCategories()
     {
+        // A department lists its subcategories' products, so a phone in Smartphones counts for Phones.
+        var catalog = Load();
+        bool Under(SeedProduct p, string code) => p.CategoryCode == code
+            || catalog.Categories.Any(c => c.Code == p.CategoryCode && c.ParentCode == code);
+        Assert.Contains(catalog.Products, p => Under(p, "PHONES"));
+        Assert.Contains(catalog.Products, p => Under(p, "TABLETS"));
+    }
+
+    [Fact]
+    public void SeedFile_PutsEveryPhoneInSmartphonesAndEveryAndroidTabletInAndroidTablets()
+    {
         var products = Load().Products;
-        Assert.Contains(products, p => p.CategoryCode == "PHONES");
-        Assert.Contains(products, p => p.CategoryCode == "TABLETS");
+        Assert.DoesNotContain(products, p => p.CategoryCode == "PHONES");
+        Assert.Equal(27, products.Count(p => p.CategoryCode == "SMARTPHONES"));
+        Assert.All(products.Where(p => p.CategoryCode == "TABLETS"), p => Assert.Equal("Apple", p.Brand));
+        Assert.All(products.Where(p => p.CategoryCode == "SMARTWATCHES"), p => Assert.Contains(p.Brand, new[] { "Apple", "Samsung", "Garmin" }));
     }
 
     [Fact]

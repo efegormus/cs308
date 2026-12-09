@@ -97,7 +97,7 @@
 }
 .admin-page .admin-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .admin-page .admin-overview .admin-kpis { margin-bottom: var(--space-md); }
-.admin-page .admin-overview-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-md); margin-top: var(--space-md); }
+.admin-page .admin-overview-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: var(--space-md); margin-top: var(--space-md); }
 .admin-page .admin-overview-panel { padding: var(--space-sm) var(--space-md) var(--space-xs); }
 .admin-page .admin-overview-panel .admin-panel-head { margin-bottom: 0; }
 .admin-page .admin-overview-panel .ui-table-frame { margin-bottom: var(--space-sm); }
@@ -115,8 +115,13 @@
 }
 .admin-page .admin-invoice-meta, .admin-page .admin-discount-item-meta { color: var(--muted); }
 .admin-page .admin-invoice-total { font-weight: 600; font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
-.admin-page .admin-discount-item-name { font-weight: 600; overflow-wrap: anywhere; }
+/* A long discount name wraps between words, never letter by letter (SCRUM-191): the text keeps at least 9rem and the
+   product count drops under it when the row is narrow. */
+.admin-page .admin-discount-item { flex-wrap: wrap; }
+.admin-page .admin-discount-item-text { flex: 1 1 9rem; }
+.admin-page .admin-discount-item-name { font-weight: 600; overflow-wrap: break-word; }
 .admin-page .admin-discount-item-count { color: var(--muted); white-space: nowrap; }
+.admin-page .admin-chart-sparse { margin: var(--space-sm) 0; padding: var(--space-sm) var(--space-md); border: 1px dashed var(--line); border-radius: var(--radius-card); color: var(--muted); font: var(--type-body-sm); }
 
 /* Invoices (SCRUM-172): one card, a toolbar with the summary, then a header per day and its rows. No glow: a row's
    hover is a light --accent tint and the menu's 3px inset line. */
@@ -144,6 +149,24 @@
   background: color-mix(in srgb, var(--accent) 7%, var(--surface)); box-shadow: inset 3px 0 0 var(--accent);
 }
 .admin-page .admin-invoices .admin-invoice-total { font-size: 15px; }
+/* SCRUM-86: the date filter on the left of the toolbar, the customer under the invoice number, and Open / Print / PDF
+   on the right of each row. On a narrow screen the actions wrap under the row. */
+.admin-page .admin-invoices-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm); margin: 0; }
+.admin-page .admin-invoices-tools .ui-field { width: 11rem; }
+.admin-page .admin-invoices-error { flex-basis: 100%; }
+.admin-page .admin-invoice-customer { font-weight: 600; overflow-wrap: anywhere; }
+.admin-page .admin-invoice-actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.admin-page .admin-invoices-pages {
+  display: flex; align-items: center; justify-content: center; gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md); border-top: 1px solid var(--line);
+}
+.admin-page .admin-invoices-pages p { margin: 0; font: var(--type-body-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.admin-page .admin-link-button { padding: 0; border: 0; background: none; color: var(--link); font: inherit; text-decoration: underline; cursor: pointer; }
+.admin-page .admin-invoice-actions .ui-button { gap: var(--space-xxs); padding: 0 var(--space-sm); text-decoration: none; }
+@media (max-width: 720px) {
+  .admin-page .admin-invoices .admin-invoice { flex-wrap: wrap; }
+  .admin-page .admin-invoice-actions { flex-basis: 100%; justify-content: flex-end; }
+}
 
 /* Soft glow (DESIGN.md, Elevation: the Overview exception). Only on the Overview: a hairline of light on each card's
    top edge, a corner glow on the Net revenue card, a soft halo behind the icons and sparklines, and on hover a 2px
@@ -524,3 +547,7 @@
   margin: var(--space-sm) 0 0; padding: var(--space-xs) var(--space-sm); border: 1px solid var(--danger); border-radius: var(--radius-button);
   color: var(--danger-fg); background: var(--danger-bg);
 }
+
+/* SCRUM-90: the Returns section. The filter buttons sit above the queue; Approve and Reject share a row. */
+.admin-page .admin-return-filters { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-bottom: var(--space-md); }
+.admin-page .admin-return-actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
