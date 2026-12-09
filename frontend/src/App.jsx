@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router";
 import Layout from "./components/Layout.jsx";
+import ScrollReset from "./components/ScrollReset.jsx";
 import CartPage from "./pages/CartPage.jsx";
 import CheckoutPage from "./pages/CheckoutPage.jsx";
 import DeliveriesPage from "./pages/DeliveriesPage.jsx";
@@ -19,6 +20,7 @@ import { SupportPage } from "./pages/RoleHomePages.jsx";
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollReset />
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<HomePage />} />
