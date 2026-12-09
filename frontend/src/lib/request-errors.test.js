@@ -96,3 +96,11 @@ test("Retry-After guidance is bounded to 24 hours for both seconds and dates", (
     assert.equal(error.message, expected.get(429));
   }
 });
+
+test("a short reason code set by the client is kept, nothing else from the input is", () => {
+  assert.equal(normalizeRequestError({ status: 409, reason: "prices-changed", title: "SECRET" }).reason, "prices-changed");
+  assert.equal("reason" in normalizeRequestError({ status: 409 }), false);
+  assert.equal("reason" in normalizeRequestError({ status: 409, reason: "<b>SECRET</b>" }), false);
+  assert.equal("reason" in normalizeRequestError({ status: 409, reason: 7 }), false);
+  assert.equal(JSON.stringify(normalizeRequestError({ status: 409, reason: "cart-empty", title: "SECRET" })).includes("SECRET"), false);
+});

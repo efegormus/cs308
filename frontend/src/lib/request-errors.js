@@ -80,7 +80,9 @@ export function normalizeRequestError(input, { now = Date.now() } = {}) {
     message = "Could not reach the server. Check your connection and try again.";
   }
 
-  const error = Object.freeze({ kind, status, message, retryAfterSeconds });
+  // reason is a short code a client set itself (for example "prices-changed"); it is never copied from the response body.
+  const reason = typeof input?.reason === "string" && /^[a-z-]{1,40}$/.test(input.reason) ? input.reason : undefined;
+  const error = Object.freeze({ kind, status, message, retryAfterSeconds, ...(reason ? { reason } : {}) });
   normalized.add(error);
   return error;
 }

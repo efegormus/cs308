@@ -8,12 +8,13 @@ export function LoadingState({ label = "Loading…" } = {}) {
   }, label);
 }
 
-export function ErrorState({ error, onRetry, retrying = false } = {}) {
+// message replaces the generic sentence for the error's status with a caller-owned one (never server text).
+export function ErrorState({ error, onRetry, retrying = false, message } = {}) {
   if (!error) return null;
   const safe = normalizeRequestError(error);
   if (safe.kind === "cancelled") return null;
   return h("div", { className: "request-state request-state--error", role: "alert", "aria-atomic": true },
-    h("p", null, safe.message),
+    h("p", null, typeof message === "string" && message !== "" ? message : safe.message),
     // The shared secondary Button's classes (ui/Button.css, loaded by the header); this file stays plain JavaScript.
     typeof onRetry === "function" && h("button", {
       type: "button", className: "ui-button ui-button--secondary", onClick: onRetry, disabled: retrying

@@ -41,3 +41,11 @@ test("rate-limit information survives passage from the hook to the component", (
   const error = normalizeRequestError({ status: 429, headers: { "Retry-After": "30" } });
   assert.match(render(ErrorState, { error }), /Try again in 30 seconds/);
 });
+
+test("a caller-owned message replaces the generic sentence for the status, and nothing else", () => {
+  const html = render(ErrorState, { error: { status: 409, problem: { title: "SECRET" } }, message: "Your cart is empty." });
+  assert.match(html, /Your cart is empty\./);
+  assert.doesNotMatch(html, /conflicts with the current state|SECRET/);
+  assert.match(render(ErrorState, { error: { status: 409 }, message: "" }), /conflicts with the current state/);
+  assert.match(render(ErrorState, { error: { status: 409 }, message: null }), /conflicts with the current state/);
+});
