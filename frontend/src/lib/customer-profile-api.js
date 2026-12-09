@@ -25,17 +25,18 @@ export async function fetchCustomerProfile({ signal } = {}) {
 }
 
 /**
- * PUT /api/customer/profile with exactly name, taxId and homeAddress (the API rejects anything else).
+ * PUT /api/customer/profile with exactly name, taxId, homeAddress and the version the page loaded (the API rejects
+ * anything else; a version that is no longer current gets a 409, SCRUM-204).
  * Rejects with { status, headers } for a failed request, { kind: "validation", errors } for a 400 that names fields
  * (no status, so withCsrfRetry does not send it again), or { kind: "invalid-response" }.
  */
-export async function updateCustomerProfile({ name, taxId, homeAddress }, { token, signal } = {}) {
+export async function updateCustomerProfile({ name, taxId, homeAddress, version }, { token, signal } = {}) {
   signal?.throwIfAborted();
   const response = await fetch("/api/customer/profile", {
     method: "PUT",
     signal,
     headers: { Accept: "application/json", "Content-Type": "application/json", "X-CSRF-TOKEN": token },
-    body: JSON.stringify({ name, taxId, homeAddress })
+    body: JSON.stringify({ name, taxId, homeAddress, version })
   });
   if (response.status === 400) {
     let problem = null;

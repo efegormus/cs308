@@ -15,7 +15,7 @@ public sealed record RegisterRequest(string? Name, string? Email, string? TaxId,
 public sealed record LoginRequest(string? Email, string? Password);
 /// <summary>The editable part of a customer profile. Email, role and IDs are not accepted.</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record UpdateCustomerProfileRequest(string? Name, string? TaxId, string? HomeAddress);
+public sealed record UpdateCustomerProfileRequest(string? Name, string? TaxId, string? HomeAddress, string? Version);
 /// <summary>Safe account information returned for the authenticated or newly created account.</summary>
 public sealed record AccountDto(long Id, string Name, string Email, string Role)
 {
@@ -128,6 +128,12 @@ public static class AccountEndpoints
             var id = long.Parse(context.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             var user = await db.Users.Include(user => user.Addresses).SingleOrDefaultAsync(user => user.Id == id, ct);
             if (user is null) return Results.Unauthorized();
+            // SCRUM-204: the page says which version of the profile it loaded. If another tab saved in the meantime the
+            // version differs and nothing is written, like the stock screen's ExpectedQuantity.
+            if (string.IsNullOrWhiteSpace(input.Version))
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["version"] = ["This field is required."] });
+            if (input.Version.Trim() != CustomerProfileVersion.Of(user))
+                return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: CustomerProfileVersion.ChangedMessage);
             // The stored email goes through the same validation, so every field limit stays in CustomerProfileValidation.
             var profile = new CustomerProfileInput(input.Name, user.Email, input.TaxId, input.HomeAddress);
             // SCRUM-203: the tax ID must be a valid TC kimlik number unless it is the value already stored.
@@ -144,7 +150,7 @@ public static class AccountEndpoints
             catch (DbUpdateConcurrencyException)
             {
                 return Results.Problem(statusCode: StatusCodes.Status409Conflict,
-                    title: "Your profile was changed at the same time. Reload it and try again.");
+                    title: CustomerProfileVersion.ChangedMessage);
             }
             return Results.Ok(CustomerProfileDto.FromUser(user));
         }).AddEndpointFilter<CsrfFilter>();

@@ -1,4 +1,5 @@
 using System.Net.Mail;
+using System.Security.Cryptography;
 using System.Text;
 using OnlineStore.Models;
 
@@ -7,10 +8,24 @@ namespace OnlineStore.Accounts;
 public sealed record CustomerProfileInput(string? Name, string? Email, string? TaxId, string? HomeAddress);
 
 // This response is private to the account owner. Never serialize the User entity.
-public sealed record CustomerProfileDto(long Id, string Name, string Email, string TaxId, string HomeAddress)
+// Version (SCRUM-204) is what the page loaded; PUT sends it back, and the server answers 409 if the profile is no longer that.
+public sealed record CustomerProfileDto(long Id, string Name, string Email, string TaxId, string HomeAddress, string Version)
 {
     public static CustomerProfileDto FromUser(User user) =>
-        new(user.Id, user.Name, user.Email, user.TaxId, user.HomeAddress);
+        new(user.Id, user.Name, user.Email, user.TaxId, user.HomeAddress, CustomerProfileVersion.Of(user));
+}
+
+// The version of the editable profile is a short hash of its three values. It does not depend on a database column
+// that other things change too (a login, a logout) or on date precision, so a save from the page that has the
+// current values never conflicts, and a page with older values always does. It is shown to the account owner only.
+public static class CustomerProfileVersion
+{
+    public const string ChangedMessage = "Your profile was changed somewhere else at the same time. Please try again.";
+
+    public static string Of(User user) => Of(user.Name, user.TaxId, user.HomeAddress);
+
+    public static string Of(string name, string taxId, string homeAddress) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{name}\0{taxId}\0{homeAddress}")).AsSpan(0, 16)).ToLowerInvariant();
 }
 
 public static class CustomerProfileValidation

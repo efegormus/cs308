@@ -81,7 +81,7 @@ function ProfileEditor({ account, returnUrl }) {
     form.startRequest();
     let updated;
     try {
-      updated = await saveCustomerProfile(profileRequestBody(values), { csrfToken, refreshCsrf, signal: form.requestSignal() });
+      updated = await saveCustomerProfile(profileRequestBody(values, profile?.version), { csrfToken, refreshCsrf, signal: form.requestSignal() });
     } catch (failure) {
       if (failure?.kind === "validation") {
         const found = profileFieldErrors(failure.errors);
@@ -96,6 +96,7 @@ function ProfileEditor({ account, returnUrl }) {
       if (failure?.status === 409) {
         form.fail(409, null); // Unlocks and focuses the button; the message below replaces the general one.
         form.setBanner(CONFLICT_MESSAGE);
+        void load(); // Shows the values and the version the server has now, so that trying again can work.
         return;
       }
       // A network error or the time limit has no status. An unreadable answer gets the general message.

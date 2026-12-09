@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fetchCustomerProfile, isCustomerProfile, saveCustomerProfile, updateCustomerProfile } from "./customer-profile-api.js";
@@ -42,15 +43,26 @@ test("fetchCustomerProfile rejects an invalid response", async () => {
 // SCRUM-103: PUT /api/customer/profile.
 const edits = { name: "Ada Byron", taxId: "10000000146", homeAddress: "22 New Street" };
 
-test("updateCustomerProfile sends exactly the three fields as JSON with the CSRF token", async () => {
+test("updateCustomerProfile sends exactly the three fields and the version as JSON with the CSRF token", async () => {
   const calls = stubFetch(new Response(JSON.stringify({ ...profile, ...edits }), { status: 200 }));
-  const saved = await updateCustomerProfile({ ...edits, email: "attacker@example.com", id: 99 }, { token: "csrf-1" });
+  const saved = await updateCustomerProfile({ ...edits, version: "v1", email: "attacker@example.com", id: 99 }, { token: "csrf-1" });
   assert.deepEqual(saved, { ...profile, ...edits });
   assert.equal(calls[0].url, "/api/customer/profile");
   assert.equal(calls[0].options.method, "PUT");
   assert.equal(calls[0].options.headers["Content-Type"], "application/json");
   assert.equal(calls[0].options.headers["X-CSRF-TOKEN"], "csrf-1");
-  assert.deepEqual(JSON.parse(calls[0].options.body), edits);
+  assert.deepEqual(JSON.parse(calls[0].options.body), { ...edits, version: "v1" });
+});
+
+// SCRUM-204: a save from a page that loaded older values is refused with 409 and the page keeps the status.
+test("updateCustomerProfile reports a 409 by status only, and the profile page reloads and shows the message", async () => {
+  stubFetch(new Response(JSON.stringify({ title: "SECRET" }), { status: 409 }));
+  await assert.rejects(updateCustomerProfile({ ...edits, version: "old" }, { token: "t" }), error =>
+    error.status === 409 && !("message" in error) && !JSON.stringify(error).includes("SECRET"));
+  const page = readFileSync(new URL("../pages/ProfilePage.jsx", import.meta.url), "utf8");
+  assert.match(page, /profileRequestBody\(values, profile\?\.version\)/);
+  assert.match(page, /failure\?\.status === 409\) \{[^}]*form\.setBanner\(CONFLICT_MESSAGE\);\s*void load\(\);/);
+  assert.match(page, /const CONFLICT_MESSAGE = "Your profile was changed somewhere else at the same time\. Please try again\.";/);
 });
 
 test("updateCustomerProfile turns a 400 with field errors into a validation failure without a status", async () => {

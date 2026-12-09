@@ -58,6 +58,12 @@ test("the request body holds the three fields, trimmed", () => {
   assert.deepEqual(body, { name: "Ada", taxId: "10000000146", homeAddress: "10 Street" });
 });
 
+test("the request body carries the version the page loaded, and only a text version (SCRUM-204)", () => {
+  const values = { name: "Ada", taxId: "10000000146", homeAddress: "10 Street" };
+  assert.deepEqual(profileRequestBody(values, "abc123"), { ...values, version: "abc123" });
+  for (const version of [undefined, null, 5]) assert.deepEqual(profileRequestBody(values, version), values);
+});
+
 test("server field messages are mapped to the fields; unknown text and other fields are not shown", () => {
   assert.deepEqual(profileFieldErrors({
     name: ["This field is required."],
