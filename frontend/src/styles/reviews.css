@@ -1,27 +1,129 @@
 /* Ratings and comments on the product page (SCRUM-137). Colors, type, spacing and corners come from the design-system
-   tokens, so both themes work (SCRUM-134). The rating select and the comment textarea are the shared Input, the actions
-   the shared Button; these rules only lay the section out. The look of the stars is still undecided (DESIGN.md). */
-.product-reviews { margin-top: var(--space-xl); padding-top: var(--space-md); border-top: 1px solid var(--line); overflow-wrap: anywhere; color: var(--fg); }
-.product-reviews h2 { margin: 0 0 var(--space-sm); font: var(--type-heading-md); }
-.review-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); margin: 0 0 var(--space-md); }
+   tokens, so both themes work (SCRUM-134). The comment textarea is the shared Input, the actions the shared Button.
+   SCRUM-185: a summary card (average, gold stars on gray, 5-to-1 bars that grow from the left) with the review rule
+   under it, then the review cards (avatar, name, date, "Verified purchase"), "More comments" and the form with a
+   five-star radio group. The section lays the two parts side by side once it is wide enough (container query).
+   Timings come from productMotionVars() (lib/product-motion.js); reduced motion turns them off at the end. */
+.product-reviews { container-type: inline-size; min-width: 0; overflow-wrap: anywhere; color: var(--fg); }
+.product-reviews h2 { margin: 0 0 var(--space-md); font: var(--type-heading-md); }
+.reviews-layout { display: grid; gap: var(--space-lg); }
+@container (min-width: 600px) {
+  .reviews-layout { grid-template-columns: minmax(200px, 2fr) minmax(0, 3fr); align-items: start; }
+}
+.reviews-aside, .reviews-main { display: grid; gap: var(--space-md); align-content: start; min-width: 0; }
+.reviews-rule { margin: 0; color: var(--muted); font: var(--type-body-sm); }
+/* The product card's rating line still uses these text stars (SCRUM-126); SCRUM-184 moves the card to --star. */
 .review-stars { color: var(--accent); font-size: 20px; letter-spacing: .1em; line-height: 1; }
-.review-comments { list-style: none; display: grid; gap: var(--space-sm); margin: 0 0 var(--space-md); padding: 0; }
-.review-comment { padding: 14px var(--space-md); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-tile); }
-.review-comment p { margin: var(--space-label-gap) 0 0; }
-.review-date { color: var(--muted); }
+
+/* Stars: five gray ones with five gold ones on top, cut at the given width. */
+.star-meter { position: relative; display: inline-block; color: var(--line); font-size: 20px; letter-spacing: 0.1em; line-height: 1; white-space: nowrap; }
+.star-meter.is-large { font-size: 28px; }
+.star-meter-fill { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: var(--star); }
+
+/* Summary card. */
+.rating-summary {
+  display: grid; gap: var(--space-xs); justify-items: start; padding: var(--space-lg); background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow);
+}
+.rating-summary p { margin: 0; }
+.rating-summary-number { font: var(--type-heading-lg); font-size: 48px; line-height: 1; }
+.rating-summary-count { color: var(--muted); font: var(--type-body-sm); }
+.rating-summary-empty { font: var(--type-heading-sm); }
+.rating-summary-hint { color: var(--muted); font: var(--type-body-sm); }
+.rating-bars { display: grid; gap: var(--space-xxs); width: 100%; margin: var(--space-xs) 0 0; padding: 0; list-style: none; }
+.rating-bar { display: grid; grid-template-columns: 2.5em minmax(0, 1fr) 2.5em; align-items: center; gap: var(--space-xs); font: var(--type-body-sm); }
+.rating-bar-star { color: var(--muted); white-space: nowrap; }
+.rating-bar-count { color: var(--muted); text-align: right; }
+.rating-bar-track { position: relative; height: 8px; overflow: hidden; border-radius: var(--radius-full); background: var(--line); }
+.rating-bar-fill {
+  position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-full); background: var(--star); transform-origin: left center;
+  animation: reviews-bar-grow var(--product-bar-grow) cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--bar-index) * var(--product-bar-stagger));
+}
+@keyframes reviews-bar-grow { from { transform: scaleX(0); } }
+.rating-summary.is-loading { gap: var(--space-sm); }
+.rating-skeleton-number { width: 30%; height: 40px; }
+.rating-skeleton-line { width: 60%; }
+.rating-skeleton-bar { width: 100%; height: 8px; }
+
+/* Review cards. */
+.review-comments { list-style: none; display: grid; gap: var(--space-sm); margin: 0; padding: 0; }
+.review-comments:empty { display: none; }
+.review-comment {
+  padding: var(--space-md); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card);
+  animation: reviews-comment-rise var(--product-comment-rise) cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--comment-index) * 40ms);
+}
+@keyframes reviews-comment-rise { from { opacity: 0; transform: translateY(8px); } }
+.review-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); }
+.review-avatar {
+  display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--fg); font: var(--type-label);
+}
+.review-meta { display: grid; flex: 1 1 128px; min-width: 0; }
+.review-author { font: var(--type-label); }
+.review-date { color: var(--muted); font: var(--type-body-sm); }
+.review-verified {
+  padding: 2px var(--space-xs); border: 1px solid color-mix(in srgb, var(--ok-fg) 55%, var(--surface)); border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--ok-fg) 12%, var(--surface)); color: var(--ok-fg); font: var(--type-caption);
+}
+.review-body { margin: var(--space-sm) 0 0; }
 .review-comments p, .own-comment p { white-space: pre-wrap; }
-.own-rating { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); margin: var(--space-md) 0 var(--space-xs); }
-.own-comment { margin: var(--space-xs) 0 var(--space-md); padding: 14px var(--space-md); background: var(--surface); border: 1px dashed var(--field-line); border-radius: var(--radius-tile); }
+.review-empty {
+  margin: 0; padding: var(--space-lg); border: 1px dashed var(--field-line); border-radius: var(--radius-card);
+  color: var(--muted); text-align: center;
+}
+.review-more { justify-self: start; }
+.review-login { padding: var(--space-md); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); }
+.review-login p { margin: 0; }
+.review-login a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
+.review-notice, .review-note { margin: 0; }
+
+.own-rating { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); margin: 0; }
+.own-comment { padding: 14px var(--space-md); background: var(--surface); border: 1px dashed var(--field-line); border-radius: var(--radius-tile); }
 .own-comment p { margin: 0 0 var(--space-label-gap); }
 .own-comment p:last-child { margin-bottom: 0; }
-/* Status pill: badge type (14px 600), as a pill with a --field-line edge. */
+/* Status pill: badge type (14px 600), as a pill with a --field-line edge; "Waiting for approval" is yellow. */
 .review-status { display: inline-block; padding: var(--space-xxs) var(--space-sm); border: 1px solid var(--field-line); border-radius: var(--radius-full); font: var(--type-badge); }
+.review-status--pending { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, var(--surface)); color: var(--fg); }
 .review-status--approved { border-color: var(--ok); color: var(--ok-fg); }
 .review-status--rejected { border-color: var(--danger); color: var(--danger-fg); }
-.review-form { display: grid; gap: var(--space-sm); margin-top: var(--space-md); padding: clamp(var(--space-md), 3vw, var(--space-xl)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); }
+
+/* The form. */
+.review-form { display: grid; gap: var(--space-sm); padding: clamp(var(--space-md), 3vw, var(--space-xl)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); }
 .review-form h3 { margin: 0; font: var(--type-heading-sm); }
 .review-form p { margin: 0; color: var(--muted); }
 .review-form p[role="alert"] { color: var(--danger-fg); }
 .review-actions { display: flex; gap: var(--space-xs); flex-wrap: wrap; }
 .review-submit { justify-self: start; }
+
+/* Five radio buttons drawn as 44px stars. The radio covers its star (opacity 0), so a click, a tap and the arrow keys
+   all work on the real input; the star shows hover, choice and focus. */
+.star-input { display: grid; gap: var(--space-label-gap); min-width: 0; margin: 0; padding: 0; border: 0; }
+.star-input legend { padding: 0; margin-bottom: var(--space-label-gap); }
+.star-input-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); }
+.star-input-stars { display: flex; }
+.star-input-star { position: relative; display: inline-grid; place-items: center; width: var(--touch-target); height: var(--touch-target); cursor: pointer; }
+.star-input-star input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.star-input-glyph { pointer-events: none; }
+.star-input-glyph { color: var(--field-line); font-size: 30px; line-height: 1; transition: color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard); }
+.star-input-star.is-on .star-input-glyph { color: var(--star); }
+.star-input-star:hover .star-input-glyph { transform: scale(1.12); }
+.star-input-glyph.is-popping { animation: reviews-star-pop var(--product-star-pop) cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes reviews-star-pop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 70% { transform: scale(0.92); } 100% { transform: scale(1); } }
+.star-input-star input:focus-visible + .star-input-glyph { outline: 3px solid var(--focus); outline-offset: 4px; border-radius: var(--radius-button); }
+.star-input:disabled .star-input-star { cursor: default; opacity: 0.7; }
+.star-input-word { min-width: 6em; color: var(--fg); font: var(--type-label); }
+.star-input-clear {
+  min-height: var(--touch-target); padding: 0 var(--space-xs); border: 0; background: transparent; color: var(--link);
+  font: var(--type-body-sm); text-decoration: underline; cursor: pointer;
+}
+.star-input-clear:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
 @media (max-width: 480px) { .review-submit { width: 100%; justify-self: stretch; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rating-bar-fill, .review-comment, .star-input-glyph.is-popping { animation: none; }
+  .star-input-glyph { transition: none; }
+  .star-input-star:hover .star-input-glyph { transform: none; }
+}
