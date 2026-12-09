@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import CatalogSidebar from "../components/CatalogSidebar.jsx";
 import CategorySection from "../components/CategorySection.jsx";
+import ProductGridSkeleton from "../components/ProductGridSkeleton.jsx";
 import Button from "../components/ui/Button.jsx";
 import { useCatalog, usePopularityOrder } from "../hooks/useCatalog.js";
 import {
@@ -135,6 +136,7 @@ export default function ProductsPage() {
 
           <div id="catalog" className="catalog-results" aria-busy={status === "loading"}>
             {status === "error" && <Button variant="secondary" onClick={retry}>Try again</Button>}
+            {status === "loading" && sections.length === 0 && <ProductGridSkeleton />}
             {empty && (
               <p className="empty-hint">
                 {noMatch ? noMatch.hint : "Try a different word, a wider price range or another category, or clear the filters to see everything."}

@@ -150,3 +150,45 @@
 .catalog-page .product-card .product-rating { display: flex; align-items: center; gap: var(--space-xs, 8px); margin: 0; font: var(--type-caption); color: var(--muted); }
 .catalog-page .product-card .product-rating .review-stars { font-size: 16px; }
 .catalog-page .product-card .product-rating--none { font-style: normal; }
+
+/* SCRUM-176: catalog visual polish, design option A (clean and calm). Tokens only; the motion stops for
+   prefers-reduced-motion. Section header: a thin rule with a short accent mark under the name. */
+.catalog-page .category-section-header { position: relative; padding-bottom: var(--space-sm); border-bottom: 1px solid var(--line); }
+.catalog-page .category-section-header::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 48px; height: 3px;
+  border-radius: var(--radius-full); background: var(--accent); }
+.catalog-page .category-section-toggle { white-space: nowrap; }
+
+/* Card: a small lift on hover (only where hover exists), a clear ring while a control inside has focus. */
+.catalog-page .product-card { transition: transform var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard); }
+@media (hover: hover) {
+  .catalog-page .product-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-menu); }
+}
+.catalog-page .product-card:focus-within { box-shadow: 0 0 0 3px var(--focus), var(--shadow-product); }
+.catalog-page .product-card:is(:hover, :focus-within) h3 a { color: var(--link); }
+
+/* Image frame: the sale badge sits on the corner; the placeholder gets an icon above its text. */
+.catalog-page .product-media { position: relative; }
+/* The badge sits in the image frame, so its corner offset is smaller than the card-level rule above. */
+.catalog-page .product-media .product-card-badge { top: var(--space-xs); left: var(--space-xs); }
+.catalog-page .product-card .image-placeholder { flex-direction: column; gap: var(--space-xs); border: 1px dashed var(--line); }
+.catalog-page .product-card .image-placeholder svg { flex: none; }
+
+/* Stock pill: a dot and the status. In stock is green, low stock keeps the text color with an amber dot, out of
+   stock is red. The pill sits on --bg so the green text keeps its contrast. */
+.catalog-page .product-card .stock { display: inline-flex; align-items: center; gap: var(--space-xs); align-self: flex-start;
+  padding: var(--space-xxs) var(--space-sm); border: 1px solid var(--line); border-radius: var(--radius-full); background: var(--bg); }
+.catalog-page .product-card .stock::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: var(--radius-full);
+  background: currentColor; }
+.catalog-page .product-card .stock--low { color: var(--fg); }
+.catalog-page .product-card .stock--low::before { background: var(--focus); }
+
+/* Loading: grey cards in the real grid. The bars shimmer (request-states.css) unless motion is reduced. */
+.catalog-page .product-card--skeleton { gap: var(--space-sm); height: 100%; }
+.catalog-page .skeleton-bar--media { width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: var(--radius-tile); }
+.catalog-page .product-card--skeleton .skeleton-bar--title { width: 70%; }
+.catalog-page .skeleton-bar--price { width: 35%; height: 22px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .catalog-page .product-card { transition: none; }
+  .catalog-page .product-card:hover { transform: none; }
+}

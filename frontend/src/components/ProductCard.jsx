@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { addCartItem } from "../lib/cart-api.js";
 import { addToCartError, withCsrfRetry } from "../lib/add-to-cart.js";
-import { formatPrice, productImageUrls, ratingSummary, specRow, stockStatus } from "../lib/product-display.js";
+import { productImageUrls, ratingSummary, specRow, stockPill } from "../lib/product-display.js";
 import { discountPercent } from "../lib/pricing.js";
 import { canUseCart } from "../lib/role-routes.js";
 import { starRow } from "../lib/stars.js";
@@ -30,7 +30,7 @@ export default function ProductCard({ product, showDiscount = false }) {
   const images = productImageUrls(product.imageUrl, product.imageUrls, 4);
   const imageUrl = images[Math.min(shownImage, images.length - 1)] ?? null;
   const spec = specRow(product);
-  const stock = stockStatus(product.stockQuantity);
+  const stock = stockPill(product.stockQuantity);
   const rating = ratingSummary(product);
   const percent = showDiscount ? discountPercent(product.price, product.listPrice) : null;
   // The cart API answers 403 to staff, so they get no cart button (the header hides their cart the same way).
@@ -59,13 +59,28 @@ export default function ProductCard({ product, showDiscount = false }) {
   return (
     <li>
       <Card as="article" className="product-card">
-        {percent && <Badge className="product-card-badge" aria-label={`${percent} percent off`}>−{percent}%</Badge>}
-        {imageUrl && !imageFailed ? (
-          <img className="product-image" src={imageUrl} alt={product.name} loading="lazy"
-            onError={() => setImageFailed(true)} />
-        ) : (
-          <div className="image-placeholder">No image available</div>
-        )}
+        {/* SCRUM-176: the image frame holds the sale badge on its corner. The placeholder has an icon and the same text. */}
+        <div className="product-media">
+          {imageUrl && !imageFailed ? (
+            <img className="product-image" src={imageUrl} alt={product.name} loading="lazy"
+              onError={() => setImageFailed(true)} />
+          ) : (
+            <div className="image-placeholder">
+              <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" focusable="false">
+                <rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                <circle cx="9" cy="10" r="1.8" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                <path d="M4 18l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+              <span>No image available</span>
+            </div>
+          )}
+          {percent !== null && (
+            <Badge className="product-card-badge">
+              <span aria-hidden="true">−{percent}%</span>
+              <span className="ui-visually-hidden">{percent} percent off</span>
+            </Badge>
+          )}
+        </div>
         {images.length > 1 && (
           <div className="product-card-thumbs">
             {images.map((url, index) => (
@@ -87,7 +102,7 @@ export default function ProductCard({ product, showDiscount = false }) {
           {rating.rated && <span className="ui-visually-hidden">{rating.label}</span>}
         </p>}
         <p className="price"><Price price={product.price} listPrice={product.listPrice} /></p>
-        <p className={stock.inStock ? "stock" : "stock out-of-stock"}>{stock.text}</p>
+        <p className={`stock stock--${stock.tone}${stock.inStock ? "" : " out-of-stock"}`}>{stock.text}</p>
         {added && (
           <p role="status" className="product-card-message">
             Added to your cart. <Link to="/cart">View cart</Link>
