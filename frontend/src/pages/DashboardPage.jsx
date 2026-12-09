@@ -110,7 +110,8 @@ export default function DashboardPage() {
           <p className="role-home-sub">My account · {account.email}</p>
         </header>
         <DashboardBody key={account.id} />
-        <nav aria-label="Shortcuts">
+        <h2 id="shortcuts-title" className="dash-heading">Shortcuts</h2>
+        <nav aria-labelledby="shortcuts-title">
           <ul className="role-home-grid">
             {roleLinks(account.role).map(([to, label, text]) => <li key={to}>
               <Link className="role-home-card" to={to}>

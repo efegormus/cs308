@@ -215,7 +215,8 @@
 .home-page .home-hero-lead { margin: 0; font: var(--type-body-md); font-size: 18px; color: var(--header-fg-soft); }
 .home-page .home-hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-xs); }
 .home-page .home-hero a.ui-button { color: var(--accent-fg); text-decoration: none; }
-.home-page .home-hero a.home-hero-start { padding-inline: var(--space-xxl); background: var(--header-accent); }
+/* White text on --header-accent (#3b78f5) is 4.05:1; mixed with 15% black it is 5.3:1 (SCRUM-220, tested in home-styles.test.js). */
+.home-page .home-hero a.home-hero-start { padding-inline: var(--space-xxl); background: color-mix(in srgb, var(--header-accent) 85%, black); }
 .home-page .home-hero a.home-hero-start:hover { background: var(--accent); box-shadow: 0 0 0 4px var(--header-accent-ring); }
 .home-page .home-hero a.ui-button--secondary { background: transparent; color: var(--header-fg); box-shadow: inset 0 0 0 1px var(--header-fg-soft); }
 .home-page .home-hero a.ui-button--secondary:hover { background: var(--header-hover); }

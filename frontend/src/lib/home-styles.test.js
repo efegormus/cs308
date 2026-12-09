@@ -28,3 +28,24 @@ test("the home grids get fewer columns at 1024px and 480px", () => {
 test("the category cards stop moving with reduced motion", () => {
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^@]*\.home-category-card:hover \{ transform: none; \}/);
 });
+
+// SCRUM-220: white text on the Start shopping button must reach 4.5:1 (WCAG AA for normal text).
+const luminance = ([red, green, blue]) => {
+  const linear = value => { const channel = value / 255; return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+};
+const contrast = (a, b) => { const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (light + 0.05) / (dark + 0.05); };
+const hex = value => [1, 3, 5].map(index => parseInt(value.slice(index, index + 2), 16));
+
+test("the Start shopping button's blue gives white text a contrast of at least 4.5:1", () => {
+  const tokens = read("styles/design-system.css");
+  const headerAccent = hex(tokens.match(/--header-accent:\s*(#[0-9a-fA-F]{6})/)[1]);
+  const rule = css.match(/a\.home-hero-start \{([^}]*)\}/)[1];
+  const mix = rule.match(/background:\s*color-mix\(in srgb, var\(--header-accent\) (\d+)%, black\)/);
+  assert.ok(mix, "the button background is --header-accent mixed with black");
+  const share = Number(mix[1]) / 100;
+  const background = headerAccent.map(channel => channel * share);
+  assert.ok(contrast(background, [255, 255, 255]) >= 4.5, String(contrast(background, [255, 255, 255])));
+  // The plain accent was 4.05:1, which is the reason for the mix.
+  assert.ok(contrast(headerAccent, [255, 255, 255]) < 4.5);
+});
