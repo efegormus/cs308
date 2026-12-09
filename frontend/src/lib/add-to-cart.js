@@ -56,3 +56,15 @@ export function addToCartError(status) {
   if (status === 400) return "Your session expired. Please try again.";
   return "The product could not be added. Please try again.";
 }
+
+// SCRUM-185: the − and + of the quantity pill. stepQuantity gives the text after one step from what the box holds
+// (an empty or unreadable box counts as 1), kept between 1 and max. canStep says whether that step changes anything,
+// so a button at the limit is disabled.
+export function stepQuantity(text, delta, max) {
+  const current = quantityToAdd(text, max) ?? 1;
+  return String(Math.min(Math.max(current + delta, 1), Math.max(max, 1)));
+}
+
+export function canStep(text, delta, max) {
+  return max > 0 && stepQuantity(text, delta, max) !== String(quantityToAdd(text, max) ?? 1);
+}
