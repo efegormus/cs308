@@ -70,10 +70,13 @@ export function validateName(value) {
   return name.length > 100 ? "Use at most 100 characters." : "";
 }
 
-// The backend's check is stricter than validateEmail. Its 400 answer is shown under the field.
+// A new account needs a domain with a dot (SCRUM-203), as the backend checks; validateEmail stays loose so that an
+// existing address such as user@localhost can still log in. The backend's 400 answer is shown under the field.
 export function validateRegisterEmail(value) {
   const message = validateEmail(value);
   if (message) return message;
+  const domain = String(value).trim().split("@").pop();
+  if (!/^[^.]+(?:\.[^.]+)+$/.test(domain)) return "Enter a valid email address.";
   return String(value).trim().length > 254 ? "Use at most 254 characters." : "";
 }
 
@@ -87,8 +90,8 @@ export function validateConfirmPassword(password, confirmPassword) {
   return password === confirmPassword ? "" : "Passwords do not match.";
 }
 
-// TC kimlik number: 11 digits, the first is not 0, and the last two are check digits. The backend only requires a
-// value of at most 64 characters for now.
+// TC kimlik number: 11 digits, the first is not 0, and the last two are check digits. The backend checks the same rule
+// on registration and when the tax ID changes (SCRUM-203).
 export function validateTaxId(value) {
   const taxId = String(value ?? "").trim();
   if (!taxId) return "Enter your tax ID.";

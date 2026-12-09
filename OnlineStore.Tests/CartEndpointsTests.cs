@@ -367,7 +367,7 @@ public partial class CartEndpointsTests
     private static async Task<long> LoginNewCustomerAsync(HttpClient client)
     {
         var register = await PostAsync(client, "/api/auth/register",
-            new RegisterRequest("Cart Customer", "cart@example.com", "TAX-1", "1 Example Street", Password));
+            new RegisterRequest("Cart Customer", "cart@example.com", "10000000146", "1 Example Street", Password));
         Assert.Equal(HttpStatusCode.Created, register.StatusCode);
         var userId = (await register.Content.ReadFromJsonAsync<AccountDto>())!.Id;
         var login = await PostAsync(client, "/api/auth/login", new LoginRequest("cart@example.com", Password));

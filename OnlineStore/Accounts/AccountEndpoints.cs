@@ -46,7 +46,7 @@ public static class AccountEndpoints
         auth.MapPost("/register", async (RegisterRequest input, AccountService accounts, CancellationToken ct) =>
         {
             var profile = new CustomerProfileInput(input.Name, input.Email, input.TaxId, input.HomeAddress);
-            var errors = CustomerProfileValidation.Validate(profile);
+            var errors = CustomerProfileValidation.ValidateSubmitted(profile);
             if (!PasswordService.IsValidNewPassword(input.Password))
                 errors["password"] = ["Use a password between 12 and 128 characters."];
             if (errors.Count != 0) return Results.ValidationProblem(errors);
@@ -130,7 +130,8 @@ public static class AccountEndpoints
             if (user is null) return Results.Unauthorized();
             // The stored email goes through the same validation, so every field limit stays in CustomerProfileValidation.
             var profile = new CustomerProfileInput(input.Name, user.Email, input.TaxId, input.HomeAddress);
-            var errors = CustomerProfileValidation.Validate(profile);
+            // SCRUM-203: the tax ID must be a valid TC kimlik number unless it is the value already stored.
+            var errors = CustomerProfileValidation.ValidateSubmitted(profile, user.TaxId, user.Email);
             if (errors.Count != 0) return Results.ValidationProblem(errors);
 
             var before = (user.Name, user.TaxId, user.HomeAddress);

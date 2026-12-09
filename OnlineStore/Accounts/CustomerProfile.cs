@@ -38,6 +38,43 @@ public static class CustomerProfileValidation
         return errors;
     }
 
+    // SCRUM-203: what a person submits through the registration form or the profile form. On top of Validate it checks
+    // the TC kimlik number and requires a dot in the domain part of the email, the same rules as the browser forms.
+    // A value that equals the stored one is kept as it is (demo and older accounts have tax IDs like DEMO-TAX-...),
+    // so a person can still change only their name or address.
+    public static Dictionary<string, string[]> ValidateSubmitted(CustomerProfileInput profile, string? currentTaxId = null, string? currentEmail = null)
+    {
+        var errors = Validate(profile);
+        var taxId = profile.TaxId?.Trim();
+        if (!errors.ContainsKey("taxId") && taxId != currentTaxId && !IsValidTcKimlik(taxId))
+            errors["taxId"] = [InvalidTaxId];
+        var email = profile.Email?.Trim();
+        if (!errors.ContainsKey("email") && email != currentEmail && !HasDomainWithDot(email))
+            errors["email"] = [InvalidEmail];
+        return errors;
+    }
+
+    public const string InvalidTaxId = "Enter a valid 11-digit TC kimlik number.";
+    public const string InvalidEmail = "Enter a valid email address.";
+
+    // 11 digits, the first is not 0, the 10th digit is (7 x the sum of the digits at the odd places minus the sum at
+    // the even places) mod 10 and the 11th is the sum of the first ten digits mod 10.
+    public static bool IsValidTcKimlik(string? value)
+    {
+        if (value is null || value.Length != 11 || value[0] == '0' || !value.All(char.IsAsciiDigit)) return false;
+        var d = value.Select(c => c - '0').ToArray();
+        var odd = d[0] + d[2] + d[4] + d[6] + d[8];
+        var even = d[1] + d[3] + d[5] + d[7];
+        return d[9] == (((odd * 7 - even) % 10) + 10) % 10 && d[10] == (odd + even + d[9]) % 10;
+    }
+
+    private static bool HasDomainWithDot(string? email)
+    {
+        var domain = email?[(email.LastIndexOf('@') + 1)..];
+        return !string.IsNullOrEmpty(domain) && domain.Contains('.') && !domain.StartsWith('.') && !domain.EndsWith('.')
+            && !domain.Contains("..");
+    }
+
     public static void Apply(User user, CustomerProfileInput profile)
     {
         if (Validate(profile).Count != 0)

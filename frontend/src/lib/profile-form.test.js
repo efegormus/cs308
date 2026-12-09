@@ -33,10 +33,24 @@ test("validateProfile reports empty and too long fields with the backend's limit
   assert.equal(validateProfile({ ...complete, name: ` ${"a".repeat(100)} ` }).name, "");
 });
 
-test("the profile's tax ID check accepts older tax IDs that are not TC kimlik numbers", () => {
-  assert.equal(validateProfileTaxId("TAX-123"), "");
-  assert.equal(validateProfileTaxId(" 12345678901 "), "");
-  assert.equal(validateProfileTaxId("1".repeat(64)), "");
+test("a changed tax ID must be a valid TC kimlik number, but the stored value is kept as it is (SCRUM-203)", () => {
+  const invalid = "Enter a valid 11-digit TC kimlik number.";
+  for (const value of ["TAX-123", "12345", "abc", "00000000000", "1234567890a", "12345678901"]) {
+    assert.equal(validateProfileTaxId(value, "10000000146"), invalid, value);
+  }
+  assert.equal(validateProfileTaxId(" 10000000146 ", ""), "");
+  // An older or demo account keeps its value and can still change only the name or the address.
+  assert.equal(validateProfileTaxId("DEMO-TAX-Customer", "DEMO-TAX-Customer"), "");
+  assert.equal(validateProfileTaxId(" DEMO-TAX-Customer ", "DEMO-TAX-Customer"), "");
+  assert.equal(validateProfileTaxId("DEMO-TAX-Other", "DEMO-TAX-Customer"), invalid);
+  assert.equal(validateProfile({ ...complete, taxId: "DEMO-TAX-Customer" }, "DEMO-TAX-Customer").taxId, "");
+  assert.equal(validateProfile({ ...complete, taxId: "DEMO-TAX-Customer" }, "10000000146").taxId, invalid);
+  assert.equal(validateProfileTaxId("1".repeat(65), "1".repeat(65)), "Use at most 64 characters.");
+});
+
+test("the server's TC kimlik message is shown under the tax ID field", () => {
+  assert.deepEqual(profileFieldErrors({ taxId: ["Enter a valid 11-digit TC kimlik number."] }),
+    { taxId: "Enter a valid 11-digit TC kimlik number." });
 });
 
 test("the request body holds the three fields, trimmed", () => {
