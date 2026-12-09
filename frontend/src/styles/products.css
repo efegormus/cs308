@@ -148,7 +148,7 @@
 
 /* SCRUM-126: rating line on the product card */
 .catalog-page .product-card .product-rating { display: flex; align-items: center; gap: var(--space-xs, 8px); margin: 0; font: var(--type-caption); color: var(--muted); }
-.catalog-page .product-card .product-rating .review-stars { font-size: 16px; }
+.catalog-page .product-card .product-rating .review-stars { font-size: 16px; color: var(--star); } /* SCRUM-184: the page's gold */
 .catalog-page .product-card .product-rating--none { font-style: normal; }
 
 /* SCRUM-176: catalog visual polish, design option A (clean and calm). Tokens only; the motion stops for
@@ -188,7 +188,43 @@
 .catalog-page .product-card--skeleton .skeleton-bar--title { width: 70%; }
 .catalog-page .skeleton-bar--price { width: 35%; height: 22px; }
 
+/* SCRUM-184: the wishlist heart on the picture's top right (ProductCardHeart). A 44px touch target holds a 40px disc of
+   see-through --header; the outline is --header-fg and the saved heart fills with --heart. .card-heart is display:
+   contents, so the button and the note are placed in .product-media, which keeps the card's height. */
+.catalog-page .card-heart { display: contents; }
+.catalog-page .card-heart-button {
+  position: absolute; top: var(--space-xxs); right: var(--space-xxs); z-index: 2; display: grid; place-items: center;
+  width: var(--touch-target); height: var(--touch-target); padding: 0; border: 0; border-radius: var(--radius-full);
+  background: transparent; color: var(--header-fg); cursor: pointer;
+  transition: transform var(--product-press) var(--ease-standard);
+}
+.catalog-page .card-heart-button::before {
+  content: ""; position: absolute; inset: 2px; border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--header) 55%, transparent); transition: background-color var(--dur-fast) var(--ease-standard);
+}
+.catalog-page .card-heart-button .wishlist-heart { position: relative; fill: transparent; transition: fill var(--dur-fast) var(--ease-standard); }
+.catalog-page .card-heart-button[aria-pressed="true"] .wishlist-heart { fill: var(--heart); }
+.catalog-page .card-heart-button:hover:not(:disabled)::before { background: color-mix(in srgb, var(--header) 75%, transparent); }
+.catalog-page .card-heart-button:active:not(:disabled) { transform: scale(0.9); }
+.catalog-page .card-heart-button:disabled { cursor: default; opacity: 0.7; }
+.catalog-page .card-heart-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; }
+/* The guest's login note (and an error) under the heart, inside the picture's width; it fades like the product page's
+   note (product-note-life, product-detail.css) and leaves the page. Hover and focus pause it. */
+.catalog-page .card-heart-note {
+  position: absolute; top: calc(var(--touch-target) + var(--space-xs)); right: var(--space-xxs); z-index: 3;
+  width: max-content; max-width: calc(100% - 2 * var(--space-xxs)); box-sizing: border-box;
+  margin: 0; padding: var(--space-xs) var(--space-sm); border: 1px solid var(--line); border-radius: var(--radius-tile);
+  background: var(--surface); box-shadow: var(--shadow-menu); color: var(--fg); font: var(--type-body-sm);
+  animation: product-note-life var(--product-note-life) linear forwards;
+}
+.catalog-page .card-heart-note:is(:hover, :focus-within) { animation-play-state: paused; }
+.catalog-page .card-heart-note a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
+.catalog-page .card-heart-error { color: var(--danger); }
+
 @media (prefers-reduced-motion: reduce) {
   .catalog-page .product-card { transition: none; }
   .catalog-page .product-card:hover { transform: none; }
+  .catalog-page .card-heart-button, .catalog-page .card-heart-button::before, .catalog-page .card-heart-button .wishlist-heart { transition: none; }
+  .catalog-page .card-heart-button:active:not(:disabled) { transform: none; }
+  .catalog-page .card-heart-note { animation-name: product-note-hold; }
 }

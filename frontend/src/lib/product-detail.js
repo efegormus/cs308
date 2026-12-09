@@ -52,3 +52,19 @@ export function glanceItems(product) {
     { label: "Brand", value: text(product?.brandName) }
   ];
 }
+
+/**
+ * What a product card hands the product page in its link's state (SCRUM-184): { product, shownImage }. Used only when
+ * it is a usable product with the id the address asks for (an old state or a mistyped address never shows another
+ * product); shownImage falls back to 0. Returns null otherwise.
+ */
+export function cardHandoff(state, id) {
+  const product = state?.product;
+  // The checks of catalog-api.js isValidProduct (that module imports this one, so they are not imported back).
+  const usable = Number.isInteger(product?.id) && typeof product.name === "string"
+    && Number.isFinite(product.price) && product.price >= 0
+    && Number.isInteger(product.stockQuantity) && product.stockQuantity >= 0;
+  if (id === null || !usable || product.id !== id) return null;
+  const shownImage = Number.isSafeInteger(state.shownImage) && state.shownImage >= 0 ? state.shownImage : 0;
+  return { product, shownImage };
+}

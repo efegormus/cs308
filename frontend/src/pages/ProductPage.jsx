@@ -1,17 +1,26 @@
-import { useCallback, useEffect } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useCallback, useEffect, useLayoutEffect } from "react";
+import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import ProductDetail from "../components/ProductDetail.jsx";
 import { ErrorState, LoadingState } from "../components/RequestStates.js";
 import { fetchProduct } from "../lib/catalog-api.js";
-import { isLoadedProduct, parseProductId } from "../lib/product-detail.js";
+import { cardHandoff, isLoadedProduct, parseProductId } from "../lib/product-detail.js";
+import { productPageReady } from "../lib/product-transition.js";
 import { useRequest } from "../lib/useRequest.js";
 import "../styles/request-states.css";
 import "../styles/product-detail.css";
+import "../styles/product-transition.css";
 
 // The product detail page (SCRUM-110), opened as /product?id=3. It loads GET /api/products/{id}.
+// SCRUM-184: a product card's link brings the card's product and the picture it showed (location.state). Then the page
+// draws that product at once (the picture, name and price; the rest fills in when the API answers, and the API's product
+// replaces it), opens at the top, and tells a waiting view transition that it is drawn. Opened from a URL, it loads as
+// before.
 export default function ProductPage() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const navigationType = useNavigationType();
   const id = parseProductId(searchParams.get("id"));
+  const handoff = cardHandoff(location.state, id);
   const { status, data, error, run, cancel } = useRequest();
 
   // fetchProduct returns null for an unknown product. The hook only accepts a non-null result, so it is wrapped.
@@ -26,8 +35,18 @@ export default function ProductPage() {
     return cancel;
   }, [id, load, cancel]);
 
-  const product = status === "success" ? data.product : null;
-  const notFound = id === null || (status === "success" && product === null);
+  // Coming from a card the page starts at the top, before it is painted, so the transition's new picture is in view.
+  // Back and forward keep the browser's own scroll. (A general scroll reset on every route is SCRUM-211's.)
+  const fromCard = handoff !== null && navigationType !== "POP";
+  useLayoutEffect(() => {
+    if (!fromCard) return;
+    window.scrollTo(0, 0);
+    productPageReady(id);
+  }, [fromCard, id, location.key]);
+
+  const loaded = status === "success" ? data.product : null;
+  const product = loaded ?? (status === "error" ? null : handoff?.product ?? null);
+  const notFound = id === null || (status === "success" && loaded === null);
 
   return (
     <div className="route-page catalog-page product-page">
@@ -35,10 +54,12 @@ export default function ProductPage() {
       <main id="main-content">
         <p className="back-link"><Link to="/products">&larr; Back to all products</Link></p>
         <div aria-busy={status === "loading"}>
-          {status === "loading" && <LoadingState label="Loading product…" />}
+          {status === "loading" && !product && <LoadingState label="Loading product…" />}
           {status === "error" && <ErrorState error={error} onRetry={load} />}
           {notFound && <p role="status">This product could not be found.</p>}
-          {product && <ProductDetail key={product.id} product={product} />}
+          {product && !notFound && (
+            <ProductDetail key={product.id} product={product} initialImage={handoff?.shownImage ?? 0} />
+          )}
         </div>
       </main>
     </div>

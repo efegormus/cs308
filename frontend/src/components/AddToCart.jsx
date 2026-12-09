@@ -5,9 +5,9 @@ import { addCartItem } from "../lib/cart-api.js";
 import {
   addToCartError, canStep, maxAddQuantity, quantityLimitNote, quantityToAdd, settledQuantityText, stepQuantity
 } from "../lib/add-to-cart.js";
-import { bumpBadge, flightStart, flyTo, holdBadge } from "../lib/fly.js";
+import { bumpBadge, flyPicture, holdBadge } from "../lib/fly.js";
 import { reducedMotion } from "../lib/motion.js";
-import { CART_FLIGHT_SIZE, PRODUCT_MOTION } from "../lib/product-motion.js";
+import { PRODUCT_MOTION } from "../lib/product-motion.js";
 import Button from "./ui/Button.jsx";
 import Input from "./ui/Input.jsx";
 import "../styles/add-to-cart.css";
@@ -56,27 +56,13 @@ export default function AddToCart({ product, flightSource }) {
     }
   }
 
-  function startFlight() {
-    const picture = flightSource?.();
-    if (!picture) return null;
-    const copy = picture.tagName === "IMG" ? Object.assign(new Image(), { src: picture.currentSrc || picture.src, alt: "" })
-      : picture.cloneNode(true);
-    copy.removeAttribute?.("style");
-    copy.className = "fly-picture";
-    return flyTo({
-      badge: "cart", copy, duration: PRODUCT_MOTION.cartFlight, size: CART_FLIGHT_SIZE,
-      fromRect: flightStart(picture.getBoundingClientRect(), addButton.current?.getBoundingClientRect(),
-        { width: window.innerWidth, height: window.innerHeight })
-    });
-  }
-
   async function add() {
     if (quantity === null) return;
     setQuantityText(String(quantity));
     setBusy(true);
     setError(null);
     setAdded(null);
-    const flight = startFlight();
+    const flight = flyPicture({ picture: flightSource?.(), button: addButton.current });
     const release = flight ? holdBadge("cart") : null;
     try {
       let cart;

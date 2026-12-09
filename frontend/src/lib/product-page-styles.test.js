@@ -12,7 +12,67 @@ test("only the large picture carries the view-transition name, product-image-<id
   // The picture or, when it is missing, its placeholder: one of the two is on the page.
   assert.equal(detail.match(/style=\{transitionName\}/g).length, 2);
   assert.match(detail, /\? \(\s*<img ref=\{picture\} className="product-image"[\s\S]*?\) : <div ref=\{picture\} className="image-placeholder"/);
-  assert.doesNotMatch(read("components/ProductCard.jsx"), /viewTransitionName/, "the card is SCRUM-184's");
+});
+
+// SCRUM-184 changes the rule of SCRUM-185 deliberately: the card may carry the name too, but never in its markup (Deals
+// and Popular can show one product twice, and two elements with one name cancel the transition). It is put on the
+// clicked card's picture through a ref at the click, by lib/product-transition.js, and taken off again.
+test("the card's picture gets the name only at the click, through a ref", () => {
+  const card = read("components/ProductCard.jsx");
+  assert.doesNotMatch(card, /viewTransitionName|view-transition-name/, "no name in the card's markup or style");
+  assert.match(card, /<img ref=\{picture\} className="product-image"/);
+  assert.match(card, /<div ref=\{picture\} className="image-placeholder">/);
+  assert.match(card, /startProductTransition\(\{ event, id: product\.id, picture: picture\.current,/);
+  assert.match(card, /<Link to=\{href\} state=\{linkState\} onClick=\{openProduct\}>/);
+  assert.match(card, /const linkState = \{ product, shownImage \};/);
+  assert.match(read("lib/product-transition.js"), /picture\.style\.viewTransitionName = name;/);
+});
+
+test("the product page draws the card's product at once and opens at the top", () => {
+  const page = read("pages/ProductPage.jsx");
+  assert.match(page, /const handoff = cardHandoff\(location\.state, id\);/);
+  assert.match(page, /initialImage=\{handoff\?\.shownImage \?\? 0\}/);
+  assert.match(page, /useLayoutEffect\(\(\) => \{\s*if \(!fromCard\) return;\s*window\.scrollTo\(0, 0\);\s*productPageReady\(id\);/);
+  assert.match(page, /status === "loading" && !product && <LoadingState/);
+});
+
+test("the card's heart sits in the picture frame, is named by the product and is a 44px target", () => {
+  const card = read("components/ProductCard.jsx");
+  assert.match(card, /<div className="product-media">[\s\S]*<ProductCardHeart product=\{product\} \/>\s*<\/div>/);
+  const heart = read("components/ProductCardHeart.jsx");
+  assert.match(heart, /if \(role === "staff"\) return null;/);
+  assert.match(heart, /aria-label=\{heartLabel\(product\.name, saved === true\)\}\s*aria-pressed=\{saved === true\}/);
+  assert.match(heart, /className="card-heart-note" role="status"/);
+  assert.match(heart, /Log in with a customer account<\/Link> to use a wishlist\./);
+  const css = read("styles/products.css");
+  assert.match(css, /\.card-heart-button \{[^}]*position: absolute; top: var\(--space-xxs\); right: var\(--space-xxs\);[^}]*width: var\(--touch-target\); height: var\(--touch-target\)/);
+  assert.match(css, /\.card-heart-button::before \{[^}]*inset: 2px;[^}]*background: color-mix\(in srgb, var\(--header\) 55%, transparent\)/);
+  assert.match(css, /\.card-heart-button\[aria-pressed="true"\] \.wishlist-heart \{ fill: var\(--heart\); \}/);
+  // The note is absolute in the picture frame (the card moves on hover, so never fixed) and as wide as the frame at most.
+  assert.match(css, /\.card-heart-note \{\s*position: absolute;[^}]*max-width: calc\(100% - 2 \* var\(--space-xxs\)\)/);
+  assert.match(css, /\.card-heart-note \{[^}]*animation: product-note-life var\(--product-note-life\) linear forwards;/);
+  assert.doesNotMatch(css, /card-heart[^{]*\{[^}]*position: fixed/);
+  assert.match(css, /\.product-rating \.review-stars \{[^}]*color: var\(--star\);/);
+  assert.match(read("styles/reviews.css"), /\.review-stars \{ color: var\(--accent\);/, "the shared rule stays");
+});
+
+test("the product page's heart and the card's heart share one behaviour and one wishlist request", () => {
+  for (const file of ["components/WishlistButton.jsx", "components/ProductCardHeart.jsx"]) {
+    const source = read(file);
+    assert.match(source, /useWishlistHeart\(/, file);
+    assert.doesNotMatch(source, /fetchWishlist|addWishlistItem|flyTo/, file);
+  }
+  const hook = read("hooks/useWishlistHeart.js");
+  assert.match(hook, /wishlistStore\(\)/);
+  assert.doesNotMatch(hook, /fetchWishlist/);
+  assert.match(read("hooks/useWishlistCount.js"), /store\.load\(accountKey, \{ fresh: true \}\)/);
+});
+
+test("the card's Add to cart flies the picture to the cart like the product page's", () => {
+  const card = read("components/ProductCard.jsx");
+  assert.match(card, /const flight = flyPicture\(\{ picture: picture\.current, button: actions\.current \}\);/);
+  assert.match(card, /flight\?\.cancel\(\);\s*release\?\.\(false\);/);
+  assert.match(read("components/AddToCart.jsx"), /flyPicture\(\{ picture: flightSource\?\.\(\), button: addButton\.current \}\)/);
 });
 
 test("the gallery keeps SCRUM-197's thumbnails in a 4-column strip and stays in view on wide screens", () => {
