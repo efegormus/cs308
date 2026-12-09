@@ -56,6 +56,11 @@ const SECTIONS = {
         self.assertIn((None, "/product?id=7"), plan["/product"])
         self.assertEqual(plan["/order-confirmation"], [("customer", "/order-confirmation?orderId=9")])
 
+    def test_the_product_list_is_also_visited_with_the_longest_search_word(self):
+        plan = visit_plan(7, 9, {})
+        self.assertIn((None, "/products?search=" + "a" * 100), plan["/products"])
+        self.assertIn((None, "/products"), plan["/products"])
+
     def test_table_names_the_widest_element_only_on_overflow(self):
         table = format_table([
             {"path": "/cart", "account": None, "width": 375, "ok": True, "scrollWidth": 375, "clientWidth": 375,

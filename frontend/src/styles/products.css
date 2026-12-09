@@ -30,7 +30,8 @@
 /* Search results heading (SCRUM-165): the quoted query bold, "search results" in normal weight. */
 .catalog-page .catalog-search-title { font-weight: 400; }
 .catalog-page .catalog-search-title strong { font-weight: 600; }
-.catalog-page .catalog-status { margin: 0; font: var(--type-body-sm); color: var(--muted); }
+/* The status line repeats what was searched ("No results for “…”."), so a long word must wrap and never widen the page (SCRUM-208). */
+.catalog-page .catalog-status { margin: 0; font: var(--type-body-sm); color: var(--muted); overflow-wrap: anywhere; }
 .catalog-page .catalog-chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: var(--space-md) 0 0; padding: 0;
   list-style: none; }
 .catalog-page .catalog-chip { display: inline-flex; align-items: center; gap: var(--space-xs); max-width: 100%;
@@ -76,7 +77,7 @@
 
 /* Results and sections */
 .catalog-page .catalog-results { min-width: 0; }
-.catalog-page .empty-hint { margin: 0 0 var(--space-md); color: var(--muted); }
+.catalog-page .empty-hint { margin: 0 0 var(--space-md); color: var(--muted); overflow-wrap: anywhere; }
 .catalog-page .category-section + .category-section { margin-top: var(--space-xxl); }
 .catalog-page .category-section { scroll-margin-top: calc(var(--header-height) + var(--space-md)); }
 .catalog-page .category-section-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;

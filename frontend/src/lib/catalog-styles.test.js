@@ -65,3 +65,15 @@ test("the empty-results hint comes right after the status line and before the fi
   assert.ok(status > 0 && hint > status && filters > hint, `status ${status}, hint ${hint}, filters ${filters}`);
   assert.equal(page.split('className="empty-hint"').length - 1, 1, "the hint is written once");
 });
+
+// SCRUM-208: a long search word without spaces is repeated in the title, the breadcrumb, the status line ("No results for
+// “…”.") and the hint. Each of them must wrap, or the page grew to 807 px at 375 px and scrolled sideways.
+test("every text that repeats the search word wraps a long word instead of widening the page", () => {
+  // Every rule block of a selector, found without a regular expression built from the selector.
+  const rulesOf = selector => css.split("}").filter(block => block.trim().startsWith(`${selector} {`));
+  for (const selector of [".catalog-page h1", ".catalog-page .catalog-status", ".catalog-page .empty-hint", ".catalog-page .catalog-breadcrumb li"]) {
+    const rules = rulesOf(selector);
+    assert.ok(rules.length > 0, `${selector} has no rule`);
+    assert.ok(rules.some(rule => /overflow-wrap:\s*anywhere/.test(rule)), `${selector} does not wrap a long word`);
+  }
+});

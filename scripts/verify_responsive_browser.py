@@ -114,6 +114,9 @@ def admin_sections(source):
     return sections
 
 
+LONG_SEARCH_WORD = "a" * 100
+
+
 def visit_plan(product_id, order_id, sections):
     """{route pattern: [(account or None for a guest, path), ...]}."""
     manage = [("productmanager", path) for path in sections.get("ProductManager", [])]
@@ -121,7 +124,9 @@ def visit_plan(product_id, order_id, sections):
     product = f"/product?id={product_id}"
     return {
         "/": [(None, "/")],
-        "/products": [(None, "/products")],
+        # A search word of 100 letters without a space is the longest the header search sends (SCRUM-208): the title, the
+        # breadcrumb and the "No results" line must wrap it and never widen the page.
+        "/products": [(None, "/products"), (None, f"/products?search={LONG_SEARCH_WORD}")],
         "/product": [(None, product), ("customer", product)],
         "/cart": [(None, "/cart"), ("customer", "/cart")],
         "/login": [(None, "/login")],
