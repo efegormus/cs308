@@ -37,7 +37,9 @@ export default function Header() {
   // Only a signed-in customer has a wishlist to count; a guest's wishlist link leads to the login (SCRUM-196).
   const showWishlist = canUseWishlist(role);
   const wishlistCount = useWishlistCount(authReady && Boolean(account) && showWishlist, `${location.pathname}|${account?.id ?? "guest"}`);
-  const wishlistBump = useBadgeBump(wishlistCount);
+  const wishlistBump = useBadgeBump(wishlistCount, "wishlist");
+  // The cart bubble bumps only when a product flies into the cart (SCRUM-185), not on every count change.
+  const cartBump = useBadgeBump(cartCount, "cart", { bumpOnChange: false });
   const wishlistBadge = countBadgeText(wishlistCount);
   const onCategories = useCallback(names => {
     setCategoryNames(current => (current.join("\n") === names.join("\n") ? current : names));
@@ -151,7 +153,10 @@ export default function Header() {
                   <circle cx="9.5" cy="19.5" r="1.5" fill="currentColor" />
                   <circle cx="17" cy="19.5" r="1.5" fill="currentColor" />
                 </svg>
-                {countBadgeText(cartCount) && <span className="site-cart-count" aria-hidden="true">{countBadgeText(cartCount)}</span>}
+                {countBadgeText(cartCount) && (
+                  <span key={cartBump} className={cartBump > 0 ? "site-cart-count is-bumping" : "site-cart-count"}
+                    aria-hidden="true">{countBadgeText(cartCount)}</span>
+                )}
               </NavLink>
             )}
           </nav>
