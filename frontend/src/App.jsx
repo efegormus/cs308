@@ -7,6 +7,7 @@ import DeliveriesPage from "./pages/DeliveriesPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import OrderConfirmationPage from "./pages/OrderConfirmationPage.jsx";
+import NotFoundPage from "./pages/NotFoundPage.jsx";
 import OrdersPage from "./pages/OrdersPage.jsx";
 import ProductPage from "./pages/ProductPage.jsx";
 import ProductsPage from "./pages/ProductsPage.jsx";
@@ -38,6 +39,7 @@ export default function App() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/manage/:section?" element={<AdminPanelPage />} />
           <Route path="/support" element={<SupportPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
     </BrowserRouter>
