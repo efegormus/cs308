@@ -18,7 +18,7 @@ public class CustomerProfileUpdateTests
 {
     private const string Password = "A long test passphrase!";
     private const string Email = "customer@example.com";
-    private static RegisterRequest Registration => new("Customer", Email, "TAX-123", "10 Example Street", Password);
+    private static RegisterRequest Registration => new("Customer", Email, "10000000146", "10 Example Street", Password);
     private static object Update => new { name = "  New Name  ", taxId = " 10000000146 ", homeAddress = " 22 New Street\nIstanbul " };
 
     [Fact]
@@ -48,7 +48,7 @@ public class CustomerProfileUpdateTests
         using var app = new ProfileApplication();
         using var client = await SignedInCustomerAsync(app);
         var withEmail = await SendAsync(client, HttpMethod.Put, "/api/customer/profile",
-            new { name = "New Name", taxId = "TAX-9", homeAddress = "Elsewhere", email = "attacker@example.com" });
+            new { name = "New Name", taxId = "11111111110", homeAddress = "Elsewhere", email = "attacker@example.com" });
         Assert.Equal(HttpStatusCode.BadRequest, withEmail.StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, HttpMethod.Put, "/api/customer/profile", Update)).StatusCode);
         var profile = await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile");
@@ -105,14 +105,14 @@ public class CustomerProfileUpdateTests
         Assert.Equal(Email, (await viaQuery.Content.ReadFromJsonAsync<CustomerProfileDto>())!.Email);
         // An ID in the body is an unknown property.
         var viaBody = await SendAsync(client, HttpMethod.Put, "/api/customer/profile",
-            new { id = otherId, name = "Hijacked", taxId = "TAX-0", homeAddress = "Nowhere" });
+            new { id = otherId, name = "Hijacked", taxId = "11111111110", homeAddress = "Nowhere" });
         Assert.Equal(HttpStatusCode.BadRequest, viaBody.StatusCode);
 
         using var check = app.Services.CreateScope();
         var other = (await check.ServiceProvider.GetRequiredService<StoreDbContext>().Users.Include(u => u.Addresses).ToListAsync())
             .Single(u => u.Id == otherId);
         Assert.Equal("Customer", other.Name);
-        Assert.Equal("TAX-123", other.TaxId);
+        Assert.Equal("10000000146", other.TaxId);
         Assert.Equal("10 Example Street", other.HomeAddress);
     }
 
@@ -137,7 +137,7 @@ public class CustomerProfileUpdateTests
     {
         using var app = new ProfileApplication();
         using var client = await SignedInCustomerAsync(app);
-        var body = new Dictionary<string, string?> { ["name"] = "Name", ["taxId"] = "TAX-1", ["homeAddress"] = "Street" };
+        var body = new Dictionary<string, string?> { ["name"] = "Name", ["taxId"] = "10000000146", ["homeAddress"] = "Street" };
         body[field] = value;
         var response = await SendAsync(client, HttpMethod.Put, "/api/customer/profile", body);
         await AssertFieldErrorAsync(response, field, "This field is required.");
@@ -151,13 +151,13 @@ public class CustomerProfileUpdateTests
     {
         using var app = new ProfileApplication();
         using var client = await SignedInCustomerAsync(app);
-        var body = new Dictionary<string, string?> { ["name"] = "Name", ["taxId"] = "TAX-1", ["homeAddress"] = "Street" };
+        var body = new Dictionary<string, string?> { ["name"] = "Name", ["taxId"] = "10000000146", ["homeAddress"] = "Street" };
         body[field] = new string('a', length);
         var response = await SendAsync(client, HttpMethod.Put, "/api/customer/profile", body);
         await AssertFieldErrorAsync(response, field, message);
         var profile = await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile");
         Assert.Equal("Customer", profile!.Name);
-        Assert.Equal("TAX-123", profile.TaxId);
+        Assert.Equal("10000000146", profile.TaxId);
     }
 
     [Fact]
@@ -171,6 +171,47 @@ public class CustomerProfileUpdateTests
             document.RootElement.EnumerateObject().Select(property => property.Name).ToArray());
         Assert.DoesNotContain("password", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("stamp", json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("12345")]
+    [InlineData("abc")]
+    [InlineData("00000000000")]
+    [InlineData("1234567890a")]
+    public async Task InvalidTaxId_Returns400WithTheFormMessageAndChangesNothing(string taxId)
+    {
+        using var app = new ProfileApplication();
+        using var client = await SignedInCustomerAsync(app);
+        var response = await SendAsync(client, HttpMethod.Put, "/api/customer/profile",
+            new { name = "Changed", taxId, homeAddress = "Elsewhere" });
+        await AssertFieldErrorAsync(response, "taxId", "Enter a valid 11-digit TC kimlik number.");
+        var profile = await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile");
+        Assert.Equal("Customer", profile!.Name);
+        Assert.Equal("10000000146", profile.TaxId);
+    }
+
+    [Fact]
+    public async Task AnUnchangedLegacyTaxId_CanStayWhileTheNameChanges_ButAnotherInvalidOneCannot()
+    {
+        using var app = new ProfileApplication();
+        using var client = await SignedInCustomerAsync(app);
+        using (var scope = app.Services.CreateScope())
+        {
+            // A demo or older account: the stored tax ID is not a TC kimlik number.
+            var db = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
+            (await db.Users.SingleAsync()).TaxId = "DEMO-TAX-Customer";
+            await db.SaveChangesAsync();
+        }
+        var kept = await SendAsync(client, HttpMethod.Put, "/api/customer/profile",
+            new { name = "Renamed", taxId = "DEMO-TAX-Customer", homeAddress = "Same street" });
+        Assert.Equal(HttpStatusCode.OK, kept.StatusCode);
+        var profile = await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile");
+        Assert.Equal(("Renamed", "DEMO-TAX-Customer"), (profile!.Name, profile.TaxId));
+
+        var other = await SendAsync(client, HttpMethod.Put, "/api/customer/profile",
+            new { name = "Renamed", taxId = "DEMO-TAX-Other", homeAddress = "Same street" });
+        await AssertFieldErrorAsync(other, "taxId", "Enter a valid 11-digit TC kimlik number.");
+        Assert.Equal("DEMO-TAX-Customer", (await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile"))!.TaxId);
     }
 
     [Fact]

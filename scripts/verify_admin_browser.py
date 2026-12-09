@@ -93,7 +93,7 @@ def verify(url, assembly, executable=None):
             for name, context in contexts.items():
                 response = post(context, "/api/auth/register", {
                     "name": f"Admin check {name}", "email": f"admin-{name}-{suffix}@example.com",
-                    "taxId": "BROWSER-TAX", "homeAddress": "Browser check address", "password": password})
+                    "taxId": "10000000146", "homeAddress": "Browser check address", "password": password})
                 assert response.status == 201, f"Fixture registration failed for {name}: {response.status}"
             for name, role in [("pm", "ProductManager"), ("sm", "SalesManager")]:
                 subprocess.run(["dotnet", str(assembly), "--set-role", f"admin-{name}-{suffix}@example.com", role],

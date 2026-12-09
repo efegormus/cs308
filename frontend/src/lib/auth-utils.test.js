@@ -124,7 +124,12 @@ test("validateRegisterEmail adds the 254 character limit to validateEmail", () =
   assert.equal(validateRegisterEmail(""), "Enter your email address.");
   assert.equal(validateRegisterEmail(null), "Enter your email address.");
   assert.equal(validateRegisterEmail("nope"), "Enter a valid email address.");
-  assert.equal(validateRegisterEmail("user@localhost"), "");
+  // A new account needs a dot in the domain (SCRUM-203); logging in with an older address like this stays possible.
+  for (const value of ["user@localhost", "a@b", "a@b.", "a@.com", "a@b..com"]) {
+    assert.equal(validateRegisterEmail(value), "Enter a valid email address.", value);
+  }
+  assert.equal(validateEmail("user@localhost"), "");
+  assert.equal(validateRegisterEmail("first.last+tag@example.co.uk"), "");
   const longest = `${"a".repeat(242)}@example.com`;
   assert.equal(longest.length, 254);
   assert.equal(validateRegisterEmail(longest), "");

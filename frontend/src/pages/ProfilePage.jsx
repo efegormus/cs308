@@ -77,7 +77,7 @@ function ProfileEditor({ account, returnUrl }) {
     if (!form.idle) return;
     form.setBanner("");
     setSaved(false);
-    if (showFieldErrors(validateProfile(values))) return;
+    if (showFieldErrors(validateProfile(values, profile?.taxId))) return;
     form.startRequest();
     let updated;
     try {

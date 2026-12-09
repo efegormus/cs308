@@ -17,7 +17,7 @@ namespace OnlineStore.Tests;
 public class AccountTests
 {
     private const string Password = "A long test passphrase!";
-    private static RegisterRequest Registration => new("Customer", "customer@example.com", "TAX-123", "10 Example Street", Password);
+    private static RegisterRequest Registration => new("Customer", "customer@example.com", "10000000146", "10 Example Street", Password);
 
     [Fact]
     public void Passwords_UseIndependentSaltsAndVerifyOnlyTheCorrectPassword()
@@ -57,7 +57,7 @@ public class AccountTests
         using var scope = app.Services.CreateScope();
         var user = await scope.ServiceProvider.GetRequiredService<StoreDbContext>().Users.SingleAsync();
         Assert.NotEqual(Password, user.PasswordHash);
-        Assert.Equal("TAX-123", user.TaxId);
+        Assert.Equal("10000000146", user.TaxId);
         Assert.Equal("10 Example Street", user.HomeAddress);
         Assert.Equal(UserRole.Customer, user.Role);
         Assert.NotEmpty(user.SecurityStamp);
@@ -168,6 +168,41 @@ public class AccountTests
         Assert.Contains("password", body);
     }
 
+    // SCRUM-203: the server checks the TC kimlik number and the email's domain, not only the browser form.
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("12345")]
+    [InlineData("00000000000")]
+    [InlineData("1234567890a")]
+    [InlineData("BROWSER-TAX")]
+    public async Task Registration_RejectsAnInvalidTaxIdWithTheFormMessage(string taxId)
+    {
+        using var app = new AccountApplication();
+        using var client = app.CreateClient();
+        var response = await PostAsync(client, "/api/auth/register", Registration with { TaxId = taxId });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("taxId", body);
+        Assert.Contains("Enter a valid 11-digit TC kimlik number.", body);
+        // Nothing was stored: the same email can still register with a valid number.
+        Assert.Equal(HttpStatusCode.Created, (await PostAsync(client, "/api/auth/register", Registration)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("a@b")]
+    [InlineData("user@localhost")]
+    [InlineData("a@b.")]
+    public async Task Registration_RejectsAnEmailWithoutADottedDomain(string email)
+    {
+        using var app = new AccountApplication();
+        using var client = app.CreateClient();
+        var response = await PostAsync(client, "/api/auth/register", Registration with { Email = email });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("email", body);
+        Assert.Contains("Enter a valid email address.", body);
+    }
+
     [Fact]
     public async Task Login_ProfileAndLogout_UseAnOwnerOnlySession()
     {
@@ -180,7 +215,7 @@ public class AccountTests
         Assert.Contains(login.Headers.GetValues("Set-Cookie"), value => value.StartsWith("OnlineStore.Session=") && value.Contains("httponly", StringComparison.OrdinalIgnoreCase));
         var profile = await client.GetFromJsonAsync<CustomerProfileDto>("/api/customer/profile?userId=999");
         Assert.Equal("customer@example.com", profile!.Email);
-        Assert.Equal("TAX-123", profile.TaxId);
+        Assert.Equal("10000000146", profile.TaxId);
         Assert.Equal("10 Example Street", profile.HomeAddress);
         Assert.Equal("no-store", (await client.GetAsync("/api/auth/me")).Headers.CacheControl!.ToString());
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/management/session")).StatusCode);

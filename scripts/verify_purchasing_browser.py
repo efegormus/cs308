@@ -141,7 +141,7 @@ def verify(url, assembly, executable=None, report=None, smtp_url=None):
             for context, prefix in [(customer, "buyer"), (manager, "manager")]:
                 response = post(context, "/api/auth/register", {
                     "name": f"{prefix} Browser", "email": f"{prefix}-{suffix}@example.com",
-                    "taxId": "BROWSER-TAX", "homeAddress": "<img src=x onerror=alert(1)> Original browser address", "password": password
+                    "taxId": "10000000146", "homeAddress": "<img src=x onerror=alert(1)> Original browser address", "password": password
                 })
                 assert response.status == 201, "Fixture registration failed."
                 fixture["users"].append(response.json()["id"])

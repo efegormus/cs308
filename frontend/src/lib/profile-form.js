@@ -1,6 +1,6 @@
 // Pure helpers for the customer profile page (SCRUM-103). No DOM and no network, so Node can test them.
 // The limits are the ones in OnlineStore/Accounts/CustomerProfile.cs; the backend trims before it counts.
-import { safeReturnUrl, validateHomeAddress, validateName } from "./auth-utils.js";
+import { safeReturnUrl, validateHomeAddress, validateName, validateTaxId } from "./auth-utils.js";
 
 const PROFILE_PATH = "/profile";
 const CHECKOUT_PATH = "/checkout";
@@ -18,19 +18,21 @@ export function isProfileIncomplete(profile) {
   return !String(profile?.taxId ?? "").trim() || !String(profile?.homeAddress ?? "").trim();
 }
 
-// Only empty and too long, as the backend checks. A stored tax ID that is not a TC kimlik number (older accounts)
-// must not block a name change, so the register page's check digits are not applied here.
-export function validateProfileTaxId(value) {
+// A new or changed tax ID must be a valid TC kimlik number, as the backend checks (SCRUM-203). The tax ID the server
+// already has is kept as it is, because older and demo accounts have values that are not TC kimlik numbers and must
+// still be able to change their name or address.
+export function validateProfileTaxId(value, storedTaxId = "") {
   const taxId = String(value ?? "").trim();
   if (!taxId) return "Enter your tax ID.";
-  return taxId.length > 64 ? "Use at most 64 characters." : "";
+  if (taxId.length > 64) return "Use at most 64 characters.";
+  return taxId === String(storedTaxId ?? "").trim() ? "" : validateTaxId(taxId);
 }
 
 /** One message per field; an empty message means the field is valid. */
-export function validateProfile(values) {
+export function validateProfile(values, storedTaxId = "") {
   return {
     name: validateName(values.name),
-    taxId: validateProfileTaxId(values.taxId),
+    taxId: validateProfileTaxId(values.taxId, storedTaxId),
     homeAddress: validateHomeAddress(values.homeAddress)
   };
 }
@@ -41,7 +43,7 @@ export function profileRequestBody(values) {
 }
 
 // The backend's own field messages. Anything else from a response body is replaced, so no server text is echoed.
-const KNOWN_SERVER_MESSAGE = /^(This field is required\.|Use at most \d{1,4} characters\.|This value is too long when encoded as UTF-8\.)$/;
+const KNOWN_SERVER_MESSAGE = /^(This field is required\.|Use at most \d{1,4} characters\.|This value is too long when encoded as UTF-8\.|Enter a valid 11-digit TC kimlik number\.)$/;
 const FALLBACK_FIELD_MESSAGE = "Check this field.";
 
 /** Field messages from the errors of a 400 answer, for the editable fields only. */

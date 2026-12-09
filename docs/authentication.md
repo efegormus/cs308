@@ -18,6 +18,10 @@ The existing Users table also holds the SCRUM-71 customer fields.
 - Registration validates name, email, tax ID, home address and password; it
   always creates Customer. Unknown JSON properties (including role/hash) are
   rejected. Duplicate email returns 409; database uniqueness also covers races.
+  The server checks the tax ID as a TC kimlik number (11 digits, first digit not 0, two check digits; "Enter a
+  valid 11-digit TC kimlik number.") and requires a dot in the domain part of the email ("Enter a valid email
+  address."), the same rules as the browser forms (SCRUM-203). A profile update accepts a tax ID that equals the
+  stored one even if it is not a TC kimlik number (demo and older accounts); any other value must be valid.
 - Login errors use the same generic 401 for unknown accounts/wrong passwords.
   Missing accounts still perform a password-hash verification. Register/login
   share a 10-attempt/minute/IP limiter and return 429 when exhausted.
