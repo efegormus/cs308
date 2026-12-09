@@ -47,7 +47,9 @@ export function previewRows(products, selectedIds, rate) {
   const chosen = new Set(selectedIds);
   return products.filter(product => chosen.has(product.id)).map(product => ({
     id: product.id, name: product.name, listPrice: product.listPrice,
-    newPrice: rate === null ? null : discountedPrice(product.listPrice, rate)
+    newPrice: rate === null ? null : discountedPrice(product.listPrice, rate),
+    ...(rate !== null && product.discountRate > rate
+      ? { higherDiscountRate: product.discountRate, currentPrice: product.price } : {})
   }));
 }
 

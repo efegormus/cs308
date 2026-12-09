@@ -139,3 +139,15 @@ test("the header checkbox selects and unselects the shown selectable products, a
 test("a reload drops selected products that can no longer be selected", () => {
   assert.deepEqual(keepSelectable([1, 2, 5], [{ id: 1, isActive: true, listPrice: 10 }, { id: 2, isActive: false, listPrice: 10 }]), [1]);
 });
+
+
+test("discount preview warns about a stronger running campaign without promising a future effective price", () => {
+  const products = [{ ...product(1, "Phone", 1050), price: 840, discountRate: 0.2 }];
+  const weaker = previewRows(products, [1], 0.05)[0];
+  assert.equal(weaker.newPrice, 997.5);
+  assert.equal(weaker.currentPrice, 840);
+  assert.equal(weaker.higherDiscountRate, 0.2);
+  assert.equal(previewRows(products, [1], 0.2)[0].higherDiscountRate, undefined);
+  assert.equal(previewRows(products, [1], 0.3)[0].higherDiscountRate, undefined);
+  assert.equal(previewRows(products, [1], null)[0].higherDiscountRate, undefined);
+});

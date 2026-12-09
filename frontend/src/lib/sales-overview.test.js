@@ -80,3 +80,16 @@ test("the sparkline fits its box, keeps zero at the bottom and handles one or no
   // A loss day sits below zero, so zero is no longer the bottom edge.
   assert.ok(sparklinePath([100, -100]).startsWith("M3 3 C"));
 });
+
+
+test("a sparse nonzero comparison base does not produce a misleading four-digit trend", () => {
+  const sparse = percentChange(4228, 100);
+  assert.deepEqual(sparse, { kind: "new", sparse: true });
+  assert.equal(changeText(sparse), "No earlier data");
+  assert.equal(changeTone(sparse), "neutral");
+  assert.equal(changeNote(sparse, 7), "");
+  assert.match(changeSpeech(sparse, 7), /too sparse/);
+  assert.deepEqual(percentChange(2000, 100), { kind: "up", percent: 1900 });
+  assert.deepEqual(percentChange(0, 100), { kind: "down", percent: 100 });
+  assert.deepEqual(percentChange(112, 100), { kind: "up", percent: 12 });
+});

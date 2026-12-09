@@ -32,6 +32,8 @@ export function overviewPeriods(now = new Date(), days = DEFAULT_DAYS) {
 export function percentChange(current, previous) {
   if (!Number.isFinite(current) || !Number.isFinite(previous) || previous < 0) return null;
   if (previous === 0) return current > 0 ? { kind: "new" } : null;
+  // A base under 5% of the current value is too sparse for a useful comparison (SCRUM-223).
+  if (current > 0 && previous / current < 0.05) return { kind: "new", sparse: true };
   const percent = Math.round((Math.abs(current - previous) / previous) * 100);
   if (percent === 0) return { kind: "flat", percent: 0 };
   return { kind: current > previous ? "up" : "down", percent };
@@ -61,7 +63,9 @@ export function changeNote(change, days) {
 export function changeSpeech(change, days) {
   if (!change) return "";
   const against = `on the previous ${days} days`;
-  if (change.kind === "new") return `no earlier data: nothing in the previous ${days} days`;
+  if (change.kind === "new") return change.sparse
+    ? `no comparable earlier data: the previous ${days} days are too sparse for a percentage`
+    : `no earlier data: nothing in the previous ${days} days`;
   if (change.kind === "flat") return `no change ${against}`;
   return `${change.kind} ${change.percent}% ${against}`;
 }
