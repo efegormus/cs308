@@ -75,7 +75,17 @@ public class InvoiceTests : IDisposable
     [Fact]
     public void Money_UsesTwoDecimalsAndTheCurrency()
     {
-        Assert.Equal("1,234.50 TRY", InvoiceDocument.Money(1234.5m, "TRY"));
+        Assert.Equal("₺1.234,50", InvoiceDocument.Money(1234.5m, "TRY"));
+        Assert.Equal("₺1.050,00", InvoiceDocument.Money(1050m, "TRY"));
+    }
+
+    [Fact]
+    public void Date_IsTheShopsLocalTimeLikeTheInvoiceOnThePage()
+    {
+        // SCRUM-213: 18:02 UTC is 21:02 in Turkey; the PDF used to print "18:02 UTC".
+        Assert.Equal("07.12.2026 21:02", InvoiceDocument.Date(new DateTime(2026, 12, 7, 18, 2, 0, DateTimeKind.Utc)));
+        Assert.Equal("07.12.2026 21:02", InvoiceDocument.Date(new DateTime(2026, 12, 7, 18, 2, 0, DateTimeKind.Unspecified)));
+        Assert.Equal("08.12.2026 00:05", InvoiceDocument.Date(new DateTime(2026, 12, 7, 21, 5, 0, DateTimeKind.Utc)));
     }
 
     [Fact]

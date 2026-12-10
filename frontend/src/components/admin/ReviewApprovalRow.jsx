@@ -2,8 +2,9 @@ import { useEffect, useLayoutEffect, useReducer, useRef } from "react";
 import Button from "../ui/Button.jsx";
 import { approvalButton, approvalReducer, initialApproval, rejectButton, runApproval } from "../../lib/approval-row.js";
 import { reducedMotion } from "../../lib/motion.js";
+import { formatDay } from "../../lib/admin-format.js";
 
-const date = value => new Date(value).toLocaleDateString("tr-TR");
+const date = formatDay;
 
 function Rating({ value }) {
   if (value === null) return <span className="admin-review-rating">No rating</span>;

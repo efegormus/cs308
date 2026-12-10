@@ -7,6 +7,7 @@ import { ErrorState, LoadingState } from "./RequestStates.js";
 import Button from "./ui/Button.jsx";
 import Table from "./ui/Table.js";
 import "./ui/Table.css";
+import { formatDateTime } from "../lib/admin-format.js";
 
 export default function InvoicePanel({ orderId }) {
   const read = useRequest(); useSessionExpiry(read.error);
@@ -20,8 +21,8 @@ export default function InvoicePanel({ orderId }) {
     {invoice && <>
       <dl className="invoice-meta">
         <div><dt>Invoice number</dt><dd><strong>{invoice.invoiceNumber}</strong></dd></div>
-        <div><dt>Issued</dt><dd>{new Date(invoice.issuedAt).toLocaleString()}</dd></div>
-        <div><dt>Purchased</dt><dd>{new Date(invoice.purchasedAt).toLocaleString()}</dd></div>
+        <div><dt>Issued</dt><dd>{formatDateTime(invoice.issuedAt)}</dd></div>
+        <div><dt>Purchased</dt><dd>{formatDateTime(invoice.purchasedAt)}</dd></div>
         <div><dt>Bill to</dt><dd>{invoice.customerName}</dd></div>
         <div><dt>Tax ID</dt><dd>{invoice.taxId}</dd></div>
         <div className="wide"><dt>Address</dt><dd className="snapshot-address">{invoice.address}</dd></div>

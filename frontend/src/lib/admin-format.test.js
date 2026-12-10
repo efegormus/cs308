@@ -1,16 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  dayKey, formatAxis, formatDay, formatMoney, formatRate, formatShortDay, formatTime, formatWeekdayDay, plural, utcDay
+  dayKey, formatAxis, formatDateTime, formatDay, formatMoney, formatRate, formatShortDay, formatTime, formatWeekdayDay, plural, utcDay
 } from "./admin-format.js";
+import { formatPrice } from "./product-display.js";
 
 const plain = value => value.replace(/\s/g, " ");
 
-test("money is whole Turkish lira with tr-TR grouping", () => {
-  assert.equal(plain(formatMoney(1474000)), "₺1.474.000");
-  assert.equal(plain(formatMoney(29000.4)), "₺29.000");
-  assert.equal(plain(formatMoney(0)), "₺0");
-  assert.equal(plain(formatMoney(-57500)), "-₺57.500");
+test("money is Turkish lira with kuruş and tr-TR grouping, the same as formatPrice (SCRUM-213)", () => {
+  assert.equal(plain(formatMoney(1474000)), "₺1.474.000,00");
+  assert.equal(plain(formatMoney(1050)), "₺1.050,00");
+  assert.equal(plain(formatMoney(29000.4)), "₺29.000,40");
+  assert.equal(plain(formatMoney(0)), "₺0,00");
+  assert.equal(plain(formatMoney(-57500)), "-₺57.500,00");
+  assert.equal(formatMoney(43000.5), formatPrice(43000.5));
 });
 
 test("axis values are short: ₺1.5M, ₺500K, ₺0", () => {
@@ -33,20 +36,25 @@ test("a rate is written 10% with the sign last, never %10", () => {
   assert.equal(formatRate(0.15), "15%");
 });
 
-test("dates are short English and times have no seconds, in the given time zone", () => {
+test("dates are day.month.year and times are 24-hour without seconds, in the given time zone (SCRUM-213)", () => {
   const issued = "2026-11-28T16:51:31Z";
-  assert.equal(formatDay(issued, "Europe/Istanbul"), "28 Nov 2026");
+  assert.equal(formatDay(issued, "Europe/Istanbul"), "28.11.2026");
   assert.equal(formatTime(issued, "Europe/Istanbul"), "19:51");
-  assert.equal(formatShortDay(issued, "UTC"), "Nov 28");
+  assert.equal(formatDateTime(issued, "Europe/Istanbul"), "28.11.2026 19:51");
+  assert.equal(formatShortDay(issued, "UTC"), "28.11");
   assert.equal(dayKey("2026-11-27T22:30:00Z", "Europe/Istanbul"), "2026-11-28");
   assert.equal(dayKey("2026-11-27T22:30:00Z", "UTC"), "2026-11-27");
   assert.equal(formatTime("2026-11-28T21:05:00Z", "Europe/Istanbul"), "00:05");
-  assert.equal(formatDay("2026-09-03T10:00:00Z", "UTC"), "3 Sep 2026");
+  assert.equal(formatDay("2026-09-03T10:00:00Z", "UTC"), "03.09.2026");
+});
+
+test("the invoice time shown on the page is local time: 18:02 UTC is 21:02 in Istanbul", () => {
+  assert.equal(formatDateTime("2026-12-07T18:02:00Z", "Europe/Istanbul"), "07.12.2026 21:02");
 });
 
 test("report days are read as UTC days", () => {
-  assert.equal(formatWeekdayDay(utcDay("2026-11-27"), "UTC"), "Fri, Nov 27");
-  assert.equal(formatShortDay(utcDay("2026-12-04"), "UTC"), "Dec 4");
+  assert.equal(formatWeekdayDay(utcDay("2026-11-27"), "UTC"), "27.11.2026");
+  assert.equal(formatShortDay(utcDay("2026-12-04"), "UTC"), "04.12");
 });
 
 test("plural adds an s except for one", () => {

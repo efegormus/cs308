@@ -1,14 +1,14 @@
-// Formats of the sales manager panel (SCRUM-172). Pure, so Node can test it. Text is English; money is tr-TR
-// ("₺1.474.000"); dates are short English ("28 Nov 2026", "Nov 27") with no seconds ("19:51"). Month and weekday names
-// come from fixed lists, not Intl, so they never change with the browser's ICU data (en-GB writes "Sept" in some).
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+// The one money format and the one date format of the site (SCRUM-213), shared by the customer pages, the admin panels
+// and the invoice PDF (backend InvoiceDocument uses the same shapes). Pure, so Node can test it.
+//   money: Turkish lira with kuruş and tr-TR grouping, "₺1.050,00"
+//   date:  day.month.year, "07.12.2026"; date and time: "07.12.2026 21:03" (24-hour, no seconds)
+// Dates are written in the viewer's local time zone, built from numbers, not from toLocale*, so they never change with
+// the browser's language or ICU data. The chart axis keeps its short "₺150K" form because a tick has no room for kuruş.
+import { formatPrice } from "./product-display.js";
 
-const wholeLira = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0, minimumFractionDigits: 0 });
-
-/** An amount in whole Turkish lira: "₺1.474.000" (KPIs, chart, summaries). Tables keep formatPrice with kuruş. */
+/** An amount of Turkish lira: "₺1.050,00" (KPIs, chart summaries, tables, the cart: everywhere). */
 export function formatMoney(value) {
-  return wholeLira.format(Math.round(value));
+  return formatPrice(value);
 }
 
 const trimmed = (value, digits) => value.toFixed(digits).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
@@ -31,11 +31,11 @@ export function formatRate(rate) {
 export function dateParts(value, timeZone) {
   const date = value instanceof Date ? value : new Date(value);
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
-    timeZone, year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", weekday: "short"
+    timeZone, year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
   }).formatToParts(date).map(part => [part.type, part.value]));
   return {
     year: Number(parts.year), month: Number(parts.month), day: Number(parts.day),
-    hour: Number(parts.hour) % 24, minute: Number(parts.minute), weekday: WEEKDAYS.indexOf(parts.weekday)
+    hour: Number(parts.hour) % 24, minute: Number(parts.minute)
   };
 }
 
@@ -46,26 +46,25 @@ export const dayKey = (value, timeZone) => {
   const { year, month, day } = dateParts(value, timeZone);
   return `${year}-${pad(month)}-${pad(day)}`;
 };
-/** "28 Nov 2026" */
+/** "28.11.2026" */
 export const formatDay = (value, timeZone) => {
   const { year, month, day } = dateParts(value, timeZone);
-  return `${day} ${MONTHS[month - 1]} ${year}`;
+  return `${pad(day)}.${pad(month)}.${year}`;
 };
-/** "Nov 27" */
+/** "28.11" (the year is clear from the surrounding range) */
 export const formatShortDay = (value, timeZone) => {
   const { month, day } = dateParts(value, timeZone);
-  return `${MONTHS[month - 1]} ${day}`;
+  return `${pad(day)}.${pad(month)}`;
 };
-/** "Fri, Nov 27" */
-export const formatWeekdayDay = (value, timeZone) => {
-  const { month, day, weekday } = dateParts(value, timeZone);
-  return `${WEEKDAYS[weekday]}, ${MONTHS[month - 1]} ${day}`;
-};
+/** "27.11.2026" (the chart's day heading; the weekday is not written) */
+export const formatWeekdayDay = formatDay;
 /** "19:51" (24-hour, no seconds) */
 export const formatTime = (value, timeZone) => {
   const { hour, minute } = dateParts(value, timeZone);
   return `${pad(hour)}:${pad(minute)}`;
 };
+/** "28.11.2026 19:51" */
+export const formatDateTime = (value, timeZone) => `${formatDay(value, timeZone)} ${formatTime(value, timeZone)}`;
 
 /** A UTC report day ("2026-11-27") as an instant, for the formats above with timeZone "UTC". */
 export const utcDay = isoDay => new Date(`${isoDay}T00:00:00Z`);

@@ -10,8 +10,9 @@ import { fetchDeliveries, transitionDelivery } from "../lib/purchase-api.js";
 import { formatPrice } from "../lib/product-display.js";
 import { useRequest } from "../lib/useRequest.js";
 import "../styles/request-states.css";
+import { formatDateTime } from "../lib/admin-format.js";
 
-const date = value => value ? new Date(value).toLocaleString() : "Unknown";
+const date = value => value ? formatDateTime(value) : "Unknown";
 function DeliveryCard({ delivery, busy, onTransition }) {
   return <section className="purchase-card" aria-labelledby={`delivery-${delivery.id}`}>
     <h2 id={`delivery-${delivery.id}`}>Delivery #{delivery.id} · Order #{delivery.orderId}</h2>

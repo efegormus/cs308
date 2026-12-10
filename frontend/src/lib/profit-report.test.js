@@ -166,8 +166,8 @@ test("an axis label fades only while the crosshair is near it", () => {
 
 test("the summary names the period, the totals and the best day", () => {
   assert.equal(chartSummary(report).replace(/\s/g, " "),
-    "Stacked area chart of net revenue per day from Nov 9 to Nov 11, split into cost and profit. Net revenue ₺200, cost ₺120, "
-    + "profit ₺80. Best day Nov 9. Use the left and right arrow keys to read a day; the same numbers are in the table below.");
+    "Stacked area chart of net revenue per day from 09.11 to 11.11, split into cost and profit. Net revenue ₺200,00, cost ₺120,00, "
+    + "profit ₺80,00. Best day 09.11. Use the left and right arrow keys to read a day; the same numbers are in the table below.");
   const quiet = { ...report, revenue: 0, cost: 0, profit: 0, days: [day("2026-11-09", 0, 0)] };
   assert.match(chartSummary(quiet), /No sales in this period\./);
 });

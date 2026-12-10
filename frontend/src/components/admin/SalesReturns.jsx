@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../auth/AuthProvider.jsx";
 import { useSessionExpiry } from "../../auth/useSessionExpiry.js";
-import { formatMoney, formatRate } from "../../lib/admin-format.js";
+import { formatDay, formatMoney, formatRate } from "../../lib/admin-format.js";
 import { MAX_REASON_LENGTH } from "../../lib/return-request.js";
 import { approveReturn, decisionErrorMessage, fetchReturns, rejectReturn, RETURN_FILTERS } from "../../lib/sales-returns-api.js";
 import { useRequest } from "../../lib/useRequest.js";
@@ -14,7 +14,7 @@ import Input from "../ui/Input.jsx";
 import Modal from "../ui/Modal.jsx";
 import Table from "../ui/Table.js";
 
-const day = value => value ? new Date(value).toLocaleDateString("tr-TR") : "—";
+const day = value => value ? formatDay(value) : "—";
 const STATUS_LABELS = { Requested: "Waiting", Received: "Received", Approved: "Refunded", Rejected: "Rejected" };
 
 export default function SalesReturns() {

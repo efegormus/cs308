@@ -26,7 +26,7 @@ import Button from "../components/ui/Button.jsx";
 import Input from "../components/ui/Input.jsx";
 import Table from "../components/ui/Table.js";
 import { fetchProductManagementDashboard, fetchSalesDashboard } from "../lib/admin-api.js";
-import { formatDay, formatMoney, formatRate, formatShortDay, plural } from "../lib/admin-format.js";
+import { formatDateTime, formatDay, formatMoney, formatRate, formatShortDay, plural } from "../lib/admin-format.js";
 import { resolveSection } from "../lib/admin-menu.js";
 import { CONFLICT_ERROR, failureOutcome } from "../lib/approval-row.js";
 import { decideComment, fetchComments } from "../lib/moderation-api.js";
@@ -42,8 +42,8 @@ import "../components/ui/Table.css";
 import "../styles/request-states.css";
 import "../styles/admin.css";
 
-const dateTime = value => value ? new Date(value).toLocaleString("tr-TR") : "—";
-const day = value => new Date(value).toLocaleDateString("tr-TR");
+const dateTime = value => value ? formatDateTime(value) : "—";
+const day = value => formatDay(value);
 
 /** A decision's loading state is bounded like every request (useRequest's 15s): after it the buttons come back. */
 const DECISION_TIMEOUT_MS = 15000;

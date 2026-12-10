@@ -14,8 +14,9 @@ import { roleLinks } from "../lib/role-routes.js";
 import { useRequest } from "../lib/useRequest.js";
 import "../styles/request-states.css";
 import "../styles/role-home.css";
+import { formatDay } from "../lib/admin-format.js";
 
-const date = value => value ? new Date(value).toLocaleDateString() : "Unknown";
+const date = value => value ? formatDay(value) : "Unknown";
 
 // Loads one private resource when the page opens. A 401 ends the session (useSessionExpiry); every other error
 // is shown in its own section with a "Try again" button, so one failing request does not hide the other section.

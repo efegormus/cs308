@@ -19,9 +19,10 @@ import { MAX_REASON_LENGTH, requestReturn, returnableItems, returnErrorMessage, 
 import { useRequest } from "../lib/useRequest.js";
 import "../styles/request-states.css";
 import "../styles/orders.css";
+import { formatDateTime, formatDay } from "../lib/admin-format.js";
 
-const date = value => value ? new Date(value).toLocaleString() : "Unknown";
-const shortDate = value => new Date(value).toLocaleDateString();
+const date = value => value ? formatDateTime(value) : "Unknown";
+const shortDate = value => formatDay(value);
 
 // The Cancel button of a paid order that is still Processing (SCRUM-158). It asks first; the server decides again.
 function CancelOrder({ order, onDone }) {

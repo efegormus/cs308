@@ -7,6 +7,7 @@ import { useRequest } from "../../lib/useRequest.js";
 import { ErrorState } from "../RequestStates.js";
 import Table from "../ui/Table.js";
 import Button from "../ui/Button.jsx";
+import { formatDay } from "../../lib/admin-format.js";
 
 export default function CommentModeration({ onChanged }) {
   const { csrfToken, refreshCsrf } = useAuth();
@@ -37,7 +38,7 @@ export default function CommentModeration({ onChanged }) {
     { key: "customerName", header: "Customer" },
     { key: "rating", header: "Rating", render: row => row.rating === null ? "No rating" : `${row.rating} / 5` },
     { key: "body", header: "Comment" },
-    { key: "createdAt", header: "Written", render: row => new Date(row.createdAt).toLocaleDateString() },
+    { key: "createdAt", header: "Written", render: row => formatDay(row.createdAt) },
     { key: "actions", header: "Decision", render: row => <div className="review-actions">
       <Button disabled={disabled} onClick={() => decide(row, "Approved")}>Approve</Button>
       <Button disabled={disabled} onClick={() => decide(row, "Rejected")}>Reject</Button>

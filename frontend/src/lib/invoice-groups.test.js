@@ -19,8 +19,8 @@ test("invoices are grouped by the manager's calendar day, newest first, with a c
   const groups = groupInvoicesByDay(invoices, { timeZone: "Europe/Istanbul" });
   // 22:30 UTC on the 27th is already the 28th in Istanbul.
   assert.deepEqual(groups.map(group => [group.key, group.label, group.count, group.total]), [
-    ["2026-11-28", "28 Nov 2026", 3, 144000.1],
-    ["2026-11-27", "27 Nov 2026", 1, 86000.2]
+    ["2026-11-28", "28.11.2026", 3, 144000.1],
+    ["2026-11-27", "27.11.2026", 1, 86000.2]
   ]);
   assert.deepEqual(groups[0].invoices.map(item => item.orderId), [28, 27, 26]);
 });
