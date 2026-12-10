@@ -95,8 +95,8 @@ test("KPI values use the tr-TR format: whole counts and Turkish lira", () => {
   const plain = value => value.replace(/\s/g, " ");
   assert.equal(formatKpi(1234567), "1.234.567");
   assert.equal(formatKpi(12.6), "13");
-  assert.equal(plain(formatKpi(1234.5, "money")), "₺1.235");
-  assert.equal(plain(formatKpi(1474000, "money")), "₺1.474.000");
-  assert.equal(plain(formatKpi(-100, "money")), "-₺100");
+  assert.equal(plain(formatKpi(1234.5, "money")), "₺1.234,50");
+  assert.equal(plain(formatKpi(1474000, "money")), "₺1.474.000,00");
+  assert.equal(plain(formatKpi(-100, "money")), "-₺100,00");
   assert.equal(formatKpi(0), "0");
 });

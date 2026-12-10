@@ -21,6 +21,22 @@ public static class InvoiceDocument
 {
     private static readonly CultureInfo Format = CultureInfo.InvariantCulture;
 
+    // SCRUM-213: the invoice follows the same money and date rules as the site (frontend/src/lib/admin-format.js):
+    // "₺1.050,00" and "07.12.2026 21:03", with the time in the shop's local time (Turkey, UTC+3, no daylight saving
+    // since 2016), the same time the invoice on the page shows. Dates are stored in UTC.
+    private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
+    private static readonly TimeZoneInfo ShopTime = FindShopTime();
+
+    private static TimeZoneInfo FindShopTime()
+    {
+        try { return TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul"); }
+        catch (Exception e) when (e is TimeZoneNotFoundException or InvalidTimeZoneException)
+        {
+            // A container without tzdata: fall back to the fixed offset, which is correct for every date since 2016.
+            return TimeZoneInfo.CreateCustomTimeZone("Europe/Istanbul", TimeSpan.FromHours(3), "Turkey", "Turkey");
+        }
+    }
+
     // QuestPDF's free Community license covers this course project.
     static InvoiceDocument() => QuestPDF.Settings.License = LicenseType.Community;
 
@@ -37,8 +53,7 @@ public static class InvoiceDocument
             {
                 row.RelativeItem().Column(column =>
                 {
-                    column.Item().Text("Online Store").FontSize(20).Bold();
-                    column.Item().Text("CS 308 Team");
+                    column.Item().Text("Siesta").FontSize(20).Bold();
                 });
                 row.RelativeItem().AlignRight().Column(column =>
                 {
@@ -94,9 +109,16 @@ public static class InvoiceDocument
         })).GeneratePdf();
     }
 
-    public static string Money(decimal amount, string currency) => $"{amount.ToString("N2", Format)} {currency}";
+    // "₺1.050,00" for TRY, the same as the site; any other currency keeps its code in front ("USD 1.050,00").
+    public static string Money(decimal amount, string currency) =>
+        $"{(currency == "TRY" ? "₺" : currency + " ")}{amount.ToString("N2", Turkish)}";
 
-    private static string Date(DateTime value) => value.ToString("yyyy-MM-dd HH:mm 'UTC'", Format);
+    // "07.12.2026 21:03" in the shop's local time. A stored UTC value (Kind Utc or Unspecified) is converted.
+    public static string Date(DateTime value)
+    {
+        var utc = value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : DateTime.SpecifyKind(value, DateTimeKind.Utc);
+        return TimeZoneInfo.ConvertTimeFromUtc(utc, ShopTime).ToString("dd.MM.yyyy HH:mm", Format);
+    }
 
     private static IContainer HeaderCell(IContainer cell) =>
         cell.BorderBottom(1).BorderColor(Colors.Grey.Darken1).PaddingVertical(4).DefaultTextStyle(text => text.Bold());

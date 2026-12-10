@@ -14,8 +14,9 @@ import { useRequest } from "../lib/useRequest.js";
 import { parseProductId } from "../lib/product-detail.js";
 import "../styles/request-states.css";
 import "../styles/checkout-steps.css";
+import { formatDateTime } from "../lib/admin-format.js";
 
-const date = value => value ? new Date(value).toLocaleString() : "Unknown";
+const date = value => value ? formatDateTime(value) : "Unknown";
 function Receipt({ orderId }) {
   const { status, data, error, run, cancel } = useRequest();
   const location = useLocation();

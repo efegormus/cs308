@@ -5,7 +5,7 @@ import { MOTION, easeOutCubic } from "./motion.js";
 
 const countFormat = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 });
 
-/** A KPI value in tr-TR: "count" as a whole number, "money" as whole Turkish lira ("₺1.474.000", SCRUM-172). */
+/** A KPI value in tr-TR: "count" as a whole number, "money" as Turkish lira with kuruş ("₺1.474.000,00", SCRUM-213). */
 export function formatKpi(value, kind = "count") {
   return kind === "money" ? formatMoney(value) : countFormat.format(Math.round(value));
 }
