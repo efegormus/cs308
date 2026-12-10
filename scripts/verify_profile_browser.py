@@ -27,7 +27,7 @@ def no_sideways_scroll(page, where):
 
 def wait_for_reveal(page):
     # Every masked line has finished once each one carries "done" (or the page has none).
-    page.wait_for_function("[...document.querySelectorAll('.profile-form .r')].every(line => line.classList.contains('done'))")
+    page.wait_for_function("() => [...document.querySelectorAll('.profile-form .r')].every(line => line.classList.contains('done'))")
 
 
 def wait_until(page, condition, message, timeout_seconds=10):

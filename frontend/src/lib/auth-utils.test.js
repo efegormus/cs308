@@ -234,7 +234,7 @@ test("registerFieldErrors gives nothing for a CSRF failure or a bad shape", () =
 test("loginErrorMessage maps each status to its message", () => {
   assert.equal(loginErrorMessage(400), "Something went wrong. Please try again.");
   assert.equal(loginErrorMessage(401), "Invalid email or password.");
-  assert.equal(loginErrorMessage(429), "Too many attempts. Please try again in a minute.");
+  assert.equal(loginErrorMessage(429), "Too many attempts. Please wait a minute and try again.");
   assert.equal(loginErrorMessage(503), "Service is temporarily unavailable. Please try again.");
   for (const status of [404, 500, 418, undefined]) {
     assert.equal(loginErrorMessage(status), "Something went wrong. Please try again.");

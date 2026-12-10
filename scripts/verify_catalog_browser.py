@@ -301,11 +301,11 @@ def card_proof(browser, base_url, expect):
             link.click()
             expect(page).to_have_url(re.compile(rf"/product\?id={product_id}$"))
             expect(page.locator(".product-detail h1")).to_be_visible()
-            page.wait_for_function("window.__transitions.at(-1).ready !== 'pending'")
+            page.wait_for_function("() => window.__transitions.at(-1).ready !== 'pending'")
             record = page.evaluate("window.__transitions.at(-1)")
             assert record == {"names": [f"product-image-{product_id}"], "sections": [section], "classed": True, "ready": "ok"}, record
             assert page.locator(".product-detail h1").evaluate("node => getComputedStyle(node).animationName") == "product-rise"
-            page.wait_for_function("!document.documentElement.classList.contains('product-transition')", timeout=3000)
+            page.wait_for_function("() => !document.documentElement.classList.contains('product-transition')", timeout=3000)
             assert page.evaluate(named_now) == [f"product-image-{product_id}"]
         # Scrolled down a long list: the product page still opens at the top, with its picture in view.
         page.goto(base_url + "/products")
@@ -316,7 +316,7 @@ def card_proof(browser, base_url, expect):
         assert page.evaluate("scrollY") > 500
         far.click()
         expect(page).to_have_url(re.compile(r"/product\?id=\d+$"))
-        page.wait_for_function("window.__transitions.at(-1).ready !== 'pending'")
+        page.wait_for_function("() => window.__transitions.at(-1).ready !== 'pending'")
         assert page.evaluate("window.__transitions.at(-1).ready") == "ok"
         assert page.evaluate("scrollY") == 0
         frame = page.locator(".product-image-frame").bounding_box()
