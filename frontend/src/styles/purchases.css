@@ -75,7 +75,10 @@
 @media print {
   html, body { color-scheme: light; background: Canvas; color: CanvasText; }
   .purchase-page {
-    color-scheme: light;
+    /* !important: products.css gives `:root:not([data-theme="light"]) .catalog-page` (and the [data-theme="dark"] one)
+       color-scheme: dark at a higher specificity, and this page is also a .catalog-page; with a dark scheme Canvas and
+       CanvasText resolve to the dark colors and the invoice prints light text on a dark page. */
+    color-scheme: light !important;
     --bg: Canvas; --surface: Canvas; --fg: CanvasText; --muted: CanvasText; --line: CanvasText; --field-line: CanvasText;
     --shadow: none; --shadow-product: none; --shadow-menu: none;
     background: Canvas; color: CanvasText;

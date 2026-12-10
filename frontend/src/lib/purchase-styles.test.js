@@ -30,6 +30,8 @@ test("cart.css and orders.css use theme tokens only, without fallback colors (SC
 test("the print rules reset the theme colors and hide the menus and buttons", () => {
   const print = css.slice(css.indexOf("@media print"));
   assert.match(print, /color-scheme: light/);
+  // The catalog page's dark color-scheme rule is more specific, so the print reset must win with !important.
+  assert.match(print, /\.purchase-page \{[^}]*color-scheme: light !important/s);
   assert.match(print, /--fg: CanvasText/);
   assert.match(print, /--surface: Canvas/);
   assert.match(print, /--shadow: none/);
