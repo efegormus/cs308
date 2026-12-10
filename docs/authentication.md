@@ -24,7 +24,14 @@ The existing Users table also holds the SCRUM-71 customer fields.
   stored one even if it is not a TC kimlik number (demo and older accounts); any other value must be valid.
 - Login errors use the same generic 401 for unknown accounts/wrong passwords.
   Missing accounts still perform a password-hash verification. Register/login
-  share a 10-attempt/minute/IP limiter and return 429 when exhausted.
+  share one limiter of 10 attempts per minute per client IP address and return 429 with a `Retry-After` header
+  (seconds left in the window) when it is used up. The limit counts every attempt from the address, whatever
+  cookies or anti-forgery token the request carries, so clearing cookies does not reset it, and a wrong password
+  or an unknown account counts like any other attempt. The login page then shows "Too many attempts. Please wait
+  a minute and try again." and counts the button down.
+- Every response carries `Content-Security-Policy` (scripts only from this origin, no framing via `frame-ancestors
+  'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and `Referrer-Policy:
+  strict-origin-when-cross-origin` (`OnlineStore/Hosting/SecurityHeaders.cs`, SCRUM-214).
 - Sessions use an encrypted/authenticated HttpOnly, SameSite=Lax cookie, a
   one-hour absolute lifetime, and no persistent “remember me” setting. Secure
   cookies are mandatory outside Development. Use HTTPS in real deployments.
@@ -173,7 +180,7 @@ treated as an expired session. Logging out on a private page returns to `/`.
 | Response | What the page does |
 | --- | --- |
 | 401 | "Invalid email or password." for a wrong password and for an unknown account; the password is cleared and focused |
-| 429 | "Too many attempts. Please try again in a minute."; the button counts down from `Retry-After`, or 60 s if it is missing. The backend does not send this header today, so the countdown is 60 s |
+| 429 | "Too many attempts. Please wait a minute and try again."; the button counts down from `Retry-After` (the backend sends the seconds left in the window since SCRUM-214), or 60 s if it is missing |
 | 503 | "Service is temporarily unavailable. Please try again." |
 | 400 | Fetches a new CSRF token; "Something went wrong. Please try again." |
 | Network error or 15 s timeout | "Could not reach the server. Check your connection and try again." |

@@ -139,7 +139,7 @@ export const NETWORK_ERROR = "Could not reach the server. Check your connection 
 const LOGIN_MESSAGES = new Map([
   [400, "Something went wrong. Please try again."],
   [401, "Invalid email or password."],
-  [429, "Too many attempts. Please try again in a minute."],
+  [429, "Too many attempts. Please wait a minute and try again."],
   [503, "Service is temporarily unavailable. Please try again."]
 ]);
 

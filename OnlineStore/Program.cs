@@ -129,6 +129,7 @@ if (args.Contains(SeedCommand.Flag))
     return;
 }
 
+app.UseSecurityHeaders();
 app.UseExceptionHandler();
 app.UseReactHosting();
 app.UsePrivateResponseNoStore();
