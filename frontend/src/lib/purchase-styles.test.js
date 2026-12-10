@@ -25,3 +25,14 @@ test("cart.css and orders.css use theme tokens only, without fallback colors (SC
     assert.deepEqual(sheet.match(/#[0-9a-fA-F]{3,8}\b|\b(?:white|black)\b(?!-)|rgba?\(/g) ?? [], [], name);
   }
 });
+
+// SCRUM-207: the printed invoice is dark text on white paper without menus or buttons, whatever the on-screen theme.
+test("the print rules reset the theme colors and hide the menus and buttons", () => {
+  const print = css.slice(css.indexOf("@media print"));
+  assert.match(print, /color-scheme: light/);
+  assert.match(print, /--fg: CanvasText/);
+  assert.match(print, /--surface: Canvas/);
+  assert.match(print, /--shadow: none/);
+  assert.match(print, /\.invoice-actions[^{]*\{ display: none/s);
+  assert.match(print, /\.site-header, \.site-footer \{ display: none/);
+});
