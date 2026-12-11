@@ -30,6 +30,14 @@ export function parsePrice(text) {
   return price <= LIMITS.maxPrice ? price : null;
 }
 
+/**
+ * SCRUM-224: what the catalog table shows in the Price column. The sales manager sets prices (course project, item 11),
+ * so the product manager may save a product with price 0; customers see it only after the sales manager prices it.
+ */
+export function catalogPriceLabel(price, format) {
+  return Number(price) === 0 ? "Not priced yet" : format(price);
+}
+
 /** A whole stock count from 0 up to the limit. */
 export function parseStock(text) {
   const value = String(text ?? "").trim();

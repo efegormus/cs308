@@ -6,7 +6,7 @@ import {
   createCategory, createProduct, deleteCategory, editCategory, editProduct, fetchCategories, fetchProducts, removeProduct
 } from "../../lib/catalog-management-api.js";
 import {
-  buildCategoryRequest, buildProductRequest, catalogFailureMessage, categoryOptions, EMPTY_PRODUCT_FORM, mergeById, parentName,
+  buildCategoryRequest, buildProductRequest, catalogFailureMessage, catalogPriceLabel, categoryOptions, EMPTY_PRODUCT_FORM, mergeById, parentName,
   productToForm
 } from "../../lib/catalog-management.js";
 import { formatPrice } from "../../lib/product-display.js";
@@ -177,7 +177,7 @@ export default function CatalogManagement() {
     { key: "name", header: "Product", rowHeader: true, render: row => `${row.name} (${row.model})` },
     { key: "sku", header: "SKU" },
     { key: "categoryName", header: "Category" },
-    { key: "price", header: "Price", align: "end", render: row => formatPrice(row.price) },
+    { key: "price", header: "Price", align: "end", render: row => catalogPriceLabel(row.price, formatPrice) },
     { key: "stockQuantity", header: "In stock", align: "end" },
     { key: "isActive", header: "Status", render: row => row.isActive ? "On sale" : "Off sale" },
     { key: "actions", header: "", render: row => <div className="admin-row-actions">
@@ -249,7 +249,7 @@ export default function CatalogManagement() {
         <Input label="Description" multiline value={productForm.description} error={productErrors.description}
           onChange={set(setProductForm, "description")} />
         <Input label="Price (TRY)" inputMode="decimal" autoComplete="off" value={productForm.price} error={productErrors.price}
-          hint="For example 1999.90" onChange={set(setProductForm, "price")} />
+          hint="For example 1999.90. Enter 0 to let the sales manager set the price; customers see the product once it is priced." onChange={set(setProductForm, "price")} />
         {editingProduct
           ? <p className="ui-field-hint">In stock: {editingProduct.stockQuantity}. Change the count on the <Link to="/manage/stock">Stock screen</Link>.</p>
           : <Input label="Stock quantity" inputMode="numeric" autoComplete="off" value={productForm.stockQuantity}

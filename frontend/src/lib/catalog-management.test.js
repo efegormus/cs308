@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  buildCategoryRequest, buildProductRequest, catalogFailureMessage, categoryOptions, EMPTY_PRODUCT_FORM, mergeById,
+  buildCategoryRequest, buildProductRequest, catalogFailureMessage, catalogPriceLabel, categoryOptions, EMPTY_PRODUCT_FORM, mergeById,
   parentName, parsePrice, parseStock, productToForm
 } from "./catalog-management.js";
 
@@ -111,4 +111,11 @@ test("mergeById replaces a row in place and appends new rows", () => {
   const merged = mergeById([{ id: 1, v: "a" }, { id: 2, v: "b" }], [{ id: 2, v: "B" }, { id: 3, v: "c" }]);
   assert.deepEqual(merged, [{ id: 1, v: "a" }, { id: 2, v: "B" }, { id: 3, v: "c" }]);
   assert.deepEqual(mergeById(null, [{ id: 1 }]), [{ id: 1 }]);
+});
+
+test("catalogPriceLabel says a price of 0 is not set yet and formats any other price (SCRUM-224)", () => {
+  const format = price => `TRY ${price}`;
+  assert.equal(catalogPriceLabel(0, format), "Not priced yet");
+  assert.equal(catalogPriceLabel("0", format), "Not priced yet");
+  assert.equal(catalogPriceLabel(1999.9, format), "TRY 1999.9");
 });
