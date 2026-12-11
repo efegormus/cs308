@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { Link } from "react-router";
 import ProductCard from "../components/ProductCard.jsx";
+import HomeCategoryVisual from "../components/HomeCategoryVisual.jsx";
 import { ErrorState, SkeletonState } from "../components/RequestStates.js";
 import { fetchCategories, fetchProducts, isValidProduct } from "../lib/catalog-api.js";
 import { productCountLabel } from "../lib/category-display.js";
@@ -86,11 +87,12 @@ export default function HomePage() {
               {sections.cards.map(card => (
                 <li key={card.id}>
                   <Link className="home-category-card" to={card.href}>
-                    {card.picture
-                      ? <img src={card.picture} alt="" loading="lazy" />
-                      : <span className="home-category-letter" aria-hidden="true">{card.name.slice(0, 1)}</span>}
-                    <span className="home-category-name">{card.name}</span>
-                    <span className="home-category-count">{productCountLabel(card.count)}</span>
+                    <HomeCategoryVisual card={card} />
+                    <span className="home-category-copy">
+                      <span className="home-category-name">{card.name}</span>
+                      <span className="home-category-count">{productCountLabel(card.count)}</span>
+                    </span>
+                    <span className="home-category-arrow" aria-hidden="true">↗</span>
                   </Link>
                 </li>
               ))}

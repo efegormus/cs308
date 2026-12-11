@@ -57,3 +57,19 @@ test("heroProducts takes the first products that have a picture", () => {
   const products = [product(1, { imageUrl: null }), product(2), product(3, { imageUrl: "" }), product(4), product(5), product(6)];
   assert.deepEqual(heroProducts(products).map(p => p.id), [2, 4, 5]);
 });
+
+
+test("category photos stay inside the category tree and prefer distinct brands/models with safe images", () => {
+  const products = [
+    product(1, { brandName: "Apple", model: "Phone 16" }),
+    product(2, { categoryId: 3, brandName: "Apple", model: "Phone 16" }),
+    product(3, { categoryId: 3, brandName: "Samsung", model: "S25" }),
+    product(4, { brandName: "Google", model: "Pixel" }),
+    product(5, { brandName: "Other", model: "Unsafe", imageUrl: "javascript:alert(1)" }),
+    product(6, { categoryId: 2, brandName: "Sony", model: "TV" })
+  ];
+  const cards = categoryCards(categories, products);
+  assert.deepEqual(cards.find(card => card.id === 1).pictures, ["/p1.jpg", "/p3.jpg", "/p4.jpg"]);
+  assert.deepEqual(cards.find(card => card.id === 2).pictures, ["/p6.jpg"]);
+  assert.equal(cards.find(card => card.id === 1).count, 5);
+});

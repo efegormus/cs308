@@ -52,13 +52,25 @@
 .product-page .product-detail .product-thumb[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .product-page .product-detail .product-thumb:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-/* Details: category · brand (small, lowercase, spaced), title, description, price, stock, actions. */
+/* A category pill and a quiet brand signature above the product title. */
 .product-page .product-detail .product-info { display: grid; align-content: start; min-width: 0; }
 .product-page .product-detail .product-category {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-xs); margin: 0;
-  color: var(--muted); font: var(--type-caption); letter-spacing: 0.08em; text-transform: lowercase;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); margin: 0 0 var(--space-xs);
+  color: var(--muted); font: var(--type-body-sm); letter-spacing: normal; text-transform: none;
 }
-.product-page .product-detail .product-brand { color: var(--muted); }
+.product-page .product-detail a.product-category-link {
+  display: inline-flex; align-items: center; gap: 12px; min-height: var(--touch-target); box-sizing: border-box;
+  padding: 0 16px; border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line)); border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface)); color: var(--link); text-decoration: none; font-weight: 600;
+  transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
+}
+.product-page .product-detail a.product-category-link span { font-size: 20px; line-height: 1; }
+.product-page .product-detail a.product-category-link:hover {
+  border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+.product-page .product-detail a.product-category-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.product-page .product-detail .product-brand { display: inline-flex; align-items: baseline; gap: 5px; margin: 0; color: var(--fg); font-weight: 600; }
+.product-page .product-detail .product-brand-prefix { color: var(--muted); font-weight: 400; }
 .product-page .product-detail h1 { margin: var(--space-xxs) 0 var(--space-sm); font: var(--type-heading-lg); overflow-wrap: anywhere; }
 .product-page .product-detail .product-description { margin: 0 0 var(--space-md); color: var(--muted); white-space: pre-line; }
 /* Price (token price) and the stock line with its count (token caption). */
@@ -141,6 +153,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .product-page .product-detail a.product-category-link { transition: none; }
   .product-page .product-detail :is(.product-thumb, .wishlist-toggle, .wishlist-heart) { transition: none; }
   .product-page .product-detail .wishlist-toggle:active:not(:disabled) { transform: none; }
   /* The note still leaves after its time, at once and without the fade. */

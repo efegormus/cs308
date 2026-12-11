@@ -1543,3 +1543,20 @@ is the home page (SCRUM-126) and the items DESIGN.md marks [Belirsiz]; the rows 
 | No sideways scroll | None at 375, 768, 1024 and 1280px | Matches on every route (`verify_responsive_browser.py`, 92 checks); with the SCRUM-164 header also at 360px (72 checks at 360, 768 and 1280px) | `scripts/verify_responsive_browser.py` |
 | Max widths | Kept | 1280 / 1200 / 920 / 420px | `auth.css`, `home.css`, `products.css`, `purchases.css` |
 | Product card shadow | `0 2px 8px rgba(26, 26, 26, 0.08)` | Matches, through `Card` | `design-system.css`, `components/ui/Card.css` |
+
+
+## Category photography and product metadata — 11 December 2026
+
+The home category cards use up to three existing manufacturer product photos per
+category, including its descendants, preferring different brands/models rather
+than colour variants. Photography sits on a pale blue neutral stage; category
+name, real product count and a decorative arrow sit below. Cards use five columns
+on desktop, three on tablet and two on mobile. Existing SVG category art/initials
+remain fallbacks when images are unavailable. These are category-level groupings,
+not product recommendations or new promotional campaigns; source image credits
+remain in IMAGE-CREDITS.md. Reduced motion disables the hover lift.
+
+Product details use a rounded category link with a chevron, followed by a quiet
+“by Brand” signature. Category and brand retain their natural capitalization;
+normal-state underlines, forced lowercase and wide tracking are removed. The
+category link retains its 44px target, keyboard focus and real category-ID route.
