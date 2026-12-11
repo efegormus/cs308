@@ -15,7 +15,7 @@ test("the home page has a hero with a Start shopping link to the product list", 
 
 test("the deals use the product card with its discount badge", () => {
   assert.match(page, /<section id="deals"/);
-  assert.match(page, /<ProductCard key=\{product\.id\} product=\{product\} showDiscount \/>/);
+  assert.match(page, /<ProductCard key=\{product\.id\} product=\{product\} showThumbnails=\{false\} showDiscount \/>/);
 });
 
 test("the home grids get fewer columns at 1024px and 480px", () => {

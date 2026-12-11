@@ -83,11 +83,11 @@ export default function HomePage() {
         )}
 
         {sections && sections.cards.length > 0 && (
-          <section className="home-section" aria-labelledby="home-categories-title">
+          <section className="home-section home-categories" aria-labelledby="home-categories-title">
             <div className="home-section-head">
               <div className="home-section-copy">
                 <h2 id="home-categories-title">Shop by category</h2>
-                <p>Find the right device for your everyday.</p>
+                <p>Find the right device for your everyday life.</p>
               </div>
             </div>
             <ul className="home-category-grid">
@@ -107,30 +107,29 @@ export default function HomePage() {
         )}
 
         {sections && sections.deals.length > 0 && (
-          <section id="deals" className="home-section catalog-page" aria-labelledby="home-deals-title">
+          <section id="deals" className="home-section home-deals catalog-page" aria-labelledby="home-deals-title">
             <div className="home-section-head">
               <div className="home-section-copy">
                 <h2 id="home-deals-title">Deals</h2>
-                <p>Discounted products, biggest savings first.</p>
+                <p>Great devices, better prices. Explore our current offers.</p>
               </div>
             </div>
             <ul className="product-grid">
-              {sections.deals.map(product => <ProductCard key={product.id} product={product} showDiscount />)}
+              {sections.deals.map(product => <ProductCard key={product.id} product={product} showThumbnails={false} showDiscount />)}
             </ul>
           </section>
         )}
 
         {sections && sections.popular.length > 0 && (
-          <section className="home-section catalog-page" aria-labelledby="home-popular-title">
+          <section className="home-section home-popular catalog-page" aria-labelledby="home-popular-title">
             <div className="home-section-head">
               <div className="home-section-copy">
                 <h2 id="home-popular-title">Popular right now</h2>
-                <p>Explore the products customers are choosing.</p>
+                <p>Discover the devices our customers are choosing.</p>
               </div>
-              <Link to="/products">See all products</Link>
             </div>
             <ul className="product-grid">
-              {sections.popular.map(product => <ProductCard key={product.id} product={product} />)}
+              {sections.popular.map(product => <ProductCard key={product.id} product={product} showThumbnails={false} />)}
             </ul>
           </section>
         )}
