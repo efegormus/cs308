@@ -52,7 +52,9 @@ export default function ProductPage() {
     <div className="route-page catalog-page product-page">
       <title>{product ? `${product.name} | Siesta` : "Product | Siesta"}</title>
       <main id="main-content">
-        <p className="back-link"><Link to="/products">&larr; Back to all products</Link></p>
+        <p className="back-link"><Link to="/products">
+          <span className="back-link-icon" aria-hidden="true">←</span><span>Back to all products</span>
+        </Link></p>
         <div aria-busy={status === "loading"}>
           {status === "loading" && !product && <LoadingState label="Loading product…" />}
           {status === "error" && <ErrorState error={error} onRetry={load} />}

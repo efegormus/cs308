@@ -6,6 +6,17 @@
    (lib/product-motion.js) on .product-detail; reduced motion turns every animation off at the end of this file. */
 .route-page.product-page { font: var(--type-body-md); }
 .product-page .back-link { margin: 0 0 var(--space-md); }
+.product-page .back-link a {
+  display: inline-flex; align-items: center; gap: 10px; min-height: var(--touch-target); box-sizing: border-box;
+  padding: 7px 16px 7px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  color: var(--fg); font: var(--type-body-sm); font-weight: 600; text-decoration: none;
+}
+.product-page .back-link .back-link-icon {
+  display: grid; place-items: center; flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface)); color: var(--link); font-size: 18px; line-height: 1;
+}
+.product-page .back-link a:hover { color: var(--link); border-color: var(--accent); text-decoration: none; }
+.product-page .back-link a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 /* Links that stand alone are 44px touch targets. */
 .product-page :is(.back-link, .product-category, .wishlist-login) a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
 

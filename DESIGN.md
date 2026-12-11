@@ -1550,7 +1550,7 @@ is the home page (SCRUM-126) and the items DESIGN.md marks [Belirsiz]; the rows 
 The home category cards use up to three existing manufacturer product photos per
 category, including its descendants, preferring different brands/models rather
 than colour variants. Photography sits on a pale blue neutral stage; category
-name, real product count and a decorative arrow sit below. Cards use five columns
+name and real product count are centered below, without an extra arrow. Cards use five columns
 on desktop, three on tablet and two on mobile. Existing SVG category art/initials
 remain fallbacks when images are unavailable. These are category-level groupings,
 not product recommendations or new promotional campaigns; source image credits
@@ -1560,3 +1560,9 @@ Product details use a rounded category link with a chevron, followed by a quiet
 “by Brand” signature. Category and brand retain their natural capitalization;
 normal-state underlines, forced lowercase and wide tracking are removed. The
 category link retains its 44px target, keyboard focus and real category-ID route.
+
+
+Catalog breadcrumbs use rounded secondary links, decorative chevron separators
+and an unlinked current-page label. Product details use a matching rounded back
+link with a small arrow icon. Both keep their real destinations, 44px touch targets
+and keyboard focus; normal-state underlines are removed.

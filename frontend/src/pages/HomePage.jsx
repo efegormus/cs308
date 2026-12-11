@@ -92,7 +92,6 @@ export default function HomePage() {
                       <span className="home-category-name">{card.name}</span>
                       <span className="home-category-count">{productCountLabel(card.count)}</span>
                     </span>
-                    <span className="home-category-arrow" aria-hidden="true">↗</span>
                   </Link>
                 </li>
               ))}

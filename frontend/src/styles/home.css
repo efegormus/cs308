@@ -243,7 +243,7 @@
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-md); margin: 0; padding: 0; list-style: none;
 }
 .home-page .home-category-card {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0;
   height: 100%; overflow: hidden; box-sizing: border-box;
   border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface);
   color: var(--fg); text-decoration: none;
@@ -268,13 +268,9 @@
 .home-page .home-category-card:hover .home-category-shot { translate: 0 -3px; }
 .home-page .home-category-fallback, .home-page .home-category-letter { display: block; width: 100%; height: 100%; object-fit: contain; }
 .home-page .home-category-letter { display: grid; place-items: center; color: #174a8b; font: 600 40px/1 var(--font-display); }
-.home-page .home-category-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 16px 0 16px 16px; }
+.home-page .home-category-copy { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 16px 12px; text-align: center; }
 .home-page .home-category-name { font: var(--type-heading-sm); font-size: 16px; overflow-wrap: anywhere; }
 .home-page .home-category-count { font: var(--type-body-sm); color: var(--muted); }
-.home-page .home-category-arrow {
-  display: grid; place-items: center; align-self: center; width: 30px; height: 30px; margin: 0 12px;
-  border: 1px solid var(--line); border-radius: 50%; color: var(--link); font-size: 18px;
-}
 
 .home-page .catalog-page .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
@@ -295,9 +291,8 @@
   .home-page .home-hero-visual { height: 150px; }
   .home-page .home-hero-actions .ui-button { flex: 1 1 100%; }
   .home-page .home-category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); }
-  .home-page .home-category-copy { padding: 12px 0 12px 12px; }
+  .home-page .home-category-copy { padding: 12px 10px; }
   .home-page .home-category-name { font-size: 14px; }
   .home-page .home-category-count { font-size: 12px; }
-  .home-page .home-category-arrow { width: 24px; height: 24px; margin: 0 8px; font-size: 15px; }
   .home-page .catalog-page .product-grid { grid-template-columns: minmax(0, 1fr); }
 }
