@@ -100,16 +100,21 @@ export function buildCategoryRequest({ name, description, parentId }, { editing 
   return { ok: true, request };
 }
 
-/** The sentence for a failed request. Nothing from the server's error body is shown. */
-export function catalogFailureMessage(error, subject = "item") {
+/**
+ * The sentence for a failed request. Nothing from the server's error body is shown. SCRUM-222: a category 409 means a
+ * taken name when saving and products or subcategories left inside when deleting, so operation tells them apart.
+ */
+export function catalogFailureMessage(error, subject = "item", operation = "save") {
   switch (error?.status) {
     case 400: return "The server did not accept these values. Check the fields and try again.";
     case 401: return "Your session expired. Log in again.";
     case 403: return "Only a product manager can change the catalog.";
     case 404: return `This ${subject} no longer exists. The list was refreshed.`;
-    case 409: return subject === "category"
-      ? "This category name is taken, or the category still has products or subcategories."
-      : "This SKU is already used by another product.";
+    case 409:
+      if (subject !== "category") return "This SKU is already used by another product.";
+      return operation === "delete"
+        ? "This category still has products or subcategories. Move or delete them first."
+        : "A category with this name already exists.";
     default: return error?.kind === "invalid-response"
       ? "The server answered with something we could not read. Nothing was changed on screen."
       : "We couldn't reach the server. Please try again.";

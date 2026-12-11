@@ -63,18 +63,20 @@ export default function CatalogManagement() {
     [loadCategories, loadProducts, categoriesRead.cancel, productsRead.cancel]);
 
   const options = useMemo(() => categoryOptions(categories ?? []), [categories]);
-  const write = async (action, subject) => {
+  const write = async (action, subject, operation) => {
     try {
       const token = await csrfToken();
       return { ok: true, value: await action(token, { signal: AbortSignal.timeout(WRITE_TIMEOUT_MS) }) };
     } catch (error) {
       if (error?.status === 401) setExpired(error);
       if (error?.status === 404) { void loadCategories(); void loadProducts(); }
-      setNotice({ kind: "error", text: catalogFailureMessage(error, subject) });
+      setNotice({ kind: "error", text: catalogFailureMessage(error, subject, operation) });
       return { ok: false, error };
     }
   };
   const done = text => setNotice({ kind: "success", text });
+  // SCRUM-222: "Delete" and "Keep" start or end a new step, so an old message no longer describes the screen.
+  const clearNotice = () => setNotice({ kind: "", text: "" });
 
   // ---- categories ----
   function startEditCategory(category) {
@@ -95,7 +97,11 @@ export default function CatalogManagement() {
     const result = await write((token, options) => editingCategory
       ? editCategory(editingCategory.id, built.request, token, options) : createCategory(built.request, token, options), "category");
     setSavingCategory(false);
-    if (!result.ok) return;
+    if (!result.ok) {
+      // SCRUM-222: a taken name is the only 409 when saving, so it also goes under the Name field.
+      if (result.error?.status === 409) setCategoryErrors({ name: catalogFailureMessage(result.error, "category") });
+      return;
+    }
     setCategories(previous => mergeById(previous, [result.value]));
     done(editingCategory ? `Category saved: ${result.value.name}.` : `Category created: ${result.value.name}.`);
     resetCategoryForm();
@@ -103,7 +109,7 @@ export default function CatalogManagement() {
 
   async function removeCategory(category) {
     setConfirmDelete(null);
-    const result = await write((token, options) => deleteCategory(category.id, token, options), "category");
+    const result = await write((token, options) => deleteCategory(category.id, token, options), "category", "delete");
     if (!result.ok) return;
     setCategories(previous => previous.filter(row => row.id !== category.id));
     done(`Category deleted: ${category.name}.`);
@@ -167,9 +173,9 @@ export default function CatalogManagement() {
       {confirmDelete === row.id
         ? <>
           <Button onClick={() => removeCategory(row)}>Confirm delete</Button>
-          <Button variant="secondary" onClick={() => setConfirmDelete(null)}>Keep</Button>
+          <Button variant="secondary" onClick={() => { setConfirmDelete(null); clearNotice(); }}>Keep</Button>
         </>
-        : <Button variant="secondary" onClick={() => setConfirmDelete(row.id)} aria-label={`Delete category ${row.name}`}>Delete</Button>}
+        : <Button variant="secondary" onClick={() => { setConfirmDelete(row.id); clearNotice(); }} aria-label={`Delete category ${row.name}`}>Delete</Button>}
     </div> }
   ];
 

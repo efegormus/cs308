@@ -92,7 +92,10 @@ test("catalogFailureMessage never forwards server text and names the conflict by
   assert.match(catalogFailureMessage({ status: 403 }), /product manager/);
   assert.match(catalogFailureMessage({ status: 404 }, "product"), /product no longer exists/);
   assert.match(catalogFailureMessage({ status: 409 }, "product"), /SKU/);
-  assert.match(catalogFailureMessage({ status: 409 }, "category"), /category name is taken/);
+  assert.equal(catalogFailureMessage({ status: 409 }, "category"), "A category with this name already exists.");
+  assert.equal(catalogFailureMessage({ status: 409 }, "category", "delete"),
+    "This category still has products or subcategories. Move or delete them first.");
+  assert.match(catalogFailureMessage({ status: 404 }, "category", "delete"), /category no longer exists/);
   assert.match(catalogFailureMessage({ kind: "invalid-response" }), /could not read/);
   assert.match(catalogFailureMessage({ status: 500, message: "<b>secret</b>" }), /couldn't reach the server/);
 });
