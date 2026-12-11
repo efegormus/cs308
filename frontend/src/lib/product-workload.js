@@ -12,3 +12,11 @@ export function deliveryAction(delivery) {
   if (delivery.canDeliver && delivery.status === "InTransit") return { status: "Delivered", label: "Mark delivered" };
   return null;
 }
+
+
+// Older fixtures contain a placeholder rather than a street address. Keep the actual location;
+// never rewrite a real customer's shipping address or the stored purchase snapshot.
+export function deliveryAddress(address) {
+  const sample = /^(?:Second\s+)?Demo address,\s*(.+)$/i.exec(address.trim());
+  return sample ? sample[1] : address;
+}

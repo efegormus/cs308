@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { deliveryPreview, deliveryAction } from "./product-workload.js";
+import { deliveryPreview, deliveryAction, deliveryAddress } from "./product-workload.js";
 
 test("preview counts only the two pending delivery states",()=>{
   assert.deepEqual(deliveryPreview([{status:"Processing"},{status:"InTransit"},{status:"Processing"},{status:"Delivered"},{status:"Cancelled"}]),{processing:2,inTransit:1});
@@ -17,4 +17,12 @@ test("delivery requires the server capability and in-transit status",()=>{
 test("terminal or inconsistent states never offer a mutation",()=>{
   for(const status of ["Delivered","Cancelled","Unknown"])assert.equal(deliveryAction({status,canShip:true,canDeliver:true}),null);
   assert.equal(deliveryAction({status:"Processing",canDeliver:true}),null);
+});
+
+
+test("old demo address labels are hidden without altering a real shipping address", () => {
+  assert.equal(deliveryAddress("Demo address, Istanbul"), "Istanbul");
+  assert.equal(deliveryAddress("Second demo address, Istanbul"), "Istanbul");
+  assert.equal(deliveryAddress("Atatürk Mahallesi, Örnek Sokak 12, İstanbul"), "Atatürk Mahallesi, Örnek Sokak 12, İstanbul");
+  assert.equal(deliveryAddress("Demo Street 12, Istanbul"), "Demo Street 12, Istanbul");
 });

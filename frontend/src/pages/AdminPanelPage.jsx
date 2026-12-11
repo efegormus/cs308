@@ -1,5 +1,5 @@
 import { OrderStatusBadge } from "../components/OrderStatus.js";
-import { deliveryPreview, deliveryAction } from "../lib/product-workload.js";
+import { deliveryPreview, deliveryAction, deliveryAddress } from "../lib/product-workload.js";
 import "../styles/order-status.css";
 import "../styles/product-operations.css";
 // The admin panel for product and sales managers (SCRUM-124) at /manage and /manage/<section>. It replaces the small
@@ -128,11 +128,13 @@ function ProductOverview({ dashboard }) {
 
 const deliveryColumns = [
   { key: "id", header: "Delivery", rowHeader: true, render: row => <div className="product-delivery-id"><strong>#{row.id}</strong><small>Order #{row.orderId}</small></div> },
-  { key: "customerId", header: "Customer", render: row => `#${row.customerId}` },
+  { key: "customerName", header: "Customer", render: row => <div className="product-delivery-customer">
+    <strong>{row.customerName?.trim() || "Customer"}</strong><small>Customer ID: #{row.customerId}</small>
+  </div> },
   { key: "items", header: "Products", render: row => <ul className="admin-cell-list">{row.items.map(item =>
     <li key={item.productId}>#{item.productId} {item.name} × {item.quantity}</li>)}</ul> },
   { key: "total", header: "Total", align: "end", render: row => formatPrice(row.total) },
-  { key: "address", header: "Address" },
+  { key: "address", header: "Address", render: row => deliveryAddress(row.address) },
   { key: "status", header: "Status", render: row => <div className="product-delivery-status"><OrderStatusBadge status={row.status} />
     <small>{row.deliveredAt ? `Delivered ${dateTime(row.deliveredAt)}` : "Awaiting completion"}</small></div> }
 ];

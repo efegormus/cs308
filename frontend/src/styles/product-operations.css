@@ -50,3 +50,7 @@
   .admin-page .admin-product .admin-panels .ui-table { min-width: 440px; table-layout: auto; }
   .admin-page .admin-product .admin-panels .ui-table-cell { overflow-wrap: normal; white-space: normal; }
 }
+
+.admin-page .product-delivery-customer { display: grid; gap: 4px; min-width: 110px; overflow-wrap: anywhere; }
+.admin-page .product-delivery-customer strong { font: var(--type-label); }
+.admin-page .product-delivery-customer small { font: var(--type-caption); color: var(--muted); }

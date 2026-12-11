@@ -12,7 +12,10 @@ public sealed record DeliveryTransition(string? Status, string? Version);
 public sealed record DeliveryLine(long ProductId, string Name, int Quantity, decimal Total);
 public sealed record DeliveryView(long Id, long OrderId, long CustomerId, string Address, string Status,
     string PaymentStatus, DateTime CreatedAt, DateTime? DeliveredAt, string Version,
-    IReadOnlyList<DeliveryLine> Items, decimal Total, bool CanShip, bool CanDeliver);
+    IReadOnlyList<DeliveryLine> Items, decimal Total, bool CanShip, bool CanDeliver)
+{
+    public string CustomerName { get; init; } = "";
+}
 public sealed record DeliveryPage(IReadOnlyList<DeliveryView> Items, long? NextAfterId);
 
 public sealed class DeliveryService(StoreDbContext db, TimeProvider clock)
@@ -87,6 +90,7 @@ public sealed class DeliveryService(StoreDbContext db, TimeProvider clock)
                     line.Quantity, line.TotalPriceSnapshot)).ToList(),
             delivery.Items.Sum(line => line.TotalPriceSnapshot),
             paid && valid && delivery.Status == OrderStatus.Processing,
-            paid && valid && delivery.Status == OrderStatus.InTransit);
+            paid && valid && delivery.Status == OrderStatus.InTransit)
+        { CustomerName = delivery.Order.CustomerNameSnapshot ?? "" };
     }
 }

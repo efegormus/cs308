@@ -6,7 +6,7 @@ import { checkoutMessage } from "./checkout-errors.js";
 const line = { productId: 1, name: "<script>literal text</script>", quantity: 1, unitPrice: 10, total: 10 };
 const quote = { cartId: 1, quoteToken: "A".repeat(64), currency: "TRY", name: "Customer", taxId: "Tax", email: "test@example.com", address: "Address", items: [line], total: 10 };
 const receipt = { orderId: 1, cartId: 1, currency: "TRY", status: "Processing", paymentStatus: "Confirmed", purchasedAt: "2026-01-01T12:00:00Z", deliveredAt: null, name: "Customer", taxId: "Tax", address: "Address", items: [line], total: 10, invoiceStatus: "Pending" };
-const delivery = { id: 1, orderId: 1, customerId: 7, address: "Address", status: "Processing", paymentStatus: "Confirmed", createdAt: receipt.purchasedAt, deliveredAt: null, version: "123456", total: 10, canShip: true, canDeliver: false, items: [{ productId: 1, name: "Product", quantity: 1, total: 10 }] };
+const delivery = { id: 1, orderId: 1, customerId: 7, customerName: "Buyer", address: "Address", status: "Processing", paymentStatus: "Confirmed", createdAt: receipt.purchasedAt, deliveredAt: null, version: "123456", total: 10, canShip: true, canDeliver: false, items: [{ productId: 1, name: "Product", quantity: 1, total: 10 }] };
 
 test("quote, receipt and pagination reject malformed success bodies", async t => {
   assert.equal(isQuote(quote), true); assert.equal(isReceipt(receipt), true);
