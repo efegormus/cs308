@@ -8,7 +8,9 @@ export function parseProductId(raw) {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-const warrantyLabel = value => typeof value === "string" ? value.replace(/\s*\(demo\)/gi, "").trim() : value;
+const warrantyLabel = value => typeof value === "string"
+  ? value.replace(/\s*\(demo\)/gi, "").replace(/^\s*Active\s*[—–:-]\s*/i, "").trim()
+  : value;
 
 // The rows of the specification list. A row without a value is left out.
 export function specRows(product) {

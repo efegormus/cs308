@@ -1,0 +1,71 @@
+/* Shared finishing rules: links stay identifiable through color/weight, hover surfaces and focus rings. */
+.app-shell a { text-decoration: none; }
+.app-shell a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.app-shell :where(p, li, dd) > a:not([class]) { font-weight: 600; }
+
+/* Section actions have one visual treatment, including storefront and manager dashboards. */
+.app-shell :is(.home-section-head, .admin-panel-head, .dash-section-head) > a {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: var(--touch-target);
+  padding: 0 16px; border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line)); border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface)); color: var(--link);
+  font: var(--type-label); text-decoration: none; white-space: nowrap;
+}
+.app-shell :is(.home-section-head, .admin-panel-head, .dash-section-head) > a::after {
+  content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-top: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor; transform: rotate(45deg);
+}
+.app-shell :is(.home-section-head, .admin-panel-head, .dash-section-head) > a:hover {
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface)); border-color: var(--accent); color: var(--link);
+}
+
+/* Receipt/history/document actions are secondary controls, not raw browser links. */
+.app-shell :is(.order-card-actions, .invoice-actions) > a,
+.app-shell .purchase-page a#invoice,
+.app-shell .role-home-page .dash-order > a {
+  display: inline-flex; align-items: center; justify-content: center; min-height: var(--touch-target); box-sizing: border-box;
+  padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--radius-button);
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface)); color: var(--link); font: var(--type-label);
+}
+.app-shell :is(.order-card-actions, .invoice-actions) > a:hover,
+.app-shell .purchase-page a#invoice:hover,
+.app-shell .role-home-page .dash-order > a:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.app-shell :is(.admin-link-button, .star-input-clear) { font-weight: 600; border-radius: var(--radius-field); }
+.app-shell :is(.admin-link-button, .star-input-clear):hover { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.app-shell :is(.auth-page .switch, .review-login, .wishlist-login) a { font-weight: 600; }
+
+/* Quiet borders and larger shared radii tie product cards, forms and panels together. */
+.app-shell .ui-card { border: 1px solid color-mix(in srgb, var(--line) 75%, transparent); }
+.app-shell .catalog-page .product-card h3 { line-height: 1.4; font-size: 17px; }
+.app-shell .catalog-page .product-card h3 a { text-decoration: none; }
+.app-shell .catalog-sidebar {
+  box-sizing: border-box; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface);
+}
+
+/* Hero: brand atmosphere and factual shopping features, with real catalog device photography. */
+.home-page .home-hero {
+  position: relative; isolation: isolate; border: 1px solid rgb(255 255 255 / 10%); border-radius: 28px;
+  background: radial-gradient(ellipse at 93% 8%, rgb(68 125 245 / 58%), transparent 62%),
+    radial-gradient(ellipse at 65% 100%, rgb(22 71 165 / 46%), transparent 65%), linear-gradient(125deg, #0a1221, #102140 65%, #173d80);
+}
+.home-page .home-hero::before {
+  content: ""; position: absolute; z-index: -1; right: -110px; top: -180px; width: 580px; height: 580px;
+  border: 1px solid rgb(255 255 255 / 10%); border-radius: 50%; pointer-events: none;
+}
+.home-page .home-hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px; justify-self: start; align-self: start;
+  width: fit-content; padding: 7px 12px; border: 1px solid rgb(255 255 255 / 20%); border-radius: 999px;
+  background: rgb(255 255 255 / 5%); font-size: 11px; letter-spacing: 0.06em;
+}
+.home-page .home-hero-eyebrow::before { content: ""; width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: #8eb6ff; }
+.home-page .home-hero-notes { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 4px 0 0; padding: 0; list-style: none; color: var(--header-fg-soft); font: var(--type-caption); }
+.home-page .home-hero-notes li { display: inline-flex; align-items: center; gap: 6px; }
+.home-page .home-hero-notes li span { color: #a9c8ff; }
+.home-page .home-hero-shot { border: 1px solid rgb(255 255 255 / 35%); box-shadow: 0 26px 50px rgb(0 0 0 / 25%); }
+@media (max-width: 600px) {
+  .app-shell :is(.home-section-head, .admin-panel-head, .dash-section-head) > a { padding-inline: 12px; }
+  .app-shell .catalog-sidebar { padding: 14px; }
+  .home-page .home-section-head { align-items: center; }
+  .home-page .home-section-copy { flex: 1 1 180px; }
+  .home-page .home-hero { border-radius: 20px; }
+  .home-page .home-hero-eyebrow { font-size: 10px; }
+}

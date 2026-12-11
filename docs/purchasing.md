@@ -185,3 +185,11 @@ The React pages and ASP.NET hosting are documented in [react-hosting.md](react-h
   mysql -uroot -p"$(cat /run/secrets/mysql-root-password)" onlinestore
   UPDATE Orders SET PaymentStatus='Refunded' WHERE Status='Cancelled' AND PaymentStatus='Confirmed';
   ```
+
+
+Delivery list/transition responses include `customerName` from the order's
+purchase-time name snapshot. Management screens show this name above the labelled
+customer ID so repeated IDs are recognizable as the same buyer. Existing fixture
+address placeholders are presented as their location only; real shipping
+addresses and stored order/delivery snapshots are not rewritten. Fresh seed
+accounts use district/city examples without a “Demo address” label.

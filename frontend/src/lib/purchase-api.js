@@ -29,6 +29,7 @@ export function isReceipt(value) {
 }
 export function isDelivery(value) {
   return id(value?.id) && id(value.orderId) && id(value.customerId) && string(value.address)
+    && (value.customerName === undefined || string(value.customerName))
     && statuses.has(value.status) && payments.has(value.paymentStatus) && instant(value.createdAt)
     && instant(value.deliveredAt) && typeof value.version === "string" && /^\d+$/.test(value.version)
     && money(value.total) && typeof value.canShip === "boolean" && typeof value.canDeliver === "boolean"

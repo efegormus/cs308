@@ -1,5 +1,5 @@
 /* The site footer (SCRUM-123). Tokens: design-system.css; rules: DESIGN.md, Footer. Footer links use --footer-fg
-   with an underline, not --link, which is too dark on --footer. */
+   with rounded hover surfaces; --link is too dark on --footer. */
 .site-footer, .site-footer * { box-sizing: border-box; }
 .site-footer { background: var(--footer); color: var(--footer-fg); font: var(--type-body-sm); padding: var(--space-xl) var(--space-md); }
 .site-footer-inner {
@@ -11,8 +11,8 @@
 .site-footer .site-footer-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-md); margin: 0; padding: 0; list-style: none; }
 .site-footer .site-footer-links a {
   display: inline-flex; align-items: center; min-height: var(--touch-target);
-  color: var(--footer-fg); text-decoration: underline; text-underline-offset: 3px;
+  color: var(--footer-fg); text-decoration: none; padding: 0 12px; border-radius: 999px; font-weight: 600;
 }
-.site-footer .site-footer-links a:hover { color: var(--footer-fg-soft); }
+.site-footer .site-footer-links a:hover { color: var(--footer-fg); background: rgb(255 255 255 / 8%); }
 .site-footer a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .site-footer .site-footer-legal { color: var(--footer-fg-soft); }

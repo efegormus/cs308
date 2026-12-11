@@ -54,11 +54,12 @@ export default function ProductDetail({ product, initialImage = 0 }) {
         </div>
         <div className="product-info">
           <p className="product-category">
-            <Link to={`/products?categoryId=${product.categoryId}`}>{product.categoryName}</Link>
-            {product.brandName && <>
-              <span className="product-eyebrow-dot" aria-hidden="true">·</span>
-              <span className="product-brand">{product.brandName}</span>
-            </>}
+            <Link className="product-category-link" to={`/products?categoryId=${product.categoryId}`}>
+              {product.categoryName}<span aria-hidden="true">›</span>
+            </Link>
+            {product.brandName && <span className="product-brand">
+              <span className="product-brand-prefix">by</span> {product.brandName}
+            </span>}
           </p>
           <h1>{product.name}</h1>
           {product.description && <p className="product-description">{product.description}</p>}

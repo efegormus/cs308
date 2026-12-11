@@ -230,6 +230,7 @@ public class PurchasingMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFix
             var quote = await Service(db).QuoteAsync(g.Buyer.Id, default);
             await Service(db).CompleteAsync(g.Buyer.Id, Request(quote), default);
             await db.Addresses.Where(a => a.UserId == g.Buyer.Id && a.IsDefault).ExecuteUpdateAsync(update => update.SetProperty(a => a.Text, "Later address"));
+            await db.Users.Where(u => u.Id == g.Buyer.Id).ExecuteUpdateAsync(update => update.SetProperty(u => u.Name, "Later customer name"));
         }
         // Force sub-microsecond precision so API/database timestamp equality is deterministic.
         var deliveryTime = DateTimeOffset.UtcNow.AddMinutes(1);
@@ -243,12 +244,14 @@ public class PurchasingMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFix
         DeliveryView delivery;
         await using (var db = fixture.Create()) delivery = (await new DeliveryService(db, TimeProvider.System).ListAsync(0, default)).Items.Single();
         Assert.Equal(g.Buyer.Id, delivery.CustomerId);
+        Assert.Equal(g.Buyer.Name, delivery.CustomerName);
         Assert.True(delivery.CanShip);
         Assert.False(delivery.CanDeliver);
         Assert.Equal("Original address", delivery.Address);
         Assert.Equal(409, (await Assert.ThrowsAsync<PurchaseException>(() => Change(delivery.Id, "Delivered", delivery.Version))).Status);
         var shipped = await Change(delivery.Id, "InTransit", delivery.Version);
         Assert.True(shipped.CanDeliver);
+        Assert.Equal(delivery.CustomerName, shipped.CustomerName);
         Assert.Equal(409, (await Assert.ThrowsAsync<PurchaseException>(() => Change(delivery.Id, "Delivered", delivery.Version))).Status);
         var delivered = await Change(delivery.Id, "Delivered", shipped.Version);
         Assert.Equal("Delivered", delivered.Status);

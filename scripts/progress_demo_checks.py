@@ -2,6 +2,7 @@
 from email import policy
 from email.parser import BytesParser
 import json
+import re
 import time
 from urllib.parse import urlparse
 from urllib.request import urlopen
@@ -67,7 +68,7 @@ def review_proof(page, staff, customer, manager, browser, url, order, products, 
             detail = customer.request.get(f"{url}/api/products/{product_id}").json()
             specs = page.locator(".product-specs")
             for label, value in [("Product ID", str(product_id)), ("Serial number", detail["serialNumber"]),
-                                 ("Model", detail["model"]), ("Warranty", detail["warrantyStatus"].replace(" (demo)", ""))]:
+                                 ("Model", detail["model"]), ("Warranty", re.sub(r"^\s*Active\s*[—–:-]\s*", "", detail["warrantyStatus"].replace(" (demo)", ""), flags=re.I).strip())]:
                 expect(specs).to_contain_text(label)
                 expect(specs).to_contain_text(value)
             expect(page.locator(".product-description")).to_have_text(detail["description"])

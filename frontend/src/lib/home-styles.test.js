@@ -21,7 +21,7 @@ test("the deals use the product card with its discount badge", () => {
 test("the home grids get fewer columns at 1024px and 480px", () => {
   assert.match(css, /\.home-category-grid \{[^}]*repeat\(5, minmax\(0, 1fr\)\)/);
   assert.match(css, /@media \(max-width: 1024px\) \{[^@]*\.home-category-grid \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \}/);
-  assert.match(css, /@media \(max-width: 480px\) \{[^@]*\.home-category-grid \{ grid-template-columns: minmax\(0, 1fr\);/);
+  assert.match(css, /@media \(max-width: 480px\) \{[^@]*\.home-category-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
   assert.match(css, /@media \(max-width: 480px\) \{[^@]*\.catalog-page \.product-grid \{ grid-template-columns: minmax\(0, 1fr\); \}/);
 });
 

@@ -8,6 +8,7 @@ import Button from "../components/ui/Button.jsx";
 import { loginHref } from "../lib/auth-utils.js";
 import { fetchDeliveries, transitionDelivery } from "../lib/purchase-api.js";
 import { formatPrice } from "../lib/product-display.js";
+import { deliveryAddress } from "../lib/product-workload.js";
 import { useRequest } from "../lib/useRequest.js";
 import "../styles/request-states.css";
 import { formatDateTime } from "../lib/admin-format.js";
@@ -16,8 +17,9 @@ const date = value => value ? formatDateTime(value) : "Unknown";
 function DeliveryCard({ delivery, busy, onTransition }) {
   return <section className="purchase-card" aria-labelledby={`delivery-${delivery.id}`}>
     <h2 id={`delivery-${delivery.id}`}>Delivery #{delivery.id} · Order #{delivery.orderId}</h2>
-    <p>Customer #{delivery.customerId} · {delivery.status} · Payment: {delivery.paymentStatus}</p>
-    <p className="snapshot-address">{delivery.address}</p>
+    <p><strong>{delivery.customerName?.trim() || "Customer"}</strong> · Customer ID: #{delivery.customerId}</p>
+    <p>{delivery.status} · Payment: {delivery.paymentStatus}</p>
+    <p className="snapshot-address">{deliveryAddress(delivery.address)}</p>
     <p>Created: {date(delivery.createdAt)}{delivery.deliveredAt && ` · Delivered: ${date(delivery.deliveredAt)}`}</p>
     <ul className="purchase-lines">{delivery.items.map(item => <li key={item.productId}>
       Product #{item.productId} · {item.name} · Quantity {item.quantity} · {formatPrice(item.total)}

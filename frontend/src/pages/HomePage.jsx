@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { Link } from "react-router";
 import ProductCard from "../components/ProductCard.jsx";
+import HomeCategoryVisual from "../components/HomeCategoryVisual.jsx";
 import { ErrorState, SkeletonState } from "../components/RequestStates.js";
 import { fetchCategories, fetchProducts, isValidProduct } from "../lib/catalog-api.js";
 import { productCountLabel } from "../lib/category-display.js";
@@ -40,7 +41,7 @@ export default function HomePage() {
       cards: categoryCards(data.categories, data.products),
       deals,
       popular: popularProducts(data.products, deals),
-      hero: heroProducts(data.products)
+      hero: heroProducts(data.products, 3, data.categories)
     };
   }, [status, data]);
   const loading = status === "idle" || status === "loading";
@@ -60,6 +61,11 @@ export default function HomePage() {
               <Link className="ui-button home-hero-start" to="/products">Start shopping</Link>
               {sections?.deals.length > 0 && <a className="ui-button ui-button--secondary" href="#deals">See the deals</a>}
             </div>
+            <ul className="home-hero-notes" aria-label="Shopping features">
+              <li><span aria-hidden="true">✓</span> Stock visibility</li>
+              <li><span aria-hidden="true">✓</span> PDF invoices</li>
+              <li><span aria-hidden="true">✓</span> Order tracking</li>
+            </ul>
           </div>
           <div className="home-hero-visual" aria-hidden="true">
             {sections?.hero.map((product, index) => (
@@ -79,18 +85,21 @@ export default function HomePage() {
         {sections && sections.cards.length > 0 && (
           <section className="home-section" aria-labelledby="home-categories-title">
             <div className="home-section-head">
-              <h2 id="home-categories-title">Shop by category</h2>
+              <div className="home-section-copy">
+                <h2 id="home-categories-title">Shop by category</h2>
+                <p>Find the right device for your everyday.</p>
+              </div>
               <Link to="/products">All products</Link>
             </div>
             <ul className="home-category-grid">
               {sections.cards.map(card => (
                 <li key={card.id}>
                   <Link className="home-category-card" to={card.href}>
-                    {card.picture
-                      ? <img src={card.picture} alt="" loading="lazy" />
-                      : <span className="home-category-letter" aria-hidden="true">{card.name.slice(0, 1)}</span>}
-                    <span className="home-category-name">{card.name}</span>
-                    <span className="home-category-count">{productCountLabel(card.count)}</span>
+                    <HomeCategoryVisual card={card} />
+                    <span className="home-category-copy">
+                      <span className="home-category-name">{card.name}</span>
+                      <span className="home-category-count">{productCountLabel(card.count)}</span>
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -101,8 +110,10 @@ export default function HomePage() {
         {sections && sections.deals.length > 0 && (
           <section id="deals" className="home-section catalog-page" aria-labelledby="home-deals-title">
             <div className="home-section-head">
-              <h2 id="home-deals-title">Deals</h2>
-              <p>Discounted products, biggest savings first.</p>
+              <div className="home-section-copy">
+                <h2 id="home-deals-title">Deals</h2>
+                <p>Discounted products, biggest savings first.</p>
+              </div>
             </div>
             <ul className="product-grid">
               {sections.deals.map(product => <ProductCard key={product.id} product={product} showDiscount />)}
@@ -113,7 +124,10 @@ export default function HomePage() {
         {sections && sections.popular.length > 0 && (
           <section className="home-section catalog-page" aria-labelledby="home-popular-title">
             <div className="home-section-head">
-              <h2 id="home-popular-title">Popular right now</h2>
+              <div className="home-section-copy">
+                <h2 id="home-popular-title">Popular right now</h2>
+                <p>Explore the products customers are choosing.</p>
+              </div>
               <Link to="/products">See all products</Link>
             </div>
             <ul className="product-grid">

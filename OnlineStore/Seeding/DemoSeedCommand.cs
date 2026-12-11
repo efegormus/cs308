@@ -36,7 +36,7 @@ public static class DemoSeedCommand
             var user = await db.Users.SingleOrDefaultAsync(u => u.EmailBlindIndex == index);
             if (user is null)
             {
-                user = await accounts.CreateCustomerAsync(new("Demo " + role, email, "DEMO-TAX-" + role, "Demo address, Istanbul"), credentials[email])
+                user = await accounts.CreateCustomerAsync(new("Demo " + role, email, "DEMO-TAX-" + role, "Kadıköy, İstanbul"), credentials[email])
                     ?? throw new InvalidOperationException("Cannot create demo account.");
                 await accounts.SetRoleAsync(email, role);
             }
@@ -52,7 +52,7 @@ public static class DemoSeedCommand
         var reviewer = await db.Users.SingleOrDefaultAsync(u => u.EmailBlindIndex == reviewerIndex);
         if (reviewer is null)
             reviewer = await accounts.CreateCustomerAsync(new("Demo Reviewer", reviewerEmail, "DEMO-TAX-REVIEWER",
-                "Second demo address, Istanbul"), credentials[reviewerEmail])
+                "Beşiktaş, İstanbul"), credentials[reviewerEmail])
                 ?? throw new InvalidOperationException("Cannot create second demo customer.");
         var phone = await db.Products.SingleAsync(p => p.Sku == "PHONE-001");
         if (!await db.Discounts.AnyAsync(d => d.Name == "Demo electronics discount"))

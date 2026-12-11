@@ -39,7 +39,7 @@
 /* Remove is a plain link-looking button, still 44px tall. */
 .cart-page .cart-line .ui-button.cart-remove {
   min-height: var(--touch-target); margin: var(--space-xs) 0 0 var(--space-xs); padding: 0 var(--space-xs); vertical-align: middle;
-  border: 0; background: transparent; color: var(--link); text-decoration: underline; box-shadow: none;
+  border: 0; background: transparent; color: var(--link); text-decoration: none; box-shadow: none;
 }
 .cart-page .cart-line .ui-button.cart-remove:is(:hover, :active):not(:disabled) { background: var(--bg); box-shadow: none; }
 .cart-page .cart-quantity output { min-width: 2rem; text-align: center; font-weight: 600; }
