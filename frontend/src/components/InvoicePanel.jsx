@@ -34,7 +34,7 @@ export default function InvoicePanel({ orderId }) {
       <p className="purchase-total">Invoice total: {formatPrice(invoice.total)}</p>
       <div className="invoice-actions">
         <a className="ui-button" href={`/api/customer/orders/${orderId}/invoice`}>Download invoice</a>
-        <a href={`/api/customer/orders/${orderId}/invoice?inline=true`} target="_blank" rel="noopener">View invoice<span className="visually-hidden"> (opens in a new tab)</span></a>
+        <a id="invoice" href={`/api/customer/orders/${orderId}/invoice?inline=true`} target="_blank" rel="noopener">View invoice<span className="visually-hidden"> (opens in a new tab)</span></a>
       </div>
     </>}
   </section>;
