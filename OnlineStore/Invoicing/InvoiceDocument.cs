@@ -10,7 +10,7 @@ public sealed record InvoiceLine(string ProductName, int Quantity, decimal UnitP
     public decimal Total => UnitPrice * Quantity;
 }
 
-// Everything printed on an invoice. Built only from purchase-time snapshots, never from current products or profiles.
+// Purchase-time invoice data, never current products/profiles. OrderId is an internal reference and is not printed.
 public sealed record InvoiceData(string InvoiceNumber, long OrderId, DateTime PurchasedAt, DateTime IssuedAt,
     string CustomerName, string TaxId, string Address, string Currency, IReadOnlyList<InvoiceLine> Lines)
 {
@@ -59,7 +59,6 @@ public static class InvoiceDocument
                 {
                     column.Item().Text("INVOICE").FontSize(20).Bold();
                     column.Item().Text($"Invoice no: {data.InvoiceNumber}");
-                    column.Item().Text($"Order no: {data.OrderId}");
                     column.Item().Text($"Purchase date: {Date(data.PurchasedAt)}");
                     column.Item().Text($"Issued: {Date(data.IssuedAt)}");
                 });

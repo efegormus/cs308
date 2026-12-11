@@ -34,7 +34,7 @@ def invoice_proof(page, customer, manager, browser, url, order, product, smtp_ur
         while time.monotonic() < deadline:
             with urlopen(smtp_url.rstrip("/") + "/api/v1/messages", timeout=10) as response:
                 messages = json.load(response)["messages"]
-            matching = [m for m in messages if m["Subject"] == f"Invoice for order {order}"
+            matching = [m for m in messages if m["Subject"] == f"Invoice {invoice['invoiceNumber']}"
                         and any(to["Address"] == recipient for to in m["To"])]
             if matching:
                 break
@@ -60,7 +60,7 @@ def review_proof(page, staff, customer, manager, browser, url, order, products, 
             own_url = f"{url}/api/customer/products/{product_id}/review"
             before = guest.request.get(public_url).json()
             page.goto(url + "/orders")
-            order_card = page.locator(".order-card").filter(has=page.get_by_role("heading", name=f"Order #{order}", exact=True))
+            order_card = page.locator(".order-card").filter(has=page.locator(f'a[href="/order-confirmation?orderId={order}"]'))
             expect(order_card).to_contain_text("Delivered")
             order_card.get_by_role("link", name="Rate / Comment: " + product["name"], exact=True).click()
             expect(page.locator(".review-form")).to_be_visible()

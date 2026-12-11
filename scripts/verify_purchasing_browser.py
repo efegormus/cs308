@@ -301,7 +301,7 @@ def verify(url, assembly, executable=None, report=None, smtp_url=None):
 
             page.route(f"**/api/customer/orders/{large_id}", large_order)
             page.goto(url + f"/order-confirmation?orderId={large_id}")
-            expect(page.locator("#order-heading")).to_have_text(f"Order #{large_id}")
+            expect(page.locator("#order-heading")).to_have_text("Order details")
             expect(page.locator("#receipt")).to_be_visible()
             assert large_requests, "the large order ID must reach the owner-only API"
             page.unroute(f"**/api/customer/orders/{large_id}", large_order)
