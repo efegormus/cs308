@@ -73,3 +73,12 @@ test("category photos stay inside the category tree and prefer distinct brands/m
   assert.deepEqual(cards.find(card => card.id === 2).pictures, ["/p6.jpg"]);
   assert.equal(cards.find(card => card.id === 1).count, 5);
 });
+
+
+test("hero photography prioritizes devices across categories instead of a popular accessory", () => {
+  const families = [{ id: 1, name: "Phones", parentId: null }, { id: 2, name: "Laptops", parentId: null },
+    { id: 3, name: "Audio", parentId: null }, { id: 4, name: "Accessories", parentId: null }];
+  const products = [product(1, { categoryId: 4 }), product(2, { categoryId: 1 }), product(3, { categoryId: 2 }), product(4, { categoryId: 3 })];
+  assert.deepEqual(heroProducts(products, 3, families).map(item => item.id), [2, 3, 4]);
+  assert.deepEqual(heroProducts(products, 2).map(item => item.id), [1, 2]);
+});

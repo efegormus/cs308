@@ -92,12 +92,12 @@
 
   /* Corner radii. */
   --radius-badge: 3px;
-  --radius-button: 4px;
-  --radius-field: 6px;
-  --radius-tile: 8px;
-  --radius-card: 10px;
-  --radius-panel: 12px;
-  --radius-product: 16px;
+  --radius-button: 10px;
+  --radius-field: 10px;
+  --radius-tile: 12px;
+  --radius-card: 16px;
+  --radius-panel: 18px;
+  --radius-product: 22px;
   --radius-full: 9999px;
 
   /* Motion (SCRUM-164). The header's transitions use these; other parts keep their own values for now. */

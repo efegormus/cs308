@@ -88,7 +88,19 @@ export function popularProducts(products, skip = [], limit = 4) {
   return products.filter(product => product.stockQuantity > 0 && !skipped.has(product.id)).slice(0, limit);
 }
 
-// The products whose pictures fill the hero: the first ones with an image.
-export function heroProducts(products, limit = 3) {
-  return products.filter(product => typeof product.imageUrl === "string" && product.imageUrl !== "").slice(0, limit);
+// Use recognizable device families in the hero; product popularity can otherwise put a cable in front.
+// Without category data, keep the existing first-pictured-products fallback.
+export function heroProducts(products, limit = 3, categories = []) {
+  const pictured = products.filter(product => typeof product.imageUrl === "string" && product.imageUrl !== "");
+  const chosen = [];
+  if (categories.length) {
+    const roots = rootsById(categories);
+    for (const name of ["phones", "laptops", "audio"]) {
+      const category = categories.find(item => item.parentId == null && item.name.toLowerCase() === name);
+      const family = category ? pictured.filter(product => roots.get(product.categoryId) === category.id) : [];
+      const photo = family.find(product => product.stockQuantity > 0) ?? family[0];
+      if (photo) chosen.push(photo);
+    }
+  }
+  return [...chosen, ...pictured.filter(product => !chosen.some(item => item.id === product.id))].slice(0, limit);
 }

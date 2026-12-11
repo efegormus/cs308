@@ -127,12 +127,12 @@ typography:
 
 rounded:
   badge: 3px                  # [HP] sm; discount badge
-  button: 4px                 # [HP] md; buttons
-  field: 6px                  # [Proje] text inputs, textarea, error banner
-  tile: 8px                   # [Proje] sort select, cart line, coverflow track
-  card: 10px                  # [Proje] form card, coverflow card
-  panel: 12px                 # [Proje] coverflow row
-  product: 16px               # [HP] xl; /products product card
+  button: 10px                # [Uyarlandı] shared rounded controls
+  field: 10px                 # [Uyarlandı] inputs, textarea and error banners
+  tile: 12px                  # [Uyarlandı] small surfaces and cart lines
+  card: 16px                  # [Uyarlandı] form and content cards
+  panel: 18px                 # [Uyarlandı] filters and panels
+  product: 22px               # [Uyarlandı] product card and detail surfaces
   full: 9999px                # [Proje] round arrow buttons
 
 spacing:
@@ -1566,3 +1566,19 @@ Catalog breadcrumbs use rounded secondary links, decorative chevron separators
 and an unlinked current-page label. Product details use a matching rounded back
 link with a small arrow icon. Both keep their real destinations, 44px touch targets
 and keyboard focus; normal-state underlines are removed.
+
+
+## Storefront finishing pass — 11 December 2026
+
+Section headings group their title and supporting copy together. Section actions
+use rounded secondary links with a decorative chevron; document/order actions
+use matching secondary controls. Links use color, weight, hover surfaces and
+visible keyboard focus rather than browser underlines. Header current-location
+states retain aria-current and an accent color; sale-price strike-throughs stay.
+Shared button/field/card radii are softened consistently across the application.
+
+The home hero prioritizes phone/laptop/audio photography and lists only supported
+features (stock visibility, PDF invoices, order tracking). Its blue backdrop and
+restrained decorative ring carry the Siesta identity in both themes. Product
+cards gain subtle edges and the catalog filters a distinct panel. No commerce,
+authentication, pricing or delivery behavior changes in this finishing pass.

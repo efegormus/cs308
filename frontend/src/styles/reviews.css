@@ -116,7 +116,7 @@
 .star-input-word { min-width: 6em; color: var(--fg); font: var(--type-label); }
 .star-input-clear {
   min-height: var(--touch-target); padding: 0 var(--space-xs); border: 0; background: transparent; color: var(--link);
-  font: var(--type-body-sm); text-decoration: underline; cursor: pointer;
+  font: var(--type-body-sm); text-decoration: none; cursor: pointer;
 }
 .star-input-clear:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 

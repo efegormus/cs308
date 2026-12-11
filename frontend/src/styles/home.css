@@ -236,6 +236,7 @@
 .home-page .home-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); flex-wrap: wrap; }
 .home-page .home-section-head h2 { margin: 0; font: var(--type-heading-md); }
 .home-page .home-section-head p { margin: 0; color: var(--muted); }
+.home-page .home-section-copy { display: grid; gap: 6px; }
 .home-page .home-section-head a { display: inline-flex; align-items: center; min-height: var(--touch-target); font-weight: 600; }
 .home-page .home-empty { margin: 0; color: var(--muted); }
 

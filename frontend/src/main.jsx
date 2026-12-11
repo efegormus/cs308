@@ -8,6 +8,7 @@ import "./styles/auth.css";
 import "./styles/products.css";
 import "./styles/purchases.css";
 import "./styles/home.css";
+import "./styles/storefront-polish.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
