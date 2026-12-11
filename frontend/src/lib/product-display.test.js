@@ -36,7 +36,7 @@ test("safeImageUrl returns null for a missing or unusable value", () => {
 
 test("stockLabel says how many are available", () => {
   assert.deepEqual(stockLabel(12), { inStock: true, text: "In stock · 12 available" });
-  assert.deepEqual(stockLabel(1), { inStock: true, text: "In stock · 1 available" });
+  assert.deepEqual(stockLabel(1), { inStock: true, text: "Low stock · 1 available" });
 });
 
 test("stockLabel says out of stock for 0", () => {

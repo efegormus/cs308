@@ -97,7 +97,7 @@ test("a missing account lands on the home page", () => {
 
 test("each role gets shortcuts it may open, and an unknown role gets none", () => {
   assert.deepEqual(roleLinks("Customer").map(([to]) => to), ["/orders", "/cart", "/products"]);
-  assert.deepEqual(roleLinks("ProductManager").map(([to]) => to), ["/deliveries", "/products"]);
+  assert.deepEqual(roleLinks("ProductManager").map(([to]) => to), ["/products"]);
   assert.deepEqual(roleLinks("SalesManager").map(([to]) => to), ["/products"]);
   assert.deepEqual(roleLinks("SupportAgent").map(([to]) => to), ["/products"]);
   assert.deepEqual(roleLinks("Nobody"), []);
@@ -109,12 +109,12 @@ test("each role gets shortcuts it may open, and an unknown role gets none", () =
   }
 });
 
-test("only guests and customers get the cart; only the product manager gets a Deliveries link in the header", () => {
+test("only guests and customers get the cart; staff operations have no duplicate header links", () => {
   assert.equal(canUseCart(null), true);
   assert.equal(canUseCart(undefined), true);
   assert.equal(canUseCart("Customer"), true);
   for (const role of ["ProductManager", "SalesManager", "SupportAgent", "Admin", ""]) assert.equal(canUseCart(role), false, role);
-  assert.deepEqual(headerLinks("ProductManager"), [["/deliveries", "Deliveries"]]);
+  assert.deepEqual(headerLinks("ProductManager"), []);
   for (const role of [null, "Customer", "SalesManager", "SupportAgent"]) assert.deepEqual(headerLinks(role), [], String(role));
 });
 
@@ -144,7 +144,7 @@ test("the header's account menu (SCRUM-164, SCRUM-220): customers get My account
   assert.deepEqual(accountMenuLinks("Customer"),
     [["/dashboard", "My account"], ["/orders", "My orders"], ["/wishlist", "Wishlist"], ["/profile", "Profile"]]);
   assert.deepEqual(accountMenuLinks("ProductManager"),
-    [["/manage", "Management"], ["/deliveries", "Deliveries"], ["/products", "Product catalog"]]);
+    [["/manage", "Management"], ["/products", "Product catalog"]]);
   assert.deepEqual(accountMenuLinks("SalesManager"), [["/manage", "Management"], ["/products", "Product catalog"]]);
   assert.deepEqual(accountMenuLinks("SupportAgent"), [["/support", "Support"], ["/products", "Product catalog"]]);
   for (const role of [null, undefined, "Admin", "customer"]) assert.deepEqual(accountMenuLinks(role), [], String(role));

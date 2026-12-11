@@ -32,7 +32,8 @@ test("specRows lists the customer fields and skips empty ones", () => {
   const rows = specRows({ model: "GP9", warrantyStatus: "Active — 2 years (demo)", distributorInformation: "Example Ltd." });
   assert.deepEqual(rows, [
     { label: "Model", value: "GP9" },
-    { label: "Warranty", value: "2 years" }
+    { label: "Warranty", value: "2 years" },
+    { label: "Distributor", value: "Example Ltd." }
   ]);
   assert.deepEqual(specRows({ model: "", warrantyStatus: "   ", distributorInformation: null }), []);
   assert.deepEqual(specRows({ model: "GP9" }), [{ label: "Model", value: "GP9" }]);

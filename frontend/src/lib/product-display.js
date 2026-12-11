@@ -33,8 +33,8 @@ export function productImageUrls(cover, urls, limit = Infinity, base = globalThi
 }
 
 export function stockLabel(stockQuantity) {
-  const inStock = stockQuantity > 0;
-  return { inStock, text: inStock ? `In stock · ${stockQuantity} available` : "Out of stock" };
+  const status = stockPill(stockQuantity);
+  return { inStock: status.inStock, text: status.inStock ? `${status.text} · ${stockQuantity} available` : status.text };
 }
 
 // The stock line of a product card: the status only. The product page still shows the count (stockLabel).

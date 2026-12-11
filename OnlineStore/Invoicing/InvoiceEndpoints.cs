@@ -25,11 +25,11 @@ public static class InvoiceEndpoints
 
         // The owning customer only. Another customer's order answers 404, so order IDs cannot be probed.
         app.MapCustomerApi().AddEndpointFilter<PurchaseErrorFilter>().MapGet("/orders/{id:long}/invoice",
-            async (long id, ClaimsPrincipal user, StoreDbContext db, InvoiceService invoices, CancellationToken ct) =>
+            async (long id, bool? inline, ClaimsPrincipal user, StoreDbContext db, InvoiceService invoices, CancellationToken ct) =>
             {
                 var owner = long.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
                 if (!await db.Orders.AnyAsync(order => order.Id == id && order.UserId == owner, ct)) return Results.NotFound();
-                return Pdf(await invoices.GetPdfAsync(id, ct));
+                return Pdf(await invoices.GetPdfAsync(id, ct), inline == true);
             });
 
         // Sales managers (invoice lists, SCRUM-75) and product managers (delivery department) may read any invoice.

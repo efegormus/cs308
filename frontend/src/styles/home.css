@@ -297,3 +297,30 @@
   .home-page .home-category-count { font-size: 12px; }
   .home-page .catalog-page .product-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* A single catalog entry in the hero; the rest of the page helps choose a category or a device. */
+.home-page main { gap: clamp(36px, 5vw, 64px); }
+.home-page .home-section { gap: 24px; min-width: 0; }
+.home-page .home-section-head { align-items: center; gap: 16px; }
+.home-page .home-section-head h2 { font-size: clamp(24px, 2.5vw, 30px); letter-spacing: -0.025em; line-height: 1.2; }
+.home-page .home-section-copy { gap: 8px; max-width: 40rem; }
+.home-page .home-section-copy > p { font: var(--type-body-sm); line-height: 1.6; }
+.home-page .home-category-grid { gap: 16px; }
+.home-page .home-category-copy { padding-block: 18px; }
+.home-page .home-popular { padding-top: 8px; }
+.home-page .home-popular .product-grid { gap: 18px; }
+.home-page .home-popular .product-card { padding: 18px; box-shadow: 0 6px 20px rgb(0 0 0 / 4%); }
+.home-page .home-popular .product-card h3 { margin-top: 16px; }
+.home-page .home-popular .product-card .product-image { background: #fff; }
+.home-page .home-popular .product-card .product-rating { min-height: 24px; }
+.home-page .home-popular .product-card .price { padding-top: 16px; }
+.home-page .home-popular .product-card-actions { margin-top: 18px; }
+.home-page .home-popular .product-card-actions .ui-button { min-height: 44px; }
+@media (max-width: 768px) {
+  .home-page .home-section { gap: 20px; }
+}
+@media (max-width: 480px) {
+  .home-page .home-category-grid { gap: 10px; }
+  .home-page .home-category-copy { padding-block: 14px; }
+  .home-page .home-popular .product-card .product-image { max-height: 240px; object-fit: contain; }
+}

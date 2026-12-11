@@ -1,7 +1,7 @@
 import Price from "./Price.jsx";
 import { useId, useRef, useState } from "react";
 import { Link } from "react-router";
-import { productImageUrls, stockLabel, stockStatus } from "../lib/product-display.js";
+import { productImageUrls, stockLabel, stockPill } from "../lib/product-display.js";
 import { glanceItems, initialImageIndex, specRows } from "../lib/product-detail.js";
 import { productMotionVars } from "../lib/product-motion.js";
 import AddToCart from "./AddToCart.jsx";
@@ -22,7 +22,7 @@ export default function ProductDetail({ product, initialImage = 0 }) {
   const [shownImage, setShownImage] = useState(() => initialImageIndex(initialImage, gallery.length));
   const imageUrl = gallery[Math.min(shownImage, gallery.length - 1)] ?? null;
   const stock = stockLabel(product.stockQuantity);
-  const status = stockStatus(product.stockQuantity);
+  const status = stockPill(product.stockQuantity);
   const picture = useRef(null);
   const glanceId = useId();
   const specsId = useId();
@@ -38,7 +38,7 @@ export default function ProductDetail({ product, initialImage = 0 }) {
               <img ref={picture} className="product-image" src={imageUrl} alt={product.name} style={transitionName}
                 onError={() => setImageFailed(true)} />
             ) : <div ref={picture} className="image-placeholder" style={transitionName}>No image available</div>}
-            <span className={status.inStock ? "product-stock-badge" : "product-stock-badge is-out"}>{status.text}</span>
+            <span className={`product-stock-badge is-${status.tone}`}>{status.text}</span>
           </div>
           {gallery.length > 1 && (
             <div className="product-thumbs">
@@ -64,7 +64,7 @@ export default function ProductDetail({ product, initialImage = 0 }) {
           <h1>{product.name}</h1>
           {product.description && <p className="product-description">{product.description}</p>}
           <p className="price"><Price price={product.price} listPrice={product.listPrice} /></p>
-          <p className={stock.inStock ? "stock" : "stock out-of-stock"}>{stock.text}</p>
+          <p className={`stock${status.tone === "low" ? " low-stock" : !stock.inStock ? " out-of-stock" : ""}`}>{stock.text}</p>
           <div className="product-actions">
             <AddToCart product={product} flightSource={() => picture.current} />
             <WishlistButton productId={product.id} />

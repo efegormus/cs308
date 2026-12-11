@@ -167,7 +167,7 @@ public static class SeedDataLoader
     {
         if (!context.Distributors.TryGetValue(seedProduct.DistributorInformation, out var distributor))
         {
-            distributor = new Distributor { Name = "Demo distributor " + (context.Distributors.Count + 1), ContactInfo = seedProduct.DistributorInformation };
+            distributor = new Distributor { Name = "Catalog distributor " + (context.Distributors.Count + 1), ContactInfo = seedProduct.DistributorInformation };
             context.Distributors.Add(seedProduct.DistributorInformation, distributor);
         }
         Brand? brand = null;

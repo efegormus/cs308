@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect } from "react";
-import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigationType, useNavigate, useSearchParams } from "react-router";
 import ProductDetail from "../components/ProductDetail.jsx";
 import { ErrorState, LoadingState } from "../components/RequestStates.js";
 import { fetchProduct } from "../lib/catalog-api.js";
@@ -18,6 +18,7 @@ import "../styles/product-transition.css";
 export default function ProductPage() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const navigationType = useNavigationType();
   const id = parseProductId(searchParams.get("id"));
   const handoff = cardHandoff(location.state, id);
@@ -48,12 +49,23 @@ export default function ProductPage() {
   const product = loaded ?? (status === "error" ? null : handoff?.product ?? null);
   const notFound = id === null || (status === "success" && loaded === null);
 
+  const backPath = product?.categoryId ? `/products?categoryId=${product.categoryId}` : "/products";
+  function goBack(event) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    // Router history preserves the previous category, search, sorting and filter parameters.
+    // Direct links and new tabs have no in-app predecessor, so use the product's category instead.
+    if (Number.isInteger(window.history.state?.idx) && window.history.state.idx > 0) {
+      event.preventDefault();
+      navigate(-1);
+    }
+  }
+
   return (
     <div className="route-page catalog-page product-page">
       <title>{product ? `${product.name} | Siesta` : "Product | Siesta"}</title>
       <main id="main-content">
-        <p className="back-link"><Link to="/products">
-          <span className="back-link-icon" aria-hidden="true">←</span><span>Back to all products</span>
+        <p className="back-link"><Link to={backPath} onClick={goBack}>
+          <span className="back-link-icon" aria-hidden="true">←</span><span>Back</span>
         </Link></p>
         <div aria-busy={status === "loading"}>
           {status === "loading" && !product && <LoadingState label="Loading product…" />}

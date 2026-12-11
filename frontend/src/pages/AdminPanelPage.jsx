@@ -184,7 +184,7 @@ function DeliveriesSection() {
       {activeId === row.id ? "Updating…" : action.label}</Button> : <span className="product-complete">{row.status === "Delivered" ? "Complete" : "No action available"}</span>;
   } }];
   return <>
-    <SectionHead title="Deliveries">Review addresses and items, then advance each confirmed delivery. <Link to="/deliveries">Open detailed deliveries</Link>.</SectionHead>
+    <SectionHead title="Deliveries">Review addresses and items, then advance each confirmed delivery.</SectionHead>
     <ErrorState error={read.error} onRetry={() => load(0)} retrying={loading} />
     <ErrorState error={mutation.error} onRetry={() => load(0)} retrying={loading} />
     {notice && <p role="status" className="product-operation-notice">{notice}</p>}

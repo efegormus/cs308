@@ -27,7 +27,7 @@ import "../styles/product-transition.css";
 // the picture to the header's cart, as on the product page. The title link carries the product and the picture shown
 // (Link state), so the product page draws at once, and a plain click moves there with a view transition in which this
 // picture grows into the page's picture (lib/product-transition.js). The name is never on the card for good.
-export default function ProductCard({ product, showDiscount = false }) {
+export default function ProductCard({ product, showDiscount = false, showThumbnails = true }) {
   const { account, csrfToken, refreshCsrf } = useAuth();
   const nameId = useId();
   const [imageFailed, setImageFailed] = useState(false);
@@ -107,7 +107,7 @@ export default function ProductCard({ product, showDiscount = false }) {
           )}
           <ProductCardHeart product={product} />
         </div>
-        {images.length > 1 && (
+        {showThumbnails && images.length > 1 && (
           <div className="product-card-thumbs">
             {images.map((url, index) => (
               <button key={url} type="button" className="product-card-thumb" aria-pressed={index === shownImage}

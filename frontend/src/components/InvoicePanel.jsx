@@ -4,7 +4,6 @@ import { fetchInvoice } from "../lib/invoice-api.js";
 import { useRequest } from "../lib/useRequest.js";
 import { formatPrice } from "../lib/product-display.js";
 import { ErrorState, LoadingState } from "./RequestStates.js";
-import Button from "./ui/Button.jsx";
 import Table from "./ui/Table.js";
 import "./ui/Table.css";
 import { formatDateTime } from "../lib/admin-format.js";
@@ -15,7 +14,7 @@ export default function InvoicePanel({ orderId }) {
   useEffect(() => { void load(); return () => read.cancel(); }, [load, read.cancel]);
   const invoice = read.status === "success" ? read.data : null;
   return <section id="invoice-details" className="purchase-card" aria-label="Invoice">
-    <h2>Invoice</h2>
+    <h2>Invoice summary</h2>
     {read.status === "loading" && <LoadingState label="Loading your invoice…" />}
     <ErrorState error={read.error} onRetry={load} />
     {invoice && <>
@@ -34,8 +33,8 @@ export default function InvoicePanel({ orderId }) {
       ]} rows={invoice.lines.map((line, index) => ({ ...line, id: index }))} />
       <p className="purchase-total">Invoice total: {formatPrice(invoice.total)}</p>
       <div className="invoice-actions">
-        <Button onClick={() => window.print()}>Print invoice</Button>
-        <a href={`/api/customer/orders/${orderId}/invoice`}>Open / download PDF</a>
+        <a className="ui-button" href={`/api/customer/orders/${orderId}/invoice`}>Download invoice</a>
+        <a href={`/api/customer/orders/${orderId}/invoice?inline=true`} target="_blank" rel="noopener">View invoice<span className="visually-hidden"> (opens in a new tab)</span></a>
       </div>
     </>}
   </section>;

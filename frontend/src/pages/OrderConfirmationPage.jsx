@@ -37,14 +37,18 @@ function Receipt({ orderId }) {
       <PurchaseLines items={data.items} />
       <p className="purchase-total">Total: <span id="total">{formatPrice(data.total)}</span></p>
       {data.invoiceStatus === "Ready"
-        ? <a id="invoice" href={`/api/customer/orders/${data.orderId}/invoice`}>Download invoice PDF</a>
-        : <p id="invoice-pending" className="invoice-pending" role="status">Your invoice is being prepared. Refresh to check its availability. Your payment is already confirmed and will not be charged again.</p>}
+        ? <div className="invoice-actions">
+          <a id="invoice" className="ui-button ui-button--secondary" href={`/api/customer/orders/${data.orderId}/invoice?inline=true`} target="_blank" rel="noopener">View invoice<span className="visually-hidden"> (opens in a new tab)</span></a>
+        </div>
+        : <div className="invoice-pending">
+          <p id="invoice-pending" role="status">Your invoice is being prepared. Your payment is already confirmed and will not be charged again.</p>
+          <button id="retry" className="ui-button ui-button--secondary" type="button" disabled={status === "loading"} onClick={load}>Check invoice status</button>
+        </div>}
     </section>}
     {data?.invoiceStatus === "Ready" && <InvoicePanel key={orderId} orderId={orderId} />}
     {data && <div className="order-next">
       <Link className="ui-button" to="/products">Continue shopping</Link>
       <Link className="ui-button ui-button--secondary" to="/orders">View my orders</Link>
-      <button id="retry" className="ui-button ui-button--secondary" type="button" disabled={status === "loading"} onClick={load}>Refresh order</button>
     </div>}
   </>;
 }
