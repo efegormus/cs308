@@ -99,7 +99,7 @@ const ROLE_LINKS = {
     ["/products", "Browse products", "Find phones, laptops, accessories and more."]
   ],
   ProductManager: [
-    ["/deliveries", "Deliveries", "Check paid orders and move them to in transit or delivered."],
+    ["/manage/deliveries", "Deliveries", "Check paid orders and move them to in transit or delivered."],
     ["/products", "Product catalog", "See the products customers see."]
   ],
   SalesManager: [
@@ -141,10 +141,10 @@ export function canUseCart(role) {
 
 /**
  * The text links in the header next to the account area (SCRUM-123). The logo is the home link, categories have
- * their own bar and checkout starts from the cart, so only the product manager's Deliveries page is left here.
+ * their own bar and checkout starts from the cart. Staff operations live in the management panel.
  */
-export function headerLinks(role) {
-  return role === "ProductManager" ? [["/deliveries", "Deliveries"]] : [];
+export function headerLinks() {
+  return [];
 }
 
 /** The footer links (SCRUM-123). Cart and Orders only for guests and customers; a guest is asked to log in for Orders. */
