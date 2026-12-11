@@ -29,7 +29,7 @@ test("parseProductId rejects everything else", () => {
 });
 
 test("specRows lists the customer fields and skips empty ones", () => {
-  const rows = specRows({ model: "GP9", warrantyStatus: "2 years (demo)", distributorInformation: "Example Ltd." });
+  const rows = specRows({ model: "GP9", warrantyStatus: "Active — 2 years (demo)", distributorInformation: "Example Ltd." });
   assert.deepEqual(rows, [
     { label: "Model", value: "GP9" },
     { label: "Warranty", value: "2 years" }
@@ -60,7 +60,7 @@ test("initialImageIndex keeps an index of the gallery and falls back to the cove
 });
 
 test("glanceItems gives Model, Warranty, Availability and Brand in this order", () => {
-  assert.deepEqual(glanceItems({ model: " X1 ", warrantyStatus: "2 years (demo)", stockQuantity: 7, brandName: "Acme" }), [
+  assert.deepEqual(glanceItems({ model: " X1 ", warrantyStatus: "Active — 2 years (demo)", stockQuantity: 7, brandName: "Acme" }), [
     { label: "Model", value: "X1" },
     { label: "Warranty", value: "2 years" },
     { label: "Availability", value: "7 in stock" },
