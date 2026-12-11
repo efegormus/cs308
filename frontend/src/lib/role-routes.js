@@ -99,7 +99,6 @@ const ROLE_LINKS = {
     ["/products", "Browse products", "Find phones, laptops, accessories and more."]
   ],
   ProductManager: [
-    ["/manage/deliveries", "Deliveries", "Check paid orders and move them to in transit or delivered."],
     ["/products", "Product catalog", "See the products customers see."]
   ],
   SalesManager: [
