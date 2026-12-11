@@ -69,3 +69,22 @@
   .home-page .home-hero { border-radius: 20px; }
   .home-page .home-hero-eyebrow { font-size: 10px; }
 }
+
+/* Quiet feedback across forms, operational tables and product cards. */
+.app-shell .ui-input { transition: border-color 160ms ease, background-color 160ms ease; }
+.app-shell .ui-input:not(:disabled):not([readonly]):not([aria-invalid="true"]):hover { border-color: var(--accent); }
+.app-shell .ui-input:not([aria-invalid="true"]):focus-visible { border-color: var(--accent); }
+.app-shell .ui-table thead { background: color-mix(in srgb, var(--accent) 4%, var(--surface)); }
+.app-shell .ui-table tbody tr:focus-within { background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
+.app-shell .catalog-page .product-card .stock--low { color: var(--stock-low-fg); }
+.app-shell .catalog-page .product-card .stock--low::before { background: currentColor; }
+@media (hover: hover) and (pointer: fine) {
+  .app-shell .ui-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 4%, var(--surface)); }
+  .app-shell .catalog-page .product-card { transition: border-color 180ms ease, box-shadow 180ms ease; }
+  .app-shell .catalog-page .product-card:hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); box-shadow: 0 8px 24px rgb(0 0 0 / 10%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .ui-input, .app-shell .catalog-page .product-card { transition: none; }
+}

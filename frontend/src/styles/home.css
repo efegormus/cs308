@@ -307,31 +307,20 @@
 .home-page .home-section-copy > p { font: var(--type-body-sm); line-height: 1.6; }
 .home-page .home-category-grid { gap: 16px; }
 .home-page .home-category-copy { padding-block: 18px; }
-.home-page .home-deals {
-  padding: 28px; border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line));
-  border-radius: 28px; scroll-margin-top: 144px;
-  background: radial-gradient(ellipse at 100% 0, color-mix(in srgb, var(--accent) 9%, transparent), transparent 60%),
-    color-mix(in srgb, var(--accent) 3%, var(--bg));
-}
 .home-page .home-popular { padding-top: 8px; }
-.home-page .catalog-page .product-grid { gap: 18px; }
-.home-page .catalog-page .product-card { padding: 18px; box-shadow: 0 6px 20px rgb(0 0 0 / 4%); }
-.home-page .catalog-page .product-card h3 { margin-top: 16px; }
-.home-page .catalog-page .product-card .product-image { background: #fff; }
-.home-page .catalog-page .product-card .product-rating { min-height: 24px; }
-.home-page .catalog-page .product-card .price { padding-top: 16px; }
-.home-page .catalog-page .product-card-actions { margin-top: 18px; }
-.home-page .catalog-page .product-card-actions .ui-button { min-height: 44px; }
+.home-page .home-popular .product-grid { gap: 18px; }
+.home-page .home-popular .product-card { padding: 18px; box-shadow: 0 6px 20px rgb(0 0 0 / 4%); }
+.home-page .home-popular .product-card h3 { margin-top: 16px; }
+.home-page .home-popular .product-card .product-image { background: #fff; }
+.home-page .home-popular .product-card .product-rating { min-height: 24px; }
+.home-page .home-popular .product-card .price { padding-top: 16px; }
+.home-page .home-popular .product-card-actions { margin-top: 18px; }
+.home-page .home-popular .product-card-actions .ui-button { min-height: 44px; }
 @media (max-width: 768px) {
-  .home-page .home-deals { padding: 20px; border-radius: 22px; }
   .home-page .home-section { gap: 20px; }
 }
 @media (max-width: 480px) {
-  .home-page .home-deals { padding: 16px; border-radius: 20px; }
   .home-page .home-category-grid { gap: 10px; }
   .home-page .home-category-copy { padding-block: 14px; }
-  .home-page .catalog-page .product-card .product-image { max-height: 240px; object-fit: contain; }
+  .home-page .home-popular .product-card .product-image { max-height: 240px; object-fit: contain; }
 }
-/* Offers fill their row even when the catalog currently has only one or two discounts. */
-.home-page .home-deals .product-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
-.home-page .home-deals .product-card .product-image { max-height: 240px; object-fit: contain; }

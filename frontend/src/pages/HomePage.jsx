@@ -107,15 +107,15 @@ export default function HomePage() {
         )}
 
         {sections && sections.deals.length > 0 && (
-          <section id="deals" className="home-section home-deals catalog-page" aria-labelledby="home-deals-title">
+          <section id="deals" className="home-section catalog-page" aria-labelledby="home-deals-title">
             <div className="home-section-head">
               <div className="home-section-copy">
                 <h2 id="home-deals-title">Deals</h2>
-                <p>Great devices, better prices. Explore our current offers.</p>
+                <p>Discounted products, biggest savings first.</p>
               </div>
             </div>
             <ul className="product-grid">
-              {sections.deals.map(product => <ProductCard key={product.id} product={product} showThumbnails={false} showDiscount />)}
+              {sections.deals.map(product => <ProductCard key={product.id} product={product} showDiscount />)}
             </ul>
           </section>
         )}
