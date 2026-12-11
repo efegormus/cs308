@@ -12,6 +12,7 @@ import { deliveryAddress } from "../lib/product-workload.js";
 import { useRequest } from "../lib/useRequest.js";
 import "../styles/request-states.css";
 import { formatDateTime } from "../lib/admin-format.js";
+import { DELIVERY_CHANGED, isDeliveryConflict } from "../lib/product-workload.js";
 
 const date = value => value ? formatDateTime(value) : "Unknown";
 function DeliveryCard({ delivery, busy, onTransition }) {
@@ -77,6 +78,11 @@ function Deliveries() {
     }
     // Lost responses/stale versions require a GET refresh. Never retry a transition automatically.
     busy.current = false;
+    // SCRUM-222: a stale delivery (409) is refreshed at once and explained; the step itself is not sent again.
+    if (result.status === "error" && isDeliveryConflict(result.error)) {
+      await load(0);
+      setNotice(DELIVERY_CHANGED);
+    }
   }
   const disabled = read.status === "loading" || mutation.status === "loading";
   return <>

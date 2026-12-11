@@ -1,5 +1,5 @@
 import { OrderStatusBadge } from "../components/OrderStatus.js";
-import { deliveryPreview, deliveryAction, deliveryAddress } from "../lib/product-workload.js";
+import { DELIVERY_CHANGED, deliveryPreview, deliveryAction, deliveryAddress, isDeliveryConflict } from "../lib/product-workload.js";
 import "../styles/order-status.css";
 import "../styles/product-operations.css";
 // The admin panel for product and sales managers (SCRUM-124) at /manage and /manage/<section>. It replaces the small
@@ -169,6 +169,11 @@ function DeliveriesSection() {
         setNotice(`Delivery #${delivery.id} updated.`);
       } else if ([401,403].includes(result.error?.status)) setItems(null);
       else if (result.error?.status === 400) await refreshCsrf();
+      else if (isDeliveryConflict(result.error)) {
+        // SCRUM-222: show the delivery as it is now instead of a generic conflict; the step is not sent again.
+        await load(0);
+        setNotice(DELIVERY_CHANGED);
+      }
     } finally { busy.current = false; setActiveId(null); }
   }
   const loading = read.status === "loading";
