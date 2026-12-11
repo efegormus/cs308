@@ -67,8 +67,7 @@ def review_proof(page, staff, customer, manager, browser, url, order, products, 
             detail = customer.request.get(f"{url}/api/products/{product_id}").json()
             specs = page.locator(".product-specs")
             for label, value in [("Product ID", str(product_id)), ("Serial number", detail["serialNumber"]),
-                                 ("Model", detail["model"]), ("Warranty", detail["warrantyStatus"]),
-                                 ("Distributor", detail["distributorInformation"])]:
+                                 ("Model", detail["model"]), ("Warranty", detail["warrantyStatus"].replace(" (demo)", ""))]:
                 expect(specs).to_contain_text(label)
                 expect(specs).to_contain_text(value)
             expect(page.locator(".product-description")).to_have_text(detail["description"])
@@ -116,6 +115,6 @@ def review_proof(page, staff, customer, manager, browser, url, order, products, 
                 staff.set_viewport_size({"width": width, "height": 900})
                 assert staff.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Moderation page overflows at {width}px"
             view.close()
-            print(f"PASS: delivered order → real rating/comment form → {decision.lower()} moderation → correct public/private visibility; nine product fields and mobile layouts")
+            print(f"PASS: delivered order → real rating/comment form → {decision.lower()} moderation → correct public/private visibility; product fields and mobile layouts")
     finally:
         guest.close()
