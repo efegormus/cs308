@@ -56,7 +56,7 @@ export default function OrderConfirmationPage() {
     <title>Order confirmation | Siesta</title>
     <main id="main-content" className="purchase-layout">
       <CheckoutSteps current="confirmation" />
-      <h1 id="order-heading">{id ? `Order #${id}` : "Order confirmation"}</h1>
+      <h1 id="order-heading">Order details</h1>
       <PurchaseAccess role="Customer">{account => id
         ? <Receipt key={`${account.id}:${id}`} orderId={id} />
         : <p role="alert">Enter a valid order ID.</p>}

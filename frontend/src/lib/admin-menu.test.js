@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { adminSections, resolveSection } from "./admin-menu.js";
 import { canAccess } from "./role-routes.js";
 
-test("the product manager's menu is Overview, Deliveries, Reviews, Low stock, Stock and Catalog, in that order", () => {
+test("the product manager's menu is Overview, Deliveries, Reviews, Stock and Catalog, in that order", () => {
   assert.deepEqual(adminSections("ProductManager").map(item => [item.label, item.path]), [
-    ["Overview", "/manage"], ["Deliveries", "/manage/deliveries"], ["Reviews", "/manage/reviews"], ["Low stock", "/manage/low-stock"],
+    ["Overview", "/manage"], ["Deliveries", "/manage/deliveries"], ["Reviews", "/manage/reviews"],
     ["Stock", "/manage/stock"], ["Catalog", "/manage/catalog"]
   ]);
 });

@@ -14,6 +14,9 @@ public sealed class InvoiceService(StoreDbContext db, IInvoiceStorage storage, T
 {
     public const string Currency = "TRY";
 
+    // Preserve old files while upgrading downloaded PDFs to the customer-facing layout.
+    public static string DocumentKeyFor(string invoiceNumber) => $"{invoiceNumber}-NO-ORDER-V1.pdf";
+
     private async Task<string> NextNumberAsync(int year, CancellationToken ct)
     {
         var prefix = $"INV-{year}-";
@@ -54,7 +57,7 @@ public sealed class InvoiceService(StoreDbContext db, IInvoiceStorage storage, T
                     IssuedAt = instant.AddTicks(-(instant.Ticks % 10)),
                     Subtotal = order.Subtotal, DiscountTotal = order.DiscountTotal,
                     ShippingTotal = order.ShippingTotal, GrandTotal = order.GrandTotal,
-                    ProtectedDocumentKey = $"{number}.pdf"
+                    ProtectedDocumentKey = DocumentKeyFor(number)
                 };
                 var document = InvoiceDocument.Render(DataFor(order, invoice));
                 invoice.PdfSha256 = SHA256.HashData(document);
@@ -80,7 +83,7 @@ public sealed class InvoiceService(StoreDbContext db, IInvoiceStorage storage, T
         }
 
         // The PDF is rebuilt from the stored snapshots, so a retry always produces the same document.
-        var key = $"{invoice.InvoiceNumber}.pdf";
+        var key = DocumentKeyFor(invoice.InvoiceNumber);
         if (invoice.ProtectedDocumentKey == key && await storage.ReadAsync(key, ct) is not null) return true;
         var repaired = InvoiceDocument.Render(DataFor(order!, invoice));
         await storage.SaveAsync(key, repaired, ct);

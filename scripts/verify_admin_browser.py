@@ -19,7 +19,7 @@ import uuid
 
 from playwright.sync_api import expect, sync_playwright
 
-PM_MENU = ["Overview", "Deliveries", "Reviews", "Low stock", "Stock", "Catalog"]
+PM_MENU = ["Overview", "Deliveries", "Reviews", "Stock", "Catalog"]
 SM_MENU = ["Overview", "Invoices", "Pricing", "Discounts", "Returns"]
 # Controlled moderation UI cases (SCRUM-141) use a small route-mocked queue, 3 to a page.
 # verify_purchasing_browser.py separately exercises real customer submissions and decisions against MySQL.
@@ -147,10 +147,14 @@ def verify(url, assembly, executable=None):
             print("PASS: product manager menu, aria-current, skeleton rows while loading, KPI cards and lists")
 
             for label, path, heading in [("Deliveries", "/manage/deliveries", "Deliveries"), ("Low stock", "/manage/low-stock", "Low stock")]:
-                menu_link(page, label).click()
+                if label == "Low stock":
+                    page.goto(url + path)  # Legacy link is supported but no longer appears in the menu.
+                else:
+                    menu_link(page, label).click()
                 expect(page).to_have_url(url + path)
                 expect(page.get_by_role("heading", level=1, name=heading)).to_be_visible()
-                expect(menu_link(page, label)).to_have_attribute("aria-current", "page")
+                if label != "Low stock":
+                    expect(menu_link(page, label)).to_have_attribute("aria-current", "page")
                 expect(menu_link(page, "Overview")).not_to_have_attribute("aria-current", "page")
                 expect(page.locator(".ui-table-frame").first).to_be_visible()
                 expect(page.locator(".ui-table-frame--loading")).to_have_count(0)
@@ -310,13 +314,13 @@ def verify(url, assembly, executable=None):
             page.goto(url + "/manage")
             toggle = page.get_by_role("button", name=re.compile("^Menu"))
             expect(toggle).to_have_attribute("aria-expanded", "false")
-            expect(menu_link(page, "Low stock")).to_be_hidden()
+            expect(menu_link(page, "Stock")).to_be_hidden()
             box = toggle.bounding_box()
             assert box["height"] >= 44, box
             toggle.click()
             expect(toggle).to_have_attribute("aria-expanded", "true")
-            menu_link(page, "Low stock").click()
-            expect(page).to_have_url(url + "/manage/low-stock")
+            menu_link(page, "Stock").click()
+            expect(page).to_have_url(url + "/manage/stock")
             expect(toggle).to_have_attribute("aria-expanded", "false")
             for path in ["/manage", "/manage/deliveries", "/manage/reviews", "/manage/low-stock"]:
                 page.goto(url + path)

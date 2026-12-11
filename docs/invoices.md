@@ -52,8 +52,8 @@ changes to the customer profile or to product prices never change an issued invo
 
 ## Storage
 
-PDFs are files named `<invoice number>.pdf`, kept outside `wwwroot` so the static file middleware
-can never serve them. The folder is `App_Data/invoices` under the project by default (ignored by
+PDFs use layout-versioned private file keys and are downloaded as `<invoice number>.pdf`.
+They are kept outside `wwwroot` so the static file middleware can never serve them. The folder is `App_Data/invoices` under the project by default (ignored by
 Git); set `Invoices:StoragePath` to use another one. If a file is lost, it is rebuilt from the
 stored snapshots, so its content stays the same. The storage key is never sent to the browser.
 
@@ -283,3 +283,19 @@ starts the app.
    steps above.
 6. **Back to normal.** Close the terminal (or start the app without the `Email__` variables) to
    return to `Local`. Never put the app password in a committed file, a screenshot or a chat.
+
+
+## Customer-facing references and PDF layout
+
+Customer order history, dashboard, receipt and cancellation/return prompts do not
+print the global order ID. The invoice number remains the document reference;
+order IDs still identify API routes and staff fulfillment records. Invoice email
+subjects use the invoice number rather than an order ID.
+
+PDF layout `NO-ORDER-V1` omits the order-number line. Its private file key is
+`<invoice number>-NO-ORDER-V1.pdf`; the downloaded attachment keeps the public
+filename `<invoice number>.pdf`. On the next invoice read, an older cached layout
+is regenerated from the original purchase/invoice snapshots and its stored hash
+is refreshed. The invoice number, dates, paid amounts and customer snapshots stay
+unchanged. Original files are retained; already sent attachments are unchanged
+and sent outbox records are not re-enqueued just for a layout update.

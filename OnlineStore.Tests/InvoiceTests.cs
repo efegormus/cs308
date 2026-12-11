@@ -101,7 +101,7 @@ public class InvoiceTests : IDisposable
         Assert.Equal("Buyer at purchase", invoice.CustomerNameSnapshot);
         Assert.Equal("TAX-AT-PURCHASE", invoice.TaxIdSnapshot);
         Assert.Equal("Address at purchase", invoice.AddressSnapshot);
-        Assert.Equal($"{invoice.InvoiceNumber}.pdf", invoice.ProtectedDocumentKey);
+        Assert.Equal(InvoiceService.DocumentKeyFor(invoice.InvoiceNumber), invoice.ProtectedDocumentKey);
 
         var data = InvoiceService.DataFor(order, invoice);
         Assert.Equal(["Phone at purchase", "Tablet at purchase"], data.Lines.Select(line => line.ProductName));
@@ -144,6 +144,39 @@ public class InvoiceTests : IDisposable
         Assert.Equal("Buyer at purchase", invoice.CustomerNameSnapshot);
         Assert.Equal("Address at purchase", invoice.AddressSnapshot);
         Assert.Equal(209.99m, InvoiceService.DataFor(order, invoice).Total);
+    }
+
+    [Fact]
+    public async Task Ensure_UpgradesLegacyPdfLayoutAndPreservesTheOriginalFileAndPurchaseSnapshots()
+    {
+        await using var db = NewDb();
+        var order = await SeedPaidOrderAsync(db);
+        var service = Service(db);
+        Assert.True(await service.EnsureAsync(order.Id, default));
+        var invoice = await db.Invoices.SingleAsync();
+        var number = invoice.InvoiceNumber;
+        var oldKey = number + ".pdf";
+        byte[] oldBytes = Encoding.ASCII.GetBytes("%PDF-legacy-layout-with-order-number");
+        var storage = new FileInvoiceStorage(storageRoot);
+        await storage.SaveAsync(oldKey, oldBytes, default);
+        File.Delete(Path.Combine(storageRoot, invoice.ProtectedDocumentKey!));
+        invoice.ProtectedDocumentKey = oldKey;
+        invoice.PdfSha256 = System.Security.Cryptography.SHA256.HashData(oldBytes);
+        await db.SaveChangesAsync();
+        var user = await db.Users.SingleAsync(); user.Name = "Edited later";
+        await db.SaveChangesAsync();
+
+        var current = await service.GetPdfAsync(order.Id, default);
+        Assert.Equal(number + ".pdf", current!.FileName);
+        Assert.Equal(InvoiceService.DocumentKeyFor(number), invoice.ProtectedDocumentKey);
+        Assert.Equal(oldBytes, await storage.ReadAsync(oldKey, default));
+        Assert.Equal("Buyer at purchase", invoice.CustomerNameSnapshot);
+        Assert.Equal(209.99m, InvoiceService.DataFor(order, invoice).Total);
+        Assert.Equal(number, invoice.InvoiceNumber);
+        Assert.Equal(invoice.PdfSha256, System.Security.Cryptography.SHA256.HashData(current.Content));
+        Assert.Equal(current.Content, (await service.GetPdfAsync(order.Id, default))!.Content);
+        Assert.Single(await db.Invoices.ToListAsync());
+        Assert.Empty(await db.InvoiceEmailDeliveries.ToListAsync());
     }
 
     [Fact]

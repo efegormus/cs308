@@ -241,7 +241,7 @@ public class InvoiceMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixtur
         Assert.True(await service.EnsureAsync(old.Id, default));
         var legacy = await db.Invoices.SingleAsync();
         legacy.InvoiceNumber = $"INV-{year}-000064";
-        legacy.ProtectedDocumentKey = legacy.InvoiceNumber + ".pdf";
+        legacy.ProtectedDocumentKey = InvoiceService.DocumentKeyFor(legacy.InvoiceNumber);
         var bytes = InvoiceDocument.Render(InvoiceService.DataFor(old, legacy));
         legacy.PdfSha256 = System.Security.Cryptography.SHA256.HashData(bytes);
         await storage.SaveAsync(legacy.ProtectedDocumentKey, bytes, default); await db.SaveChangesAsync();

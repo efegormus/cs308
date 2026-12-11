@@ -53,7 +53,7 @@ function RecentOrders({ section: { data, error, loading, retry } }) {
         <ul className="dash-orders" aria-busy={loading}>
           {orders.map(order => <li key={order.orderId} className="dash-order">
             <div className="dash-order-head">
-              <strong>Order #{order.orderId}</strong>
+              <strong>Order</strong>
               <OrderStatusBadge status={order.status} />
             </div>
             <p>{date(order.purchasedAt)} · {order.itemCount} {order.itemCount === 1 ? "item" : "items"} · {formatPrice(order.total)}</p>

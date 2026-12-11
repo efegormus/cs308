@@ -41,7 +41,7 @@ function CancelOrder({ order, onDone }) {
     const result = await request.run(async ({ signal }) => cancelOrder(order.orderId, await csrfToken(), { signal }));
     if (result.status === "success") {
       setOpen(false);
-      onDone(`Order #${order.orderId} was cancelled.`, "success", true);
+      onDone("Your order was cancelled.", "success", true);
     } else if (result.status === "error") {
       const status = result.error?.status;
       if (status === 400) await refreshCsrf();
@@ -52,10 +52,10 @@ function CancelOrder({ order, onDone }) {
   }
 
   return <>
-    <Button variant="secondary" className="order-cancel" aria-label={`Cancel order #${order.orderId}`} onClick={() => { setMessage(""); setOpen(true); }}>
+    <Button variant="secondary" className="order-cancel" aria-label={`Cancel order placed ${date(order.purchasedAt)}`} onClick={() => { setMessage(""); setOpen(true); }}>
       Cancel order
     </Button>
-    <Modal open={open} onClose={() => { if (!busy) setOpen(false); }} title={`Cancel order #${order.orderId}?`}
+    <Modal open={open} onClose={() => { if (!busy) setOpen(false); }} title="Cancel this order?"
       footer={<>
         <Button variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Keep order</Button>
         <Button disabled={busy} onClick={confirm}>{busy ? "Cancelling…" : "Yes, cancel order"}</Button>
@@ -108,10 +108,10 @@ function RequestReturn({ order, onDone }) {
   }
 
   return <>
-    <Button variant="secondary" className="order-return" aria-label={`Request a return for order #${order.orderId}`} onClick={start}>
+    <Button variant="secondary" className="order-return" aria-label={`Request a return for order placed ${date(order.purchasedAt)}`} onClick={start}>
       Request a return
     </Button>
-    <Modal open={open} onClose={() => { if (!busy) setOpen(false); }} title={`Return from order #${order.orderId}`}
+    <Modal open={open} onClose={() => { if (!busy) setOpen(false); }} title="Request a return"
       footer={<>
         <Button variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Close</Button>
         <Button type="submit" form={`return-${order.orderId}`} disabled={busy}>{busy ? "Sending…" : "Request return"}</Button>
@@ -143,7 +143,7 @@ function OrderCard({ order, onDone }) {
   return (
     <li className="order-card">
       <div className="order-card-head">
-        <h2>Order #{order.orderId}</h2>
+        <h2>Order</h2>
         <OrderStatusBadge status={order.status} />
       </div>
       <p className="order-card-meta">Placed {date(order.purchasedAt)}{order.deliveredAt && ` · Delivered ${date(order.deliveredAt)}`}{paymentNote(order.paymentStatus) && ` · ${paymentNote(order.paymentStatus)}`}</p>

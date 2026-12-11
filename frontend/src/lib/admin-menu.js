@@ -2,13 +2,13 @@
 // this only decides what the menu offers. Every path is under /manage, which role-routes.js already protects.
 
 const OVERVIEW = { id: "overview", path: "/manage", label: "Overview" };
+const LOW_STOCK = { id: "low-stock", path: "/manage/low-stock", label: "Low stock" };
 
 const SECTIONS = {
   ProductManager: [
     OVERVIEW,
     { id: "deliveries", path: "/manage/deliveries", label: "Deliveries" },
     { id: "reviews", path: "/manage/reviews", label: "Reviews" },
-    { id: "low-stock", path: "/manage/low-stock", label: "Low stock" },
     { id: "stock", path: "/manage/stock", label: "Stock" },
     { id: "catalog", path: "/manage/catalog", label: "Catalog" }
   ],
@@ -35,5 +35,7 @@ export function resolveSection(role, segment) {
   if (sections.length === 0) return null;
   if (segment === undefined || segment === null || segment === "") return sections[0];
   const id = String(segment).toLowerCase();
+  // Keep existing overview/bookmark links working without a duplicate menu entry.
+  if (role === "ProductManager" && id === LOW_STOCK.id) return LOW_STOCK;
   return sections.find(section => section.id === id && section.id !== OVERVIEW.id) ?? null;
 }
