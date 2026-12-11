@@ -89,7 +89,6 @@ export default function HomePage() {
                 <h2 id="home-categories-title">Shop by category</h2>
                 <p>Find the right device for your everyday.</p>
               </div>
-              <Link to="/products">All products</Link>
             </div>
             <ul className="home-category-grid">
               {sections.cards.map(card => (
