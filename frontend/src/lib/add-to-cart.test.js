@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  addToCartError, canStep, clampQuantity, maxAddQuantity, quantityLimitNote, quantityProblem, quantityToAdd, settledQuantityText, stepQuantity,
+  addToCartError, canStep, clampQuantity, maxAddQuantity, quantityLimitNote, quantityProblem, quantityToAdd, settledQuantityText, staffShoppingNote, stepQuantity,
   withCsrfRetry
 } from "./add-to-cart.js";
 
@@ -145,4 +145,12 @@ test("canStep disables − at 1 and + at max", () => {
   assert.equal(canStep("1", 1, 0), false, "nothing to add");
   assert.equal(canStep("", -1, 5), false);
   assert.equal(canStep("", 1, 5), true);
+});
+
+test("staffShoppingNote explains that staff cannot shop and leaves guests and customers alone (SCRUM-224)", () => {
+  assert.equal(staffShoppingNote(null), null);
+  assert.equal(staffShoppingNote(undefined), null);
+  assert.equal(staffShoppingNote("Customer"), null);
+  for (const role of ["ProductManager", "SalesManager", "SupportAgent"])
+    assert.equal(staffShoppingNote(role), "Staff accounts can't shop. Sign in with a customer account to buy.");
 });

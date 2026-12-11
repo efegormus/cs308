@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from "../components/RequestState
 import Button from "../components/ui/Button.jsx";
 import { fetchCart, lineLimitNote, MAX_LINE_QUANTITY, removeCartItem, setCartItemQuantity } from "../lib/cart-api.js";
 import { loginHref } from "../lib/auth-utils.js";
+import { canUseCart } from "../lib/role-routes.js";
 import { formatPrice, safeImageUrl } from "../lib/product-display.js";
 import { useRequest } from "../lib/useRequest.js";
 import "../styles/request-states.css";
@@ -104,7 +105,10 @@ export default function CartPage() {
         <h1>Your cart</h1>
         <div aria-busy={status === "loading"}>
           {status === "loading" && cart === null && <LoadingState label="Loading your cart…" />}
-          {status === "error" && cart === null && <ErrorState error={error} onRetry={load} />}
+          {/* SCRUM-224: staff have no cart, so trying again cannot help; they get the reason without "Try again". */}
+          {status === "error" && cart === null && (canUseCart(account?.role)
+            ? <ErrorState error={error} onRetry={load} />
+            : <ErrorState error={error} message="Staff accounts don't have a cart. Sign in with a customer account to shop." />)}
           {removeError && <ErrorState error={removeError} />}
           <ErrorState error={cartMergeError} onRetry={restoreGuestCart} retrying={cartMergeBusy} />
           {cartMergeConflicts.length > 0 && <section aria-label="Guest cart conflicts">

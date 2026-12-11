@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../../auth/AuthProvider.jsx";
 import { useSessionExpiry } from "../../auth/useSessionExpiry.js";
@@ -6,10 +6,11 @@ import {
   createCategory, createProduct, deleteCategory, editCategory, editProduct, fetchCategories, fetchProducts, removeProduct
 } from "../../lib/catalog-management-api.js";
 import {
-  buildCategoryRequest, buildProductRequest, catalogFailureMessage, categoryOptions, EMPTY_PRODUCT_FORM, mergeById, parentName,
+  buildCategoryRequest, buildProductRequest, catalogFailureMessage, catalogPriceLabel, categoryOptions, EMPTY_PRODUCT_FORM, mergeById, parentName,
   productToForm
 } from "../../lib/catalog-management.js";
 import { formatPrice } from "../../lib/product-display.js";
+import { fetchRemainingPages, matchesProductSearch, partialListNote } from "../../lib/product-pages.js";
 import { revealForm } from "../../lib/reveal-form.js";
 import { useRequest } from "../../lib/useRequest.js";
 import { ErrorState } from "../RequestStates.js";
@@ -33,6 +34,7 @@ export default function CatalogManagement() {
   const [categories, setCategories] = useState(null);
   const [products, setProducts] = useState(null);
   const [cursor, setCursor] = useState(null);
+  const [search, setSearch] = useState("");
   const [notice, setNotice] = useState({ kind: "", text: "" });
 
   const [categoryForm, setCategoryForm] = useState(EMPTY_CATEGORY_FORM);
@@ -62,19 +64,36 @@ export default function CatalogManagement() {
   useEffect(() => { void loadCategories(); void loadProducts(); return () => { categoriesRead.cancel(); productsRead.cancel(); }; },
     [loadCategories, loadProducts, categoriesRead.cancel, productsRead.cancel]);
 
+  // SCRUM-222: the search looks at every product, so the pages not loaded yet are read once when the manager searches.
+  const loadedRest = useRef(false);
+  const searching = search.trim() !== "";
+  useEffect(() => {
+    if (!searching || cursor === null || !products || loadedRest.current) return;
+    loadedRest.current = true;
+    void (async () => {
+      const result = await productsRead.run(({ signal }) => fetchRemainingPages(afterId => fetchProducts({ afterId, signal }), cursor));
+      if (result.status !== "success") { loadedRest.current = false; return; }
+      setProducts(previous => mergeById(previous ?? [], result.data.products).sort((a, b) => a.id - b.id));
+      setCursor(result.data.nextAfterId);
+    })();
+  }, [searching, cursor, products, productsRead.run]);
+  const shownProducts = useMemo(() => (products ?? []).filter(product => matchesProductSearch(product, search)), [products, search]);
+
   const options = useMemo(() => categoryOptions(categories ?? []), [categories]);
-  const write = async (action, subject) => {
+  const write = async (action, subject, operation) => {
     try {
       const token = await csrfToken();
       return { ok: true, value: await action(token, { signal: AbortSignal.timeout(WRITE_TIMEOUT_MS) }) };
     } catch (error) {
       if (error?.status === 401) setExpired(error);
       if (error?.status === 404) { void loadCategories(); void loadProducts(); }
-      setNotice({ kind: "error", text: catalogFailureMessage(error, subject) });
+      setNotice({ kind: "error", text: catalogFailureMessage(error, subject, operation) });
       return { ok: false, error };
     }
   };
   const done = text => setNotice({ kind: "success", text });
+  // SCRUM-222: "Delete" and "Keep" start or end a new step, so an old message no longer describes the screen.
+  const clearNotice = () => setNotice({ kind: "", text: "" });
 
   // ---- categories ----
   function startEditCategory(category) {
@@ -95,7 +114,11 @@ export default function CatalogManagement() {
     const result = await write((token, options) => editingCategory
       ? editCategory(editingCategory.id, built.request, token, options) : createCategory(built.request, token, options), "category");
     setSavingCategory(false);
-    if (!result.ok) return;
+    if (!result.ok) {
+      // SCRUM-222: a taken name is the only 409 when saving, so it also goes under the Name field.
+      if (result.error?.status === 409) setCategoryErrors({ name: catalogFailureMessage(result.error, "category") });
+      return;
+    }
     setCategories(previous => mergeById(previous, [result.value]));
     done(editingCategory ? `Category saved: ${result.value.name}.` : `Category created: ${result.value.name}.`);
     resetCategoryForm();
@@ -103,7 +126,7 @@ export default function CatalogManagement() {
 
   async function removeCategory(category) {
     setConfirmDelete(null);
-    const result = await write((token, options) => deleteCategory(category.id, token, options), "category");
+    const result = await write((token, options) => deleteCategory(category.id, token, options), "category", "delete");
     if (!result.ok) return;
     setCategories(previous => previous.filter(row => row.id !== category.id));
     done(`Category deleted: ${category.name}.`);
@@ -167,9 +190,9 @@ export default function CatalogManagement() {
       {confirmDelete === row.id
         ? <>
           <Button onClick={() => removeCategory(row)}>Confirm delete</Button>
-          <Button variant="secondary" onClick={() => setConfirmDelete(null)}>Keep</Button>
+          <Button variant="secondary" onClick={() => { setConfirmDelete(null); clearNotice(); }}>Keep</Button>
         </>
-        : <Button variant="secondary" onClick={() => setConfirmDelete(row.id)} aria-label={`Delete category ${row.name}`}>Delete</Button>}
+        : <Button variant="secondary" onClick={() => { setConfirmDelete(row.id); clearNotice(); }} aria-label={`Delete category ${row.name}`}>Delete</Button>}
     </div> }
   ];
 
@@ -177,7 +200,7 @@ export default function CatalogManagement() {
     { key: "name", header: "Product", rowHeader: true, render: row => `${row.name} (${row.model})` },
     { key: "sku", header: "SKU" },
     { key: "categoryName", header: "Category" },
-    { key: "price", header: "Price", align: "end", render: row => formatPrice(row.price) },
+    { key: "price", header: "Price", align: "end", render: row => catalogPriceLabel(row.price, formatPrice) },
     { key: "stockQuantity", header: "In stock", align: "end" },
     { key: "isActive", header: "Status", render: row => row.isActive ? "On sale" : "Off sale" },
     { key: "actions", header: "", render: row => <div className="admin-row-actions">
@@ -230,8 +253,13 @@ export default function CatalogManagement() {
     <section aria-labelledby="catalog-products">
       <div className="admin-panel-head"><h2 id="catalog-products">Products</h2></div>
       <ErrorState error={productsRead.error} onRetry={() => loadProducts(0)} retrying={productsLoading} />
-      <Table columns={productColumns} rows={products ?? []} loading={productsLoading && !products} caption="All products"
-        loadingLabel="Loading products…" emptyText="No product yet. Add the first one below." />
+      <div className="admin-pricing-filters">
+        <Input label="Search products" hideLabel type="search" placeholder="Search name, model or SKU" value={search}
+          onChange={event => setSearch(event.target.value)} />
+      </div>
+      <Table columns={productColumns} rows={shownProducts} loading={productsLoading && !products} caption="All products"
+        loadingLabel="Loading products…" emptyText={searching ? "No product matches." : "No product yet. Add the first one below."} />
+      {partialListNote(cursor, searching) && <p className="ui-field-hint">{partialListNote(cursor, searching)}</p>}
       {cursor !== null && products && <Button variant="secondary" className="admin-more" disabled={productsLoading}
         onClick={() => loadProducts(cursor)}>Load more products</Button>}
       <form id="catalog-product-form" className="admin-pricing-form" onSubmit={submitProduct} noValidate>
@@ -249,7 +277,7 @@ export default function CatalogManagement() {
         <Input label="Description" multiline value={productForm.description} error={productErrors.description}
           onChange={set(setProductForm, "description")} />
         <Input label="Price (TRY)" inputMode="decimal" autoComplete="off" value={productForm.price} error={productErrors.price}
-          hint="For example 1999.90" onChange={set(setProductForm, "price")} />
+          hint="For example 1999.90. Enter 0 to let the sales manager set the price; customers see the product once it is priced." onChange={set(setProductForm, "price")} />
         {editingProduct
           ? <p className="ui-field-hint">In stock: {editingProduct.stockQuantity}. Change the count on the <Link to="/manage/stock">Stock screen</Link>.</p>
           : <Input label="Stock quantity" inputMode="numeric" autoComplete="off" value={productForm.stockQuantity}

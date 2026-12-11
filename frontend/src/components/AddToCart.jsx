@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { addCartItem } from "../lib/cart-api.js";
 import {
-  addToCartError, canStep, maxAddQuantity, quantityLimitNote, quantityProblem, quantityToAdd, settledQuantityText, stepQuantity
+  addToCartError, canStep, maxAddQuantity, staffShoppingNote, quantityLimitNote, quantityProblem, quantityToAdd, settledQuantityText, stepQuantity
 } from "../lib/add-to-cart.js";
 import { bumpBadge, flyPicture, holdBadge } from "../lib/fly.js";
 import { reducedMotion } from "../lib/motion.js";
@@ -19,8 +19,9 @@ import "../styles/add-to-cart.css";
 // SCRUM-185: the box sits in a pill between − and +, which stop at 1 and at maxAddQuantity; after a step the number
 // slides in from below (more) or from above (less). On "Add to cart" a 48px copy of the product picture
 // (flightSource) flies to the header's cart icon and the cart bubble bumps when it lands; a failed add stops it.
+// SCRUM-224: a staff account sees only a note, since the cart API refuses staff.
 export default function AddToCart({ product, flightSource }) {
-  const { csrfToken, refreshCsrf } = useAuth();
+  const { account, csrfToken, refreshCsrf } = useAuth();
   const max = maxAddQuantity(product.stockQuantity);
   const [quantityText, setQuantityText] = useState("1");
   const noteId = useId();
@@ -30,6 +31,16 @@ export default function AddToCart({ product, flightSource }) {
   const [spoken, setSpoken] = useState("");
   const field = useRef(null);
   const addButton = useRef(null);
+
+  // SCRUM-224: staff cannot shop, so they get a short note instead of a box and a button that would only fail.
+  const staffNote = staffShoppingNote(account?.role);
+  if (staffNote) {
+    return (
+      <div className="add-to-cart">
+        <p className="add-to-cart-note">{staffNote}</p>
+      </div>
+    );
+  }
 
   if (max === 0) {
     return (

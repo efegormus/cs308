@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../../auth/AuthProvider.jsx";
 import { useSessionExpiry } from "../../auth/useSessionExpiry.js";
 import { fetchProducts, setStock } from "../../lib/catalog-management-api.js";
 import { mergeById } from "../../lib/catalog-management.js";
+import { fetchRemainingPages, partialListNote } from "../../lib/product-pages.js";
 import { buildStockRequest, stockFailureMessage, stockLabel, visibleStockProducts } from "../../lib/stock-management.js";
 import { useRequest } from "../../lib/useRequest.js";
 import { ErrorState } from "../RequestStates.js";
@@ -40,6 +41,21 @@ export default function StockManagement() {
   }, [read.run]);
 
   useEffect(() => { void load(); return () => read.cancel(); }, [load, read.cancel]);
+
+  // SCRUM-222: "Low stock only" and the search look at every product, so the pages not loaded yet are read once first.
+  const loadedRest = useRef(false);
+  const filtering = lowOnly || search.trim() !== "";
+  useEffect(() => {
+    if (!filtering || cursor === null || !products || loadedRest.current) return;
+    loadedRest.current = true;
+    void (async () => {
+      const result = await read.run(({ signal }) => fetchRemainingPages(afterId => fetchProducts({ afterId, signal }), cursor));
+      if (result.status !== "success") { loadedRest.current = false; return; }
+      setProducts(previous => mergeById(previous ?? [], result.data.products));
+      setCursor(result.data.nextAfterId);
+    })();
+  }, [filtering, cursor, products, read.run]);
+  const listNote = partialListNote(cursor, filtering);
 
   const visible = useMemo(() => visibleStockProducts(products ?? [], { search, lowOnly }), [products, search, lowOnly]);
 
@@ -105,7 +121,8 @@ export default function StockManagement() {
       </div>
       <ErrorState error={read.error} onRetry={() => load(0)} retrying={loading} />
       <Table columns={columns} rows={visible} loading={loading && !products} caption="Stock by product, lowest first"
-        loadingLabel="Loading products…" emptyText={lowOnly ? "No loaded product is low on stock." : "No product matches."} />
+        loadingLabel="Loading products…" emptyText={lowOnly ? "No product is low on stock." : "No product matches."} />
+      {listNote && <p className="ui-field-hint">{listNote}</p>}
       {cursor !== null && products && <Button variant="secondary" className="admin-more" disabled={loading}
         onClick={() => load(cursor)}>Load more products</Button>}
     </section>

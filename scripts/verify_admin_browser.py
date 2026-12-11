@@ -190,11 +190,10 @@ def verify(url, assembly, executable=None):
             page.goto(url + "/manage/deliveries")
             shipping = page.get_by_role("button", name="Mark in transit", exact=True)
             shipping.click()
-            expect(page.get_by_role("alert")).to_be_visible()
-            expect(shipping).to_be_disabled()
-            assert len(delivery_posts) == 1 and "SECRET" not in page.content()
-            page.get_by_role("button", name="Refresh deliveries", exact=True).click()
+            # SCRUM-222: a 409 reloads the list at once and says why; the step is not sent again.
+            expect(page.get_by_text("This delivery changed somewhere else. The list was refreshed.")).to_be_visible()
             expect(shipping).to_be_enabled()
+            assert len(delivery_posts) == 1 and "SECRET" not in page.content()
             shipping.evaluate("b => { b.click(); b.click(); }")
             finish = page.get_by_role("button", name="Mark delivered", exact=True)
             expect(finish).to_be_visible()
@@ -207,7 +206,7 @@ def verify(url, assembly, executable=None):
             expect(page.get_by_text("Complete", exact=True)).to_be_visible()
             page.unroute("**/api/product-management/deliveries?*")
             page.unroute("**/api/product-management/deliveries/900177/status")
-            print("PASS: compact delivery actions require refresh after 409, send once on double click, and remove terminal actions")
+            print("PASS: compact delivery actions refresh and explain after 409, send once on double click, and remove terminal actions")
 
             # Review moderation (SCRUM-141) against a mocked queue: list pages, approve, reject, 409, empty queue.
             queue = {review["id"]: dict(review) for review in REVIEWS}

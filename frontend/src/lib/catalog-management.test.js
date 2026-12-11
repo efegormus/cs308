@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  buildCategoryRequest, buildProductRequest, catalogFailureMessage, categoryOptions, EMPTY_PRODUCT_FORM, mergeById,
+  buildCategoryRequest, buildProductRequest, catalogFailureMessage, catalogPriceLabel, categoryOptions, EMPTY_PRODUCT_FORM, mergeById,
   parentName, parsePrice, parseStock, productToForm
 } from "./catalog-management.js";
 
@@ -92,7 +92,10 @@ test("catalogFailureMessage never forwards server text and names the conflict by
   assert.match(catalogFailureMessage({ status: 403 }), /product manager/);
   assert.match(catalogFailureMessage({ status: 404 }, "product"), /product no longer exists/);
   assert.match(catalogFailureMessage({ status: 409 }, "product"), /SKU/);
-  assert.match(catalogFailureMessage({ status: 409 }, "category"), /category name is taken/);
+  assert.equal(catalogFailureMessage({ status: 409 }, "category"), "A category with this name already exists.");
+  assert.equal(catalogFailureMessage({ status: 409 }, "category", "delete"),
+    "This category still has products or subcategories. Move or delete them first.");
+  assert.match(catalogFailureMessage({ status: 404 }, "category", "delete"), /category no longer exists/);
   assert.match(catalogFailureMessage({ kind: "invalid-response" }), /could not read/);
   assert.match(catalogFailureMessage({ status: 500, message: "<b>secret</b>" }), /couldn't reach the server/);
 });
@@ -111,4 +114,11 @@ test("mergeById replaces a row in place and appends new rows", () => {
   const merged = mergeById([{ id: 1, v: "a" }, { id: 2, v: "b" }], [{ id: 2, v: "B" }, { id: 3, v: "c" }]);
   assert.deepEqual(merged, [{ id: 1, v: "a" }, { id: 2, v: "B" }, { id: 3, v: "c" }]);
   assert.deepEqual(mergeById(null, [{ id: 1 }]), [{ id: 1 }]);
+});
+
+test("catalogPriceLabel says a price of 0 is not set yet and formats any other price (SCRUM-224)", () => {
+  const format = price => `TRY ${price}`;
+  assert.equal(catalogPriceLabel(0, format), "Not priced yet");
+  assert.equal(catalogPriceLabel("0", format), "Not priced yet");
+  assert.equal(catalogPriceLabel(1999.9, format), "TRY 1999.9");
 });

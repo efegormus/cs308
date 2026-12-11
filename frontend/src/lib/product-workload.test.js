@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { deliveryPreview, deliveryAction, deliveryAddress } from "./product-workload.js";
+import { DELIVERY_CHANGED, deliveryPreview, deliveryAction, deliveryAddress, isDeliveryConflict } from "./product-workload.js";
 
 test("preview counts only the two pending delivery states",()=>{
   assert.deepEqual(deliveryPreview([{status:"Processing"},{status:"InTransit"},{status:"Processing"},{status:"Delivered"},{status:"Cancelled"}]),{processing:2,inTransit:1});
@@ -25,4 +25,10 @@ test("old demo address labels are hidden without altering a real shipping addres
   assert.equal(deliveryAddress("Second demo address, Istanbul"), "Istanbul");
   assert.equal(deliveryAddress("Atatürk Mahallesi, Örnek Sokak 12, İstanbul"), "Atatürk Mahallesi, Örnek Sokak 12, İstanbul");
   assert.equal(deliveryAddress("Demo Street 12, Istanbul"), "Demo Street 12, Istanbul");
+});
+
+test("only a 409 counts as a delivery changed somewhere else (SCRUM-222)", () => {
+  assert.equal(isDeliveryConflict({ status: 409 }), true);
+  for (const error of [{ status: 400 }, { status: 404 }, { status: 500 }, null, undefined]) assert.equal(isDeliveryConflict(error), false);
+  assert.match(DELIVERY_CHANGED, /list was refreshed/);
 });
