@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../../auth/AuthProvider.jsx";
 import { useSessionExpiry } from "../../auth/useSessionExpiry.js";
@@ -10,6 +10,7 @@ import {
   productToForm
 } from "../../lib/catalog-management.js";
 import { formatPrice } from "../../lib/product-display.js";
+import { fetchRemainingPages, matchesProductSearch, partialListNote } from "../../lib/product-pages.js";
 import { revealForm } from "../../lib/reveal-form.js";
 import { useRequest } from "../../lib/useRequest.js";
 import { ErrorState } from "../RequestStates.js";
@@ -33,6 +34,7 @@ export default function CatalogManagement() {
   const [categories, setCategories] = useState(null);
   const [products, setProducts] = useState(null);
   const [cursor, setCursor] = useState(null);
+  const [search, setSearch] = useState("");
   const [notice, setNotice] = useState({ kind: "", text: "" });
 
   const [categoryForm, setCategoryForm] = useState(EMPTY_CATEGORY_FORM);
@@ -61,6 +63,21 @@ export default function CatalogManagement() {
 
   useEffect(() => { void loadCategories(); void loadProducts(); return () => { categoriesRead.cancel(); productsRead.cancel(); }; },
     [loadCategories, loadProducts, categoriesRead.cancel, productsRead.cancel]);
+
+  // SCRUM-222: the search looks at every product, so the pages not loaded yet are read once when the manager searches.
+  const loadedRest = useRef(false);
+  const searching = search.trim() !== "";
+  useEffect(() => {
+    if (!searching || cursor === null || !products || loadedRest.current) return;
+    loadedRest.current = true;
+    void (async () => {
+      const result = await productsRead.run(({ signal }) => fetchRemainingPages(afterId => fetchProducts({ afterId, signal }), cursor));
+      if (result.status !== "success") { loadedRest.current = false; return; }
+      setProducts(previous => mergeById(previous ?? [], result.data.products).sort((a, b) => a.id - b.id));
+      setCursor(result.data.nextAfterId);
+    })();
+  }, [searching, cursor, products, productsRead.run]);
+  const shownProducts = useMemo(() => (products ?? []).filter(product => matchesProductSearch(product, search)), [products, search]);
 
   const options = useMemo(() => categoryOptions(categories ?? []), [categories]);
   const write = async (action, subject, operation) => {
@@ -236,8 +253,13 @@ export default function CatalogManagement() {
     <section aria-labelledby="catalog-products">
       <div className="admin-panel-head"><h2 id="catalog-products">Products</h2></div>
       <ErrorState error={productsRead.error} onRetry={() => loadProducts(0)} retrying={productsLoading} />
-      <Table columns={productColumns} rows={products ?? []} loading={productsLoading && !products} caption="All products"
-        loadingLabel="Loading products…" emptyText="No product yet. Add the first one below." />
+      <div className="admin-pricing-filters">
+        <Input label="Search products" hideLabel type="search" placeholder="Search name, model or SKU" value={search}
+          onChange={event => setSearch(event.target.value)} />
+      </div>
+      <Table columns={productColumns} rows={shownProducts} loading={productsLoading && !products} caption="All products"
+        loadingLabel="Loading products…" emptyText={searching ? "No product matches." : "No product yet. Add the first one below."} />
+      {partialListNote(cursor, searching) && <p className="ui-field-hint">{partialListNote(cursor, searching)}</p>}
       {cursor !== null && products && <Button variant="secondary" className="admin-more" disabled={productsLoading}
         onClick={() => loadProducts(cursor)}>Load more products</Button>}
       <form id="catalog-product-form" className="admin-pricing-form" onSubmit={submitProduct} noValidate>
