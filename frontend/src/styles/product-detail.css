@@ -170,3 +170,11 @@
   /* The note still leaves after its time, at once and without the fade. */
   .product-page .product-detail .wishlist-login { animation-name: product-note-hold; }
 }
+
+/* Low inventory uses the same threshold as the catalog and stock management. */
+.product-page .product-detail .product-stock-badge.is-low {
+  color: var(--stock-low-fg);
+  border-color: color-mix(in srgb, var(--stock-low-fg) 55%, var(--surface));
+  background: color-mix(in srgb, var(--stock-low-fg) 12%, var(--surface));
+}
+.product-page .product-detail .stock.low-stock { color: var(--stock-low-fg); }
