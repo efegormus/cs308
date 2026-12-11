@@ -1,5 +1,5 @@
 import { OrderStatusBadge } from "../components/OrderStatus.js";
-import { deliveryPreview, deliveryAction, deliveryAddress } from "../lib/product-workload.js";
+import { DELIVERY_CHANGED, deliveryPreview, deliveryAction, deliveryAddress, isDeliveryConflict } from "../lib/product-workload.js";
 import "../styles/order-status.css";
 import "../styles/product-operations.css";
 // The admin panel for product and sales managers (SCRUM-124) at /manage and /manage/<section>. It replaces the small
@@ -169,6 +169,11 @@ function DeliveriesSection() {
         setNotice(`Delivery #${delivery.id} updated.`);
       } else if ([401,403].includes(result.error?.status)) setItems(null);
       else if (result.error?.status === 400) await refreshCsrf();
+      else if (isDeliveryConflict(result.error)) {
+        // SCRUM-222: show the delivery as it is now instead of a generic conflict; the step is not sent again.
+        await load(0);
+        setNotice(DELIVERY_CHANGED);
+      }
     } finally { busy.current = false; setActiveId(null); }
   }
   const loading = read.status === "loading";
@@ -226,6 +231,7 @@ function ReviewsSection({ dashboard }) {
   // The row changes only after this resolves, that is after the server's 200. It is never retried automatically.
   const decide = useCallback(async (review, decision) => {
     setNotice("");
+    setAnnouncement("");
     const token = await csrfToken();
     await decideComment(review.id, decision, token, { signal: AbortSignal.timeout(DECISION_TIMEOUT_MS) });
   }, [csrfToken]);
@@ -270,6 +276,8 @@ function ReviewsSection({ dashboard }) {
     <ErrorState error={read.error} onRetry={() => load(0)} retrying={loading} />
     {notice && <div className="request-state request-state--error admin-review-notice" role="alert"><p>{notice}</p></div>}
     <div className="admin-reviews" aria-live="polite">
+      {/* SCRUM-222: the decision is shown on screen too (it was for screen readers only), until the next decision. */}
+      {announcement && <p className="product-operation-notice">{announcement}</p>}
       {loading && !reviews && <Table columns={reviewColumns} loading loadingLabel="Loading reviews…" />}
       {reviews && reviews.length === 0 && cursor === null &&
         <p className="admin-empty" role="status">No review is waiting for approval.</p>}
@@ -277,7 +285,6 @@ function ReviewsSection({ dashboard }) {
         {reviews.map(review => <ReviewApprovalRow key={review.id} review={review} onDecide={decide}
           onDecided={decided} onFailed={failed} onRemoved={removed} />)}
       </ul>}
-      <p className="admin-sr">{announcement}</p>
     </div>
     {cursor !== null && reviews && <Button className="admin-more" disabled={loading} onClick={() => load(cursor)}>Load more reviews</Button>}
   </>;
