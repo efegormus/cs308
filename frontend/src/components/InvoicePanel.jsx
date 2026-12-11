@@ -15,7 +15,7 @@ export default function InvoicePanel({ orderId }) {
   useEffect(() => { void load(); return () => read.cancel(); }, [load, read.cancel]);
   const invoice = read.status === "success" ? read.data : null;
   return <section id="invoice-details" className="purchase-card" aria-label="Invoice">
-    <h2>Invoice</h2>
+    <h2>Invoice summary</h2>
     {read.status === "loading" && <LoadingState label="Loading your invoice…" />}
     <ErrorState error={read.error} onRetry={load} />
     {invoice && <>
@@ -35,7 +35,8 @@ export default function InvoicePanel({ orderId }) {
       <p className="purchase-total">Invoice total: {formatPrice(invoice.total)}</p>
       <div className="invoice-actions">
         <Button onClick={() => window.print()}>Print invoice</Button>
-        <a href={`/api/customer/orders/${orderId}/invoice`}>Open / download PDF</a>
+        <a href={`/api/customer/orders/${orderId}/invoice?inline=true`} target="_blank" rel="noopener">View invoice<span className="visually-hidden"> (opens in a new tab)</span></a>
+        <a href={`/api/customer/orders/${orderId}/invoice`}>Download PDF</a>
       </div>
     </>}
   </section>;

@@ -37,7 +37,10 @@ function Receipt({ orderId }) {
       <PurchaseLines items={data.items} />
       <p className="purchase-total">Total: <span id="total">{formatPrice(data.total)}</span></p>
       {data.invoiceStatus === "Ready"
-        ? <a id="invoice" href={`/api/customer/orders/${data.orderId}/invoice`}>Download invoice PDF</a>
+        ? <div className="invoice-actions">
+          <a className="ui-button ui-button--secondary" href={`/api/customer/orders/${data.orderId}/invoice?inline=true`} target="_blank" rel="noopener">View invoice<span className="visually-hidden"> (opens in a new tab)</span></a>
+          <a id="invoice" href={`/api/customer/orders/${data.orderId}/invoice`}>Download PDF</a>
+        </div>
         : <p id="invoice-pending" className="invoice-pending" role="status">Your invoice is being prepared. Refresh to check its availability. Your payment is already confirmed and will not be charged again.</p>}
     </section>}
     {data?.invoiceStatus === "Ready" && <InvoicePanel key={orderId} orderId={orderId} />}

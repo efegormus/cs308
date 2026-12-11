@@ -193,3 +193,5 @@ customer ID so repeated IDs are recognizable as the same buyer. Existing fixture
 address placeholders are presented as their location only; real shipping
 addresses and stored order/delivery snapshots are not rewritten. Fresh seed
 accounts use district/city examples without a “Demo address” label.
+
+Customer invoice viewing: `/api/customer/orders/{id}/invoice?inline=true` opens the PDF in the browser; the same endpoint without `inline=true` downloads it. Both require the owning customer and return private, non-cacheable responses. The order confirmation page shows the invoice summary and offers separate viewing and download actions.

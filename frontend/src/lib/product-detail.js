@@ -18,7 +18,8 @@ export function specRows(product) {
     ["Product ID", Number.isSafeInteger(product.id) && product.id > 0 ? String(product.id) : null],
     ["Model", product.model],
     ["Serial number", product.serialNumber],
-    ["Warranty", warrantyLabel(product.warrantyStatus)]
+    ["Warranty", warrantyLabel(product.warrantyStatus)],
+    ["Distributor", product.distributorInformation]
   ].filter(([, value]) => typeof value === "string" && value.trim() !== "")
     .map(([label, value]) => ({ label, value }));
 }

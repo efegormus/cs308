@@ -84,6 +84,18 @@ public class InvoiceMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixtur
         Assert.Equal("no-store", download.Headers.CacheControl!.ToString());
         Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(await download.Content.ReadAsByteArrayAsync(), 0, 4));
 
+        var inlinePath = receipt.InvoiceUrl + "?inline=true";
+        var preview = await buyer.GetAsync(inlinePath);
+        Assert.Equal(HttpStatusCode.OK, preview.StatusCode);
+        Assert.Equal("inline", preview.Content.Headers.ContentDisposition!.DispositionType);
+        Assert.Equal("attachment", download.Content.Headers.ContentDisposition!.DispositionType);
+        Assert.Equal("application/pdf", preview.Content.Headers.ContentType!.MediaType);
+        Assert.Equal("no-store", preview.Headers.CacheControl!.ToString());
+        Assert.Equal(await download.Content.ReadAsByteArrayAsync(), await preview.Content.ReadAsByteArrayAsync());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(inlinePath)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(inlinePath)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await productManager.GetAsync(inlinePath)).StatusCode);
+
         var detailPath = $"/api/customer/orders/{receipt.OrderId}/invoice/details";
         var onScreen = await buyer.GetAsync(detailPath);
         Assert.Equal(HttpStatusCode.OK, onScreen.StatusCode);
