@@ -8,14 +8,15 @@ export function parseProductId(raw) {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
+const warrantyLabel = value => typeof value === "string" ? value.replace(/\s*\(demo\)/gi, "").trim() : value;
+
 // The rows of the specification list. A row without a value is left out.
 export function specRows(product) {
   return [
     ["Product ID", Number.isSafeInteger(product.id) && product.id > 0 ? String(product.id) : null],
     ["Model", product.model],
     ["Serial number", product.serialNumber],
-    ["Warranty", product.warrantyStatus],
-    ["Distributor", product.distributorInformation]
+    ["Warranty", warrantyLabel(product.warrantyStatus)]
   ].filter(([, value]) => typeof value === "string" && value.trim() !== "")
     .map(([label, value]) => ({ label, value }));
 }
@@ -47,7 +48,7 @@ export function glanceItems(product) {
   const stock = product?.stockQuantity;
   return [
     { label: "Model", value: text(product?.model) },
-    { label: "Warranty", value: text(product?.warrantyStatus) },
+    { label: "Warranty", value: text(warrantyLabel(product?.warrantyStatus)) },
     { label: "Availability", value: Number.isSafeInteger(stock) && stock > 0 ? `${stock} in stock` : "Out of stock" },
     { label: "Brand", value: text(product?.brandName) }
   ];
