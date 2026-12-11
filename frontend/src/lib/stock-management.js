@@ -1,6 +1,7 @@
 // Logic of the product manager's Stock screen (SCRUM-78; API: docs/catalog-management.md, Stock). Pure, so Node can test it.
 
 import { LIMITS, parseStock } from "./catalog-management.js";
+import { matchesProductSearch } from "./product-pages.js";
 
 // The dashboard's low-stock threshold (docs/api-contract-dashboards.md): an active product with 5 or fewer.
 export const LOW_STOCK_THRESHOLD = 5;
@@ -25,9 +26,8 @@ export function buildStockRequest(product, draft) {
 
 /** Products shown on the screen: the search matches name, model or SKU; low stock first, then by name. */
 export function visibleStockProducts(products, { search = "", lowOnly = false } = {}) {
-  const term = search.trim().toLowerCase();
   return products
-    .filter(product => !term || [product.name, product.model, product.sku].some(value => value.toLowerCase().includes(term)))
+    .filter(product => matchesProductSearch(product, search))
     .filter(product => !lowOnly || isLowStock(product))
     .sort((a, b) => Number(isLowStock(b)) - Number(isLowStock(a)) || a.stockQuantity - b.stockQuantity
       || a.name.localeCompare(b.name, "en") || a.id - b.id);
