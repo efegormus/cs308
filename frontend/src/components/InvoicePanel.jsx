@@ -4,7 +4,6 @@ import { fetchInvoice } from "../lib/invoice-api.js";
 import { useRequest } from "../lib/useRequest.js";
 import { formatPrice } from "../lib/product-display.js";
 import { ErrorState, LoadingState } from "./RequestStates.js";
-import Button from "./ui/Button.jsx";
 import Table from "./ui/Table.js";
 import "./ui/Table.css";
 import { formatDateTime } from "../lib/admin-format.js";
@@ -34,9 +33,8 @@ export default function InvoicePanel({ orderId }) {
       ]} rows={invoice.lines.map((line, index) => ({ ...line, id: index }))} />
       <p className="purchase-total">Invoice total: {formatPrice(invoice.total)}</p>
       <div className="invoice-actions">
-        <Button onClick={() => window.print()}>Print invoice</Button>
+        <a className="ui-button" href={`/api/customer/orders/${orderId}/invoice`}>Download invoice</a>
         <a href={`/api/customer/orders/${orderId}/invoice?inline=true`} target="_blank" rel="noopener">View invoice<span className="visually-hidden"> (opens in a new tab)</span></a>
-        <a href={`/api/customer/orders/${orderId}/invoice`}>Download PDF</a>
       </div>
     </>}
   </section>;
