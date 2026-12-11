@@ -1,4 +1,5 @@
 import { MAX_LINE_QUANTITY } from "./cart-api.js";
+import { canUseCart } from "./role-routes.js";
 
 // The most units the product page offers in one click: what is in stock, but never more than the API accepts.
 export function maxAddQuantity(stockQuantity) {
@@ -55,6 +56,12 @@ export async function withCsrfRetry(send, csrfToken, refreshCsrf) {
     await refreshCsrf();
     return send(await csrfToken());
   }
+}
+
+// SCRUM-224: staff accounts have no cart, so the product page shows this note in place of the quantity box and
+// "Add to cart". Guests and customers get null and keep the box. role is null for a guest.
+export function staffShoppingNote(role) {
+  return canUseCart(role) ? null : "Staff accounts can't shop. Sign in with a customer account to buy.";
 }
 
 // A short sentence for a failed "Add to cart", by HTTP status. Nothing from the server body is shown.
