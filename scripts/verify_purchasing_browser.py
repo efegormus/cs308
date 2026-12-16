@@ -233,7 +233,9 @@ def verify(url, assembly, executable=None, report=None, smtp_url=None):
             expect(staff.locator(".card-heart-button")).to_have_count(0)  # SCRUM-184: staff have no wishlist
             staff.goto(url + "/deliveries")
             expect(staff).to_have_url(url + "/manage/deliveries")
-            card = staff.locator("tbody tr").filter(has_text=re.compile(rf"Order #{order}\b"))
+            # Scope to the order label itself: adjacent cells concatenate in row textContent,
+            # so a regex word boundary after the ID can disappear before the customer's name.
+            card = staff.locator("tbody tr").filter(has=staff.get_by_text(f"Order #{order}", exact=True))
             expect(card).to_be_visible()
             staff.route("**/api/product-management/deliveries/*/status", lambda route: route.fulfill(status=409, json={"title": "stale version"}))
             card.get_by_role("button", name="Mark in transit").click()

@@ -1,5 +1,5 @@
-import { categoryAnchorId, productCountLabel } from "../lib/category-display.js";
-import { SECTION_SORTS, sectionToggleLabel, visibleProducts } from "../lib/catalog-sections.js";
+import { categoryAnchorId } from "../lib/category-display.js";
+import { SECTION_SORTS, sectionCountLabel, sectionToggleLabel, visibleProducts } from "../lib/catalog-sections.js";
 import ProductCard from "./ProductCard.jsx";
 import Button from "./ui/Button.jsx";
 import Input from "./ui/Input.jsx";
@@ -18,7 +18,7 @@ export default function CategorySection({ section, products, sort, onSortChange,
       <div className="category-section-header">
         <h2 id={`${id}-heading`}>
           {section.name}
-          <span className="product-count"> · {productCountLabel(count)}</span>
+          <span className="product-count"> · {sectionCountLabel(count, expanded)}</span>
         </h2>
         <div className="category-section-controls">
           <Input select className="category-section-sort" label={`Sort ${section.name}`} hideLabel value={sort}

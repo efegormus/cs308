@@ -177,6 +177,12 @@ export function visibleProducts(products, expanded, limit = SECTION_PREVIEW) {
   return expanded ? products : products.slice(0, limit);
 }
 
+/** Distinguish the currently rendered preview from the section's full matching total. */
+export function sectionCountLabel(count, expanded, limit = SECTION_PREVIEW) {
+  const total = plural(count, "product", "products");
+  return !expanded && count > limit ? `Showing ${limit} of ${total}` : total;
+}
+
 /** The "View all N" / "Show less" toggle of a section, or null when every product already shows. */
 export function sectionToggleLabel(count, expanded, limit = SECTION_PREVIEW) {
   if (count <= limit) return null;
@@ -191,10 +197,10 @@ export function sectionsStatus(sections) {
 
 /**
  * The sidebar's category list: every top-level category, and the categories below the top-level category that holds
- * the chosen one (only there). Each row is { id, name, count, depth, selected }. During a search, categories without a
- * match are left out (the chosen one stays, so it can be seen and changed).
+ * the chosen one (only there). Each row is { id, name, count, depth, selected }. Empty categories are
+ * omitted under every filter state (the chosen category and its ancestry stay visible).
  */
-export function sidebarCategories(tree, counts, { categoryId = "", searching = false } = {}) {
+export function sidebarCategories(tree, counts, { categoryId = "" } = {}) {
   const selected = tree.byId.has(Number(categoryId)) ? Number(categoryId) : null;
   // The chosen category and its parents always stay, so the chosen one is never hidden under a parent without matches.
   const kept = new Set(selected === null ? [] : categoryPath(tree, selected).map(category => category.id));
@@ -202,7 +208,7 @@ export function sidebarCategories(tree, counts, { categoryId = "", searching = f
   const rows = [];
   const add = (id, depth) => {
     const count = counts.get(id) ?? 0;
-    if (searching && count === 0 && !kept.has(id)) return;
+    if (count === 0 && !kept.has(id)) return;
     rows.push({ id, name: tree.byId.get(id).name, count, depth, selected: id === selected });
     if (id !== openRoot && depth === 0) return;
     for (const child of tree.childrenOf(id)) add(child, depth + 1);

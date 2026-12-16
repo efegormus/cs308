@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   SECTION_PREVIEW, SECTION_SORTS, activeFilterChips, buildSections, catalogHeading, catalogTree, categoryCounts,
   categoryPath, categoryScope, filterInStock, isSectionSort, noResults, rankById, sectionToggleLabel, sectionsStatus,
-  sidebarCategories, sortSection, visibleProducts
+  sidebarCategories, sortSection, visibleProducts, sectionCountLabel
 } from "./catalog-sections.js";
 
 // A small catalog shaped like the seed: top-level categories with products of their own and one subcategory each, in
@@ -62,11 +62,11 @@ test("sidebar counts include every category below, and subcategories are listed 
   assert.deepEqual(Object.fromEntries(counts), { 4: 0, 1: 5, 11: 1, 2: 3, 12: 2 });
 
   const plain = sidebarCategories(tree, counts);
-  assert.deepEqual(plain.map(row => [row.name, row.count, row.depth]), [["Electronics", 0, 0], ["Phones", 5, 0], ["Tablets", 3, 0]]);
+  assert.deepEqual(plain.map(row => [row.name, row.count, row.depth]), [["Phones", 5, 0], ["Tablets", 3, 0]]);
 
   const chosen = sidebarCategories(tree, counts, { categoryId: "11" });
   assert.deepEqual(chosen.map(row => [row.name, row.depth, row.selected]),
-    [["Electronics", 0, false], ["Phones", 0, false], ["Smartphones", 1, true], ["Tablets", 0, false]]);
+    [["Phones", 0, false], ["Smartphones", 1, true], ["Tablets", 0, false]]);
 });
 
 test("during a search the sidebar hides categories without a match but keeps the chosen one", () => {
@@ -157,4 +157,42 @@ test("active filters become chips in a fixed order, each removing its own URL pa
   // An unknown category or brand makes no chip; nothing active means no chips.
   assert.deepEqual(activeFilterChips(tree, { categoryId: "999", brandId: "8", brands }), []);
   assert.deepEqual(activeFilterChips(tree), []);
+});
+
+
+test("a collapsed section labels visible cards and the matching total separately", () => {
+  assert.equal(sectionCountLabel(12, false), "Showing 3 of 12 products");
+  assert.equal(sectionCountLabel(12, true), "12 products");
+  assert.equal(sectionCountLabel(3, false), "3 products");
+  assert.equal(sectionCountLabel(1, false), "1 product");
+  assert.equal(sectionCountLabel(0, false), "0 products");
+});
+
+test("an empty chosen category stays reachable while unrelated empty categories are hidden", () => {
+  const rows = sidebarCategories(tree, categoryCounts(tree, []), { categoryId: "12" });
+  assert.deepEqual(rows.map(row => [row.id, row.selected, row.count]), [[2, false, 0], [12, true, 0]]);
+});
+
+test("out-of-stock inventory is a product, not an empty category", () => {
+  const list = [product(90, "Sold out", 12, 10, 0)];
+  assert.deepEqual(sidebarCategories(tree, categoryCounts(tree, list)).map(row => row.id), [2]);
+  const available = filterInStock(list, true);
+  assert.deepEqual(sidebarCategories(tree, categoryCounts(tree, available)), []);
+});
+
+test("a parent with only descendant products remains visible and counts each product once", () => {
+  const list = [product(91, "Child item", 11, 10)];
+  const rows = sidebarCategories(tree, categoryCounts(tree, list), { categoryId: "1" });
+  assert.deepEqual(rows.map(row => [row.id, row.count]), [[1, 1], [11, 1]]);
+  assert.equal(sectionsStatus(buildSections(tree, list)), "1 product in 1 section");
+});
+
+test("preview counts follow narrowed matching products and toggles without changing totals", () => {
+  const matches = products.filter(item => item.name.startsWith("Nova"));
+  const section = buildSections(tree, matches)[0];
+  assert.equal(sectionCountLabel(section.products.length, false), "Showing 3 of 4 products");
+  assert.equal(visibleProducts(section.products, false).length, 3);
+  assert.equal(sectionCountLabel(section.products.length, true), "4 products");
+  assert.equal(visibleProducts(section.products, true).length, 4);
+  assert.equal(section.products.length, 4);
 });
