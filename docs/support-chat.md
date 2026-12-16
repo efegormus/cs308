@@ -52,3 +52,50 @@ winner, and checks persisted guest/agent sender identities and history cursors.
 subscription, live broadcast, persistent messages, denied room access and CSRF
 on conversation creation. Run with ONLINESTORE_TEST_MYSQL pointing to a guarded
 local database ending in `_tests`; never use the demo database for tests.
+
+## Attachment upload (SCRUM-230)
+
+`POST /api/chat/conversations/{id}/attachments` uses the existing account or
+HttpOnly guest cookie and requires a fresh `X-CSRF-TOKEN`. Send multipart/form-data
+with exactly one part named `file` and an optional text part named `body` (at most
+2000 trimmed characters). No client-supplied sender, message ID, path or MIME
+metadata is trusted. Attachment-only messages are supported; ordinary text-only
+messages continue through SignalR `Send`.
+
+Supported pairs: PDF (`application/pdf`, .pdf), PNG (.png), JPEG (.jpg/.jpeg), GIF
+(.gif), WebP (.webp), MP4 (.mp4, recognized ftyp brands) and WebM (.webm). MIME,
+extension and binary signature must agree. SVG/HTML and other types are rejected.
+Signature checks do not constitute a malware scan. The limit is **10 MiB per file**,
+one file per request/message; the request envelope has 64 KiB of overhead. Each
+source IP is limited to 10 upload requests/minute; 429 includes Retry-After.
+
+201 returns the persisted message, including an attachment metadata array:
+
+```json
+{"id":123,"sender":"Guest","body":"","sentAt":"2026-12-16T12:00:00Z","attachments":[{"id":45,"fileName":"report.pdf","contentType":"application/pdf","size":1024}]}
+```
+
+The same object is broadcast as `Message(conversationId, message)` only after the
+database commit. A broadcast failure does not roll back the purchase-independent
+chat message; reconnect clients reload history. Upload does not guarantee
+exactly-once sending: a manual retry after a lost successful response may create
+another message. File download and attachment-rich history are SCRUM-238.
+
+`ChatAttachments:StoragePath` (or `ChatAttachments__StoragePath`) defaults to
+`App_Data/chat-attachments` under the backend content root. Configure a persistent
+private directory outside wwwroot and back it up together with the database.
+Storage keys are generated random filenames, never returned to clients. Bytes are
+streamed to staging files with a hard size limit, signature-checked, hashed with
+SHA-256 and renamed atomically. Invalid/interrupted staging files and known
+pre-commit failures are cleaned. The service locks the conversation and rechecks
+role/ownership/closed status before saving the message and its attachment in one
+transaction. If commit acknowledgement is lost, the file is retained rather than
+risk deleting a committed message's data. A process crash may likewise leave an
+unreferenced private file; operational cleanup must reconcile against database
+keys and must never delete referenced files.
+
+Errors: 400 invalid form/empty file/body, 404 unknown or inaccessible conversation,
+409 closed conversation, 413 file/request too large, 415 unsupported or mismatched
+content, 429 upload limit. Private responses carry `Cache-Control: no-store`.
+Tests use temporary private storage and the guarded local `_tests` database;
+never point verification at the demonstration database.
