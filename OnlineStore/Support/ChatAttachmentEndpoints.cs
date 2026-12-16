@@ -10,6 +10,18 @@ public static class ChatAttachmentEndpoints
     public const long MaximumRequestBytes = FileChatAttachmentStorage.MaximumBytes + 64 * 1024;
     public static void MapChatAttachments(this WebApplication app)
     {
+        app.MapGet("/api/chat/conversations/{id:long}/attachments/{attachmentId:long}",
+            async (long id, long attachmentId, bool? inline, HttpContext http, ChatAttachmentService attachments, CancellationToken ct) =>
+            {
+                var actor = ChatService.Actor(http.User, http.Request.Cookies["OnlineStore.Chat"]);
+                var file = await attachments.DownloadAsync(actor, id, attachmentId, ct);
+                var disposition = new Microsoft.Net.Http.Headers.ContentDispositionHeaderValue(inline == true ? "inline" : "attachment");
+                disposition.SetHttpFileName(file.FileName);
+                http.Response.Headers.ContentDisposition = disposition.ToString();
+                http.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                http.Response.Headers["Content-Security-Policy"] = "sandbox; default-src 'none'; frame-ancestors 'none'";
+                return Results.Stream(file.Content, file.ContentType, enableRangeProcessing: true);
+            }).AllowAnonymous().WithMetadata(PrivateResponseMetadata.Instance).AddEndpointFilter<PurchaseErrorFilter>();
         app.MapPost("/api/chat/conversations/{id:long}/attachments", async (long id, HttpContext http, ChatService chat,
             ChatAttachmentService attachments, IHubContext<SupportChatHub> hub, ILogger<ChatAttachmentService> log, CancellationToken ct) =>
         {

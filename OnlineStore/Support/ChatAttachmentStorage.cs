@@ -10,6 +10,7 @@ public interface IChatAttachmentStorage
 {
     Task<StoredChatFile> SaveAsync(Stream source, string contentType, CancellationToken ct);
     Task DeleteAsync(string key, CancellationToken ct);
+    Task<Stream?> OpenReadAsync(string key, CancellationToken ct);
 }
 
 // Only generated keys reach the filesystem. Staging and final files share a private directory.
@@ -67,6 +68,14 @@ public sealed partial class FileChatAttachmentStorage : IChatAttachmentStorage
     {
         File.Delete(PathFor(key));
         return Task.CompletedTask;
+    }
+    public Task<Stream?> OpenReadAsync(string key, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var path = PathFor(key);
+        try { return Task.FromResult<Stream?>(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 64 * 1024, true)); }
+        catch (FileNotFoundException) { return Task.FromResult<Stream?>(null); }
+        catch (DirectoryNotFoundException) { return Task.FromResult<Stream?>(null); }
     }
     internal string PathFor(string key)
     {

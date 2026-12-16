@@ -10,7 +10,10 @@ namespace OnlineStore.Support;
 
 public sealed record ChatActor(long? UserId, string? GuestHash);
 public sealed record ChatView(long Id, string Status, long? AgentId, DateTime CreatedAt);
-public sealed record MessageView(long Id, string Sender, string Body, DateTime SentAt);
+public sealed record MessageView(long Id, string Sender, string Body, DateTime SentAt)
+{
+    public IReadOnlyList<ChatAttachmentView> Attachments { get; init; } = Array.Empty<ChatAttachmentView>();
+}
 public sealed record MessagePage(IReadOnlyList<MessageView> Messages, long? NextAfterId);
 
 public sealed class ChatService(StoreDbContext db, TimeProvider clock)
@@ -79,7 +82,11 @@ public sealed class ChatService(StoreDbContext db, TimeProvider clock)
         await AccessAsync(actor, id, ct);
         if (afterId < 0) throw new PurchaseException(400, "Invalid cursor.");
         var rows = await db.ChatMessages.AsNoTracking().Where(m => m.ConversationId == id && m.Id > afterId).OrderBy(m => m.Id).Take(51)
-            .Select(m => new MessageView(m.Id, m.SenderKind, m.Body ?? "", m.SentAt)).ToListAsync(ct);
+            .Select(m => new MessageView(m.Id, m.SenderKind, m.Body ?? "", m.SentAt)
+            {
+                Attachments = m.Attachments.OrderBy(a => a.Id)
+                    .Select(a => new ChatAttachmentView(a.Id, a.OriginalFileName, a.ContentType, a.SizeBytes)).ToList()
+            }).ToListAsync(ct);
         return new(rows.Take(50).ToList(), rows.Count > 50 ? rows[49].Id : null);
     }
     public async Task<object> ContextAsync(ChatActor actor, long id, CancellationToken ct)
