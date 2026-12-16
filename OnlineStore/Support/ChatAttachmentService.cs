@@ -6,12 +6,12 @@ using OnlineStore.Purchasing;
 namespace OnlineStore.Support;
 
 public sealed record ChatAttachmentView(long Id, string FileName, string ContentType, long Size);
-public sealed record AttachmentMessageView(long Id, string Sender, string Body, DateTime SentAt, IReadOnlyList<ChatAttachmentView> Attachments);
+public sealed record ChatAttachmentDownload(Stream Content, string FileName, string ContentType);
 
 public sealed class ChatAttachmentService(StoreDbContext db, ChatService chat, IChatAttachmentStorage storage, TimeProvider clock,
     ILogger<ChatAttachmentService> log)
 {
-    public async Task<AttachmentMessageView> UploadAsync(ChatActor actor, long conversationId, IFormFile file, string? body, CancellationToken ct)
+    public async Task<MessageView> UploadAsync(ChatActor actor, long conversationId, IFormFile file, string? body, CancellationToken ct)
     {
         var access = await chat.AccessAsync(actor, conversationId, ct);
         if (access.Status == ConversationStatus.Closed) throw new PurchaseException(409, "Conversation is closed.");
@@ -42,7 +42,7 @@ public sealed class ChatAttachmentService(StoreDbContext db, ChatService chat, I
             await db.SaveChangesAsync(ct);
             if (transaction is not null) { commitStarted = true; await transaction.CommitAsync(ct); }
             committed = true;
-            return new(message.Id, kind, message.Body ?? "", now, [new(attachment.Id, name, type, saved.Size)]);
+            return new(message.Id, kind, message.Body ?? "", now) { Attachments = [new(attachment.Id, name, type, saved.Size)] };
         }
         finally
         {
@@ -54,4 +54,34 @@ public sealed class ChatAttachmentService(StoreDbContext db, ChatService chat, I
             }
         }
     }
+    public async Task<ChatAttachmentDownload> DownloadAsync(ChatActor actor, long conversationId, long attachmentId, CancellationToken ct)
+    {
+        // Recheck database-backed role, assignment and account activity on every request, including closed chats.
+        await chat.AccessAsync(actor, conversationId, ct);
+        var attachment = await db.ChatAttachments.AsNoTracking()
+            .SingleOrDefaultAsync(a => a.Id == attachmentId && a.ChatMessage.ConversationId == conversationId, ct)
+            ?? throw new PurchaseException(404, "Attachment not found.");
+        Stream? stream;
+        string name;
+        try
+        {
+            name = ChatUploadPolicy.SafeName(attachment.OriginalFileName, attachment.ContentType);
+            stream = await storage.OpenReadAsync(attachment.ProtectedStorageKey, ct);
+        }
+        catch (ArgumentException) { throw new PurchaseException(404, "Attachment not found."); }
+        catch (PurchaseException) { throw new PurchaseException(404, "Attachment not found."); }
+        if (stream is null) throw new PurchaseException(404, "Attachment not found.");
+        try
+        {
+            if (stream.Length != attachment.SizeBytes || stream.Length > FileChatAttachmentStorage.MaximumBytes)
+                throw new PurchaseException(404, "Attachment not found.");
+            var hash = await System.Security.Cryptography.SHA256.HashDataAsync(stream, ct);
+            if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(hash, attachment.Sha256))
+                throw new PurchaseException(404, "Attachment not found.");
+            stream.Position = 0;
+            return new(stream, name, attachment.ContentType);
+        }
+        catch { await stream.DisposeAsync(); throw; }
+    }
+
 }
