@@ -59,6 +59,10 @@ builder.AddStoreAccounts();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSignalR(options => { options.MaximumReceiveMessageSize = 8192; options.EnableDetailedErrors = false; });
 builder.Services.AddScoped<ChatService>();
+builder.Services.AddScoped<ChatAttachmentService>();
+builder.Services.AddSingleton<IChatAttachmentStorage>(new FileChatAttachmentStorage(
+    builder.Configuration["ChatAttachments:StoragePath"] ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "chat-attachments"),
+    builder.Environment.WebRootPath ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot")));
 builder.Services.AddScoped<ICheckoutPaymentGateway, MockPaymentGateway>();
 builder.Services.AddScoped<CheckoutService>();
 builder.Services.AddScoped<DeliveryService>();
@@ -154,6 +158,7 @@ app.MapReviewEndpoints();
 app.MapPricingEndpoints();
 app.MapCatalogManagementEndpoints();
 app.MapSupportChat();
+app.MapChatAttachments();
 
 app.Run();
 
