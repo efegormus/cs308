@@ -250,6 +250,9 @@ def verify(url, accounts_file, executable=None, widths=WIDTHS, screenshot_dir=No
                         page.goto(url + path, wait_until="networkidle")
                         landed = urlparse(page.url).path
                         expected = urlparse(path).path
+                        # The legacy delivery bookmark intentionally opens the unified manager panel.
+                        if expected == "/deliveries":
+                            expected = "/manage/deliveries"
                         assert landed == expected, f"{path} as {account or 'guest'} ended on {landed}"
                         try:
                             page.wait_for_function(SETTLED, timeout=5000)
