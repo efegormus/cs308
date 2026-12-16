@@ -3,7 +3,7 @@
 The backend uses ASP.NET Core SignalR at `/hubs/support` with the existing
 cookie authentication and existing Conversations/ChatMessages schema. No new
 migration, separate users table or public staff-role assignment is introduced.
-The customer/agent frontend and attachment upload are separate work.
+The customer/agent frontend is separate work. Attachment APIs are described below.
 
 ## Starting and reconnecting
 
@@ -52,3 +52,85 @@ winner, and checks persisted guest/agent sender identities and history cursors.
 subscription, live broadcast, persistent messages, denied room access and CSRF
 on conversation creation. Run with ONLINESTORE_TEST_MYSQL pointing to a guarded
 local database ending in `_tests`; never use the demo database for tests.
+
+## Attachment upload (SCRUM-230)
+
+`POST /api/chat/conversations/{id}/attachments` uses the existing account or
+HttpOnly guest cookie and requires a fresh `X-CSRF-TOKEN`. Send multipart/form-data
+with exactly one part named `file` and an optional text part named `body` (at most
+2000 trimmed characters). No client-supplied sender, message ID, path or MIME
+metadata is trusted. Attachment-only messages are supported; ordinary text-only
+messages continue through SignalR `Send`.
+
+Supported pairs: PDF (`application/pdf`, .pdf), PNG (.png), JPEG (.jpg/.jpeg), GIF
+(.gif), WebP (.webp), MP4 (.mp4, recognized ftyp brands) and WebM (.webm). MIME,
+extension and binary signature must agree. SVG/HTML and other types are rejected.
+Signature checks do not constitute a malware scan. The limit is **10 MiB per file**,
+one file per request/message; the request envelope has 64 KiB of overhead. Each
+source IP is limited to 10 upload requests/minute; 429 includes Retry-After.
+
+201 returns the persisted message, including an attachment metadata array:
+
+```json
+{"id":123,"sender":"Guest","body":"","sentAt":"2026-12-16T12:00:00Z","attachments":[{"id":45,"fileName":"report.pdf","contentType":"application/pdf","size":1024}]}
+```
+
+The same object is broadcast as `Message(conversationId, message)` only after the
+database commit. A broadcast failure does not roll back the purchase-independent
+chat message; reconnect clients reload history. Upload does not guarantee
+exactly-once sending: a manual retry after a lost successful response may create
+another message. File download and attachment-rich history are specified below (SCRUM-238).
+
+`ChatAttachments:StoragePath` (or `ChatAttachments__StoragePath`) defaults to
+`App_Data/chat-attachments` under the backend content root. Configure a persistent
+private directory outside wwwroot and back it up together with the database.
+Storage keys are generated random filenames, never returned to clients. Bytes are
+streamed to staging files with a hard size limit, signature-checked, hashed with
+SHA-256 and renamed atomically. Invalid/interrupted staging files and known
+pre-commit failures are cleaned. The service locks the conversation and rechecks
+role/ownership/closed status before saving the message and its attachment in one
+transaction. If commit acknowledgement is lost, the file is retained rather than
+risk deleting a committed message's data. A process crash may likewise leave an
+unreferenced private file; operational cleanup must reconcile against database
+keys and must never delete referenced files.
+
+Errors: 400 invalid form/empty file/body, 404 unknown or inaccessible conversation,
+409 closed conversation, 413 file/request too large, 415 unsupported or mismatched
+content, 429 upload limit. Private responses carry `Cache-Control: no-store`.
+Tests use temporary private storage and the guarded local `_tests` database;
+never point verification at the demonstration database.
+
+## Attachment downloads and history (SCRUM-238)
+
+Every message (SignalR Send, upload response, live Message event, History page)
+now has an `attachments` array. Plain text messages return `[]`; attachment-only
+messages have an empty body. Each entry contains only `id`, `fileName`,
+`contentType` and `size`. History is still ordered/cursor-paginated by persistent
+message ID, with attachments ordered by attachment ID. Do not persist a guest
+credential in the browser; normal same-origin cookies authorize downloads too.
+
+`GET /api/chat/conversations/{conversationId}/attachments/{attachmentId}` downloads
+the attachment. Use `?inline=true` for a browser preview. The UI constructs this
+URL from the current conversation and returned attachment ID; storage keys,
+filesystem paths, hashes and internal relationship entities are never serialized.
+Fetch authorization is checked on **every** request against database-backed
+current account activity/role and conversation ownership/assignment. Knowing an
+attachment ID, being another agent, or being a SalesManager/ProductManager grants
+no access. Files remain readable by the authorized participants after closing a
+conversation. Guests without the matching HttpOnly cookie are denied.
+
+Successful responses carry the validated content type, sanitized Content-Disposition
+filename, Cache-Control: no-store, X-Content-Type-Options: nosniff and a sandboxed
+CSP. Default disposition is attachment; preview is explicitly inline. The shared
+security middleware preserves this stricter response CSP. Range requests support
+video playback while retaining authorization. A missing attachment/conversation,
+wrong participant, stale/revoked account, invalid stored filename/key, missing file,
+size mismatch or SHA-256 integrity mismatch returns a safe 404. Storage streams
+are disposed on failure and by the HTTP result after streaming.
+
+Verification: ChatAttachmentMySqlTests covers guest/customer/assigned agent HTTP
+uploads/downloads, CSRF and role isolation, closed chats, revoked accounts,
+Range/inline/privacy headers, missing/corrupt files, persisted history and an
+actual SignalR WebSocket receiving uploaded metadata. ChatUploadTests exercises
+signature allowlists, forged/oversized/empty/cancelled streams, filename safety,
+private storage and cleanup when a conversation closes during upload.
