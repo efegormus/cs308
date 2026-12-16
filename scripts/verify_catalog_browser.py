@@ -422,7 +422,8 @@ def verify(base_url, executable=None, expect_seeded=False):
             f"category-{category_id}" for category_id in with_products]
         for category_id in with_products:
             expected = own[category_id]
-            expect(section(category_id).locator(".product-count")).to_have_text(f" · {products_label(len(expected))}")
+            expect(section(category_id).locator(".product-count")).to_have_text(
+                f" · Showing 3 of {products_label(len(expected))}" if len(expected) > 3 else f" · {products_label(len(expected))}")
             assert card_names(category_id) == [p["name"] for p in expected[:3]], by_id[category_id]["name"]
             toggle = section(category_id).locator(".category-section-toggle")
             if len(expected) > 3:
@@ -435,7 +436,10 @@ def verify(base_url, executable=None, expect_seeded=False):
                 expect(row).to_have_count(0)  # Subcategories show only under the chosen category.
             else:
                 count = sum(len(own[c]) for c in subtree(children, category_id))
-                expect(row.locator(".catalog-category-count")).to_have_text(str(count))
+                if count == 0:
+                    expect(row).to_have_count(0)
+                else:
+                    expect(row.locator(".catalog-category-count")).to_have_text(str(count))
         for product in products:
             if product["stockQuantity"] == 0 and product in own[product["categoryId"]][:3]:
                 card = page.locator(".product-card").filter(has=page.get_by_role("heading", name=product["name"], exact=True))
