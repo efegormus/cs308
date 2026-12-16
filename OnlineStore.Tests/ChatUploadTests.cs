@@ -85,5 +85,6 @@ public sealed class ChatUploadTests : IDisposable
     {
         public async Task<StoredChatFile> SaveAsync(Stream source,string type,CancellationToken ct){var saved=await inner.SaveAsync(source,type,ct);await close();return saved;}
         public Task DeleteAsync(string key,CancellationToken ct)=>inner.DeleteAsync(key,ct);
+        public Task<Stream?> OpenReadAsync(string key,CancellationToken ct)=>inner.OpenReadAsync(key,ct);
     }
 }
