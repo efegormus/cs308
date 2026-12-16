@@ -669,8 +669,13 @@ def verify(base_url, executable=None, expect_seeded=False):
         expect(page.locator(".price").first).to_contain_text("43.000,50")
         expect(page.locator(".image-placeholder")).to_have_count(3)
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-        page.locator(".catalog-sidebar").get_by_role("link", name=re.compile(r"^Tablets\s*0$")).click()
+        # Empty categories are omitted from normal browsing (SCRUM-190). A saved/direct
+        # URL still opens that category and keeps its selected navigation context.
+        empty_category = page.locator(".catalog-sidebar").get_by_role("link", name=re.compile(r"^Tablets\s*0$"))
+        expect(empty_category).to_have_count(0)
+        page.goto(base_url + "/products?verification=render&categoryId=99")
         expect(page.locator("#catalog-status")).to_have_text("No products available in this category yet.")
+        expect(empty_category).to_be_visible()
         page.get_by_role("button", name="Clear filters", exact=True).click()
         expect(page.locator(".product-card")).to_have_count(3)
         in_stock_box.check()
