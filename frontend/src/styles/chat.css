@@ -34,3 +34,19 @@
   .chat-panel { max-height: calc(100dvh - 200px); }
 }
 @media (prefers-reduced-motion: no-preference) { .chat-launcher { transition: background var(--dur-fast) var(--ease-standard); } }
+
+/* Attachments (SCRUM-236). */
+.chat-file-input { display: none; }
+.chat-file { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin: 0; font: var(--type-body-sm); }
+.chat-file-name { overflow-wrap: anywhere; }
+.chat-file-remove { min-height: var(--touch-target); padding: 0 var(--space-sm); border: 0; background: transparent; color: var(--link); font: var(--type-body-sm); cursor: pointer; text-decoration: underline; }
+.chat-file-remove:disabled { color: var(--muted); cursor: default; }
+.chat-file-remove:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.chat-progress { display: flex; align-items: center; gap: var(--space-sm); font: var(--type-body-sm); }
+.chat-progress progress { flex: 1 1 auto; min-width: 0; height: 8px; }
+.chat-attachment { display: grid; gap: var(--space-xs); margin-top: var(--space-xs); }
+.chat-attachment img, .chat-attachment video { display: block; max-width: 100%; max-height: 180px; border-radius: var(--radius-field); background: var(--bg); }
+.chat-attachment-name { margin: 0; font: var(--type-body-sm); overflow-wrap: anywhere; }
+.chat-attachment-actions { display: flex; flex-wrap: wrap; gap: var(--space-md); margin: 0; font: var(--type-body-sm); }
+.chat-attachment-actions a, .chat-attachment-preview { color: inherit; text-decoration: underline; }
+.chat-attachment-actions a:focus-visible, .chat-attachment-preview:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import useSupportChat from "../hooks/useSupportChat.js";
-import { CHAT_STATUS, CONNECTION, MAX_MESSAGE_LENGTH, chatAvailableFor, statusLine } from "../lib/chat-state.js";
+import { ACCEPT, fileProblem, formatSize } from "../lib/chat-attachments.js";
+import { CHAT_STATUS, MAX_MESSAGE_LENGTH, chatAvailableFor, statusLine } from "../lib/chat-state.js";
 import ChatTranscript from "./ChatTranscript.js";
 import { ErrorState, LoadingState } from "./RequestStates.js";
 import Button from "./ui/Button.jsx";
@@ -19,6 +20,9 @@ function ChatWidget() {
   const chat = useSupportChat();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
+  const [file, setFile] = useState(null);
+  const [fileError, setFileError] = useState(null);
+  const picker = useRef(null);
   const titleId = useId();
   const launcher = useRef(null);
   const field = useRef(null);
@@ -40,9 +44,25 @@ function ChatWidget() {
 
   async function submit(event) {
     event.preventDefault();
-    if (!chat.canSend(draft)) return;
-    if (await chat.send(draft)) setDraft("");
+    if (!chat.canSend(draft, file != null)) return;
+    if (await (file ? chat.sendFile(file, draft) : chat.send(draft))) {
+      setDraft("");
+      clearFile();
+    }
     field.current?.focus();
+  }
+
+  function chooseFile(event) {
+    const chosen = event.target.files?.[0] ?? null;
+    event.target.value = ""; // The same file can be chosen again after it was removed.
+    const problem = chosen ? fileProblem(chosen) : null;
+    setFileError(problem);
+    setFile(problem ? null : chosen);
+  }
+
+  function clearFile() {
+    setFile(null);
+    setFileError(null);
   }
 
   function onKeyDown(event) {
@@ -66,7 +86,7 @@ function ChatWidget() {
           {!chat.starting && !failedStart && (
             <>
               <p className="chat-status" role="status">{line}</p>
-              <ChatTranscript messages={chat.messages} logRef={log} />
+              <ChatTranscript messages={chat.messages} conversationId={chat.conversationId} logRef={log} />
               {chat.error != null && <p className="chat-error" role="alert">{chat.error}</p>}
               {closed
                 ? <Button variant="secondary" className="chat-restart" onClick={chat.restart}>Start a new conversation</Button>
@@ -76,7 +96,24 @@ function ChatWidget() {
                     <textarea id={`${titleId}-message`} ref={field} rows={2} maxLength={MAX_MESSAGE_LENGTH} value={draft}
                       disabled={chat.sending} onChange={event => setDraft(event.target.value)}
                       onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); submit(event); } }} />
-                    <Button type="submit" disabled={!chat.canSend(draft)}>{chat.sending ? "Sending…" : "Send"}</Button>
+                    <input ref={picker} type="file" accept={ACCEPT} className="chat-file-input" tabIndex={-1} aria-hidden="true" onChange={chooseFile} />
+                    {file == null
+                      ? <Button type="button" variant="secondary" disabled={chat.sending} onClick={() => picker.current?.click()}>Attach a file</Button>
+                      : (
+                        <p className="chat-file">
+                          <span className="chat-file-name">{file.name} ({formatSize(file.size)})</span>
+                          <button type="button" className="chat-file-remove" disabled={chat.sending} onClick={clearFile}>Remove</button>
+                        </p>
+                      )}
+                    {fileError != null && <p className="chat-error" role="alert">{fileError}</p>}
+                    {chat.progress != null && (
+                      <div className="chat-progress">
+                        <progress max="100" value={chat.progress} aria-label="Upload progress">{chat.progress}%</progress>
+                        <span>{chat.progress}%</span>
+                        <button type="button" className="chat-file-remove" onClick={chat.cancelUpload}>Cancel</button>
+                      </div>
+                    )}
+                    <Button type="submit" disabled={!chat.canSend(draft, file != null)}>{chat.sending ? (file ? "Uploading…" : "Sending…") : "Send"}</Button>
                   </form>
                 )}
             </>

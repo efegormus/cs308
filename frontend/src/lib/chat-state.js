@@ -4,7 +4,9 @@
 export const MAX_MESSAGE_LENGTH = 2000;
 
 // What the conversation itself is (the server's Waiting/Active/Closed), then "none" before it starts.
-export const CHAT_STATUS = Object.freeze({ none: "none", waiting: "waiting", active: "active", closed: "closed" });
+// "open" is a conversation that was taken up again after a reload: the server says it is not closed, but not whether an
+// agent has joined yet (Join and History carry no status), so the screen does not claim either.
+export const CHAT_STATUS = Object.freeze({ none: "none", waiting: "waiting", active: "active", closed: "closed", open: "open" });
 // How the live connection is doing.
 export const CONNECTION = Object.freeze({ idle: "idle", connecting: "connecting", connected: "connected", reconnecting: "reconnecting", failed: "failed" });
 
@@ -16,7 +18,7 @@ export function chatAvailableFor(account) {
 /** The status from a ChatView ("Waiting", "Active", "Closed"), or null when the value is not one of them. */
 export function parseStatus(value) {
   const status = typeof value === "string" ? value.toLowerCase() : "";
-  return CHAT_STATUS[status] && status !== "none" ? status : null;
+  return CHAT_STATUS[status] && status !== "none" && status !== "open" ? status : null;
 }
 
 /** A conversation the server returned: { id, status, agentId, createdAt }, or null when the shape is wrong. */
@@ -63,10 +65,21 @@ export function draftToSend(draft) {
   return text.length >= 1 && text.length <= MAX_MESSAGE_LENGTH ? text : null;
 }
 
-/** Whether the Send button works: a conversation that is not closed, a live connection and a valid draft, one message at a time. */
-export function canSend({ status, connection, draft, sending }) {
+/**
+ * Whether the Send button works: a conversation that is not closed, a live connection, one message at a time, and either a
+ * valid draft or a chosen file (a file can go without text; text that is too long cannot go at all).
+ */
+export function canSend({ status, connection, draft, sending, hasFile = false }) {
+  const text = typeof draft === "string" ? draft.trim() : "";
+  const textOk = hasFile ? text.length <= MAX_MESSAGE_LENGTH : draftToSend(draft) !== null;
   return !sending && connection === CONNECTION.connected
-    && (status === CHAT_STATUS.waiting || status === CHAT_STATUS.active) && draftToSend(draft) !== null;
+    && (status === CHAT_STATUS.waiting || status === CHAT_STATUS.active || status === CHAT_STATUS.open) && textOk;
+}
+
+/** True when the server says the conversation is over for this customer: closed (409) or no longer theirs (404). */
+export function conversationEnded(error) {
+  const status = typeof error === "number" ? error : error?.status ?? hubErrorStatus(error);
+  return status === 404 || status === 409;
 }
 
 /** One line that says where the chat stands; an empty string while nothing needs saying. */
@@ -76,6 +89,7 @@ export function statusLine({ status, connection }) {
   if (connection === CONNECTION.connecting) return "Connecting…";
   if (status === CHAT_STATUS.waiting) return "Waiting for a support agent to join.";
   if (status === CHAT_STATUS.active) return "A support agent is with you.";
+  if (status === CHAT_STATUS.open) return "Conversation restored.";
   if (status === CHAT_STATUS.closed) return "This conversation is closed.";
   return "";
 }
