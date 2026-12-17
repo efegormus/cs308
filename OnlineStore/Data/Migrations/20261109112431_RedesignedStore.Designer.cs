@@ -1041,6 +1041,10 @@ namespace OnlineStore.Data.Migrations
                         .HasColumnType("varchar(120)")
                         .HasColumnName("DedupKey");
 
+                    b.Property<ulong?>("DiscountId")
+                        .HasColumnType("bigint unsigned")
+                        .HasColumnName("DiscountId");
+
                     b.Property<ulong?>("InvoiceId")
                         .HasColumnType("bigint unsigned")
                         .HasColumnName("InvoiceId");
@@ -1108,6 +1112,9 @@ namespace OnlineStore.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_EmailOutbox_Dedup");
 
+                    b.HasIndex("DiscountId")
+                        .HasDatabaseName("IX_EmailOutbox_Discount");
+
                     b.HasIndex("InvoiceId")
                         .HasDatabaseName("IX_EmailOutbox_Invoice");
 
@@ -1124,7 +1131,7 @@ namespace OnlineStore.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_EmailOutbox_KeyVersion", "(`DataKeyVersion` > 0)");
 
-                            t.HasCheckConstraint("CK_EmailOutbox_Kind", "(((`Kind` = _utf8mb4'InvoiceEmail') and (`InvoiceId` is not null) and (`RefundId` is null)) or ((`Kind` = _utf8mb4'RefundNotice') and (`RefundId` is not null) and (`InvoiceId` is null)))");
+                            t.HasCheckConstraint("CK_EmailOutbox_Kind", "(((`Kind` = _utf8mb4'InvoiceEmail') and (`InvoiceId` is not null) and (`RefundId` is null) and (`DiscountId` is null)) or ((`Kind` = _utf8mb4'RefundNotice') and (`RefundId` is not null) and (`InvoiceId` is null) and (`DiscountId` is null)) or ((`Kind` = _utf8mb4'WishlistDiscount') and (`DiscountId` is not null) and (`InvoiceId` is null) and (`RefundId` is null)))");
 
                             t.HasCheckConstraint("CK_EmailOutbox_Sent", "((`Status` = _utf8mb4'Sent') = (`SentAt` is not null))");
 
@@ -2493,6 +2500,12 @@ namespace OnlineStore.Data.Migrations
                         .HasForeignKey("RefundId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_EmailOutbox_Refunds");
+
+                    b.HasOne("OnlineStore.Models.Discount", null)
+                        .WithMany()
+                        .HasForeignKey("DiscountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_EmailOutbox_Discounts");
 
                     b.Navigation("Invoice");
                 });

@@ -281,6 +281,7 @@ public static class RedesignConfiguration
             b.Property<int>("DataKeyVersion").HasColumnName("DataKeyVersion").HasColumnType("smallint unsigned").HasConversion<ushort>().IsRequired();
             b.Property<long?>("InvoiceId").HasColumnName("InvoiceId").HasColumnType("bigint unsigned").HasConversion<ulong>();
             b.Property<long?>("RefundId").HasColumnName("RefundId").HasColumnType("bigint unsigned").HasConversion<ulong>();
+            b.Property<long?>("DiscountId").HasColumnName("DiscountId").HasColumnType("bigint unsigned").HasConversion<ulong>();
             b.Property<string>("Status").HasColumnName("Status").HasColumnType("varchar(20)").HasMaxLength(20).UseCollation("utf8mb4_bin").IsRequired().HasDefaultValueSql("'Pending'");
             b.Property<int>("AttemptCount").HasColumnName("AttemptCount").HasColumnType("smallint unsigned").HasConversion<ushort>().IsRequired().HasDefaultValueSql("0");
             b.Property<DateTime>("NextAttemptAt").HasColumnName("NextAttemptAt").HasColumnType("datetime(6)").IsRequired().HasDefaultValueSql("utc_timestamp(6)");
@@ -295,11 +296,13 @@ public static class RedesignConfiguration
             b.HasIndex(new[] { "RecipientUserId" }).HasDatabaseName("IX_EmailOutbox_Recipient");
             b.HasIndex(new[] { "InvoiceId" }).HasDatabaseName("IX_EmailOutbox_Invoice");
             b.HasIndex(new[] { "RefundId" }).HasDatabaseName("IX_EmailOutbox_Refund");
+            b.HasIndex(new[] { "DiscountId" }).HasDatabaseName("IX_EmailOutbox_Discount");
             b.HasOne<Invoice>("Invoice").WithMany("EmailDeliveries").HasForeignKey("InvoiceId").HasPrincipalKey("Id").OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_EmailOutbox_Invoices");
             b.HasOne<Refund>().WithMany().HasForeignKey("RefundId").HasPrincipalKey("Id").OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_EmailOutbox_Refunds");
+            b.HasOne<Discount>().WithMany().HasForeignKey("DiscountId").HasPrincipalKey("Id").OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_EmailOutbox_Discounts");
             b.HasOne<User>().WithMany().HasForeignKey("RecipientUserId").HasPrincipalKey("Id").OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_EmailOutbox_Users");
             b.ToTable(t => t.HasCheckConstraint("CK_EmailOutbox_KeyVersion", "(`DataKeyVersion` > 0)"));
-            b.ToTable(t => t.HasCheckConstraint("CK_EmailOutbox_Kind", "(((`Kind` = _utf8mb4'InvoiceEmail') and (`InvoiceId` is not null) and (`RefundId` is null)) or ((`Kind` = _utf8mb4'RefundNotice') and (`RefundId` is not null) and (`InvoiceId` is null)))"));
+            b.ToTable(t => t.HasCheckConstraint("CK_EmailOutbox_Kind", "(((`Kind` = _utf8mb4'InvoiceEmail') and (`InvoiceId` is not null) and (`RefundId` is null) and (`DiscountId` is null)) or ((`Kind` = _utf8mb4'RefundNotice') and (`RefundId` is not null) and (`InvoiceId` is null) and (`DiscountId` is null)) or ((`Kind` = _utf8mb4'WishlistDiscount') and (`DiscountId` is not null) and (`InvoiceId` is null) and (`RefundId` is null)))"));
             b.ToTable(t => t.HasCheckConstraint("CK_EmailOutbox_Sent", "((`Status` = _utf8mb4'Sent') = (`SentAt` is not null))"));
             b.ToTable(t => t.HasCheckConstraint("CK_EmailOutbox_Status", "(`Status` in (_utf8mb4'Pending',_utf8mb4'Sending',_utf8mb4'Sent',_utf8mb4'Failed'))"));
         }

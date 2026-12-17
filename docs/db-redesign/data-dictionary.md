@@ -598,7 +598,7 @@ All DATETIME(6) values are UTC. All FKs are `ON DELETE RESTRICT` unless a table 
 
 ## EmailOutbox  [CORE 4, 16]
 
-**Why:** E-mail outbox (invoice PDF mail, refund notice). Why: sending mail must be retryable and must never block checkout or duplicate an invoice. Workers claim a row with a lease (LeaseOwner/LeaseExpiresAt). DedupKey makes enqueueing idempotent. Each kind points at its own source row through its own nullable FK (no polymorphic key).
+**Why:** E-mail outbox (invoice PDF mail, refund notice, wishlist discount notice). Why: sending mail must be retryable and must never block checkout or duplicate an invoice. Workers claim a row with a lease (LeaseOwner/LeaseExpiresAt). DedupKey makes enqueueing idempotent. Each kind points at its own source row through its own nullable FK (no polymorphic key).
 
 | Column | Type | Null | Default | Keys | Note |
 |---|---|---|---|---|---|
@@ -610,6 +610,7 @@ All DATETIME(6) values are UTC. All FKs are `ON DELETE RESTRICT` unless a table 
 | DataKeyVersion | SMALLINT UNSIGNED | NOT NULL |  |  |  |
 | InvoiceId | BIGINT UNSIGNED | NULL |  | FK |  |
 | RefundId | BIGINT UNSIGNED | NULL |  | FK |  |
+| DiscountId | BIGINT UNSIGNED | NULL |  | FK | SCRUM-233: the discount a 'WishlistDiscount' row announces (one row per customer and discount). |
 | Status | VARCHAR(20) (bin) | NOT NULL | 'Pending' |  |  |
 | AttemptCount | SMALLINT UNSIGNED | NOT NULL | 0 |  |  |
 | NextAttemptAt | DATETIME(6) | NOT NULL | (UTC_TIMESTAMP(6)) |  |  |
@@ -627,15 +628,16 @@ All DATETIME(6) values are UTC. All FKs are `ON DELETE RESTRICT` unless a table 
 - `FK_EmailOutbox_Users`: (RecipientUserId) -> Users (Id), ON DELETE RESTRICT
 - `FK_EmailOutbox_Invoices`: (InvoiceId) -> Invoices (Id), ON DELETE RESTRICT
 - `FK_EmailOutbox_Refunds`: (RefundId) -> Refunds (Id), ON DELETE RESTRICT
+- `FK_EmailOutbox_Discounts`: (DiscountId) -> Discounts (Id), ON DELETE RESTRICT
 
 **Checks:**
 
-- `CK_EmailOutbox_Kind`: `(Kind = 'InvoiceEmail' AND InvoiceId IS NOT NULL AND RefundId IS NULL) OR (Kind = 'RefundNotice' AND RefundId IS NOT NULL AND InvoiceId IS NULL)`
+- `CK_EmailOutbox_Kind`: `(Kind = 'InvoiceEmail' AND InvoiceId IS NOT NULL AND RefundId IS NULL AND DiscountId IS NULL) OR (Kind = 'RefundNotice' AND RefundId IS NOT NULL AND InvoiceId IS NULL AND DiscountId IS NULL) OR (Kind = 'WishlistDiscount' AND DiscountId IS NOT NULL AND InvoiceId IS NULL AND RefundId IS NULL)`
 - `CK_EmailOutbox_Status`: `Status IN ('Pending','Sending','Sent','Failed')`
 - `CK_EmailOutbox_Sent`: `(Status = 'Sent') = (SentAt IS NOT NULL)`
 - `CK_EmailOutbox_KeyVersion`: `DataKeyVersion > 0`
 
-**Other indexes:** IX_EmailOutbox_Dequeue (Status, NextAttemptAt); IX_EmailOutbox_Recipient (RecipientUserId); IX_EmailOutbox_Invoice (InvoiceId); IX_EmailOutbox_Refund (RefundId)
+**Other indexes:** IX_EmailOutbox_Dequeue (Status, NextAttemptAt); IX_EmailOutbox_Recipient (RecipientUserId); IX_EmailOutbox_Invoice (InvoiceId); IX_EmailOutbox_Refund (RefundId); IX_EmailOutbox_Discount (DiscountId)
 
 ## Deliveries  [CORE 3, 12]
 

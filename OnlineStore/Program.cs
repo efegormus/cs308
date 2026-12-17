@@ -73,6 +73,7 @@ builder.Services.AddScoped<RefundNoticeDispatcher>();
 builder.Services.AddScoped<ReviewService>();
 builder.Services.AddScoped<ModerationService>();
 builder.Services.AddScoped<WishlistDiscountNotifier>();
+builder.Services.AddScoped<WishlistDiscountDispatcher>();
 builder.Services.AddScoped<PricingService>();
 builder.Services.AddScoped<CatalogManagementService>();
 // Invoice PDFs live outside wwwroot (SCRUM-74).

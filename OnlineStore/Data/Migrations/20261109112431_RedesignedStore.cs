@@ -585,6 +585,7 @@ public partial class RedesignedStore : Migration
                   DataKeyVersion    SMALLINT UNSIGNED NOT NULL,
                   InvoiceId         BIGINT UNSIGNED NULL,
                   RefundId          BIGINT UNSIGNED NULL,
+                  DiscountId        BIGINT UNSIGNED NULL, -- SCRUM-233: WishlistDiscount rows
                   Status            VARCHAR(20) COLLATE utf8mb4_bin NOT NULL DEFAULT 'Pending',
                   AttemptCount      SMALLINT UNSIGNED NOT NULL DEFAULT 0,
                   NextAttemptAt     DATETIME(6) NOT NULL DEFAULT (UTC_TIMESTAMP(6)),
@@ -600,12 +601,15 @@ public partial class RedesignedStore : Migration
                   KEY IX_EmailOutbox_Recipient (RecipientUserId),
                   KEY IX_EmailOutbox_Invoice (InvoiceId),
                   KEY IX_EmailOutbox_Refund (RefundId),
+                  KEY IX_EmailOutbox_Discount (DiscountId),
                   CONSTRAINT FK_EmailOutbox_Users FOREIGN KEY (RecipientUserId) REFERENCES Users (Id) ON DELETE RESTRICT,
                   CONSTRAINT FK_EmailOutbox_Invoices FOREIGN KEY (InvoiceId) REFERENCES Invoices (Id) ON DELETE RESTRICT,
                   CONSTRAINT FK_EmailOutbox_Refunds FOREIGN KEY (RefundId) REFERENCES Refunds (Id) ON DELETE RESTRICT,
+                  CONSTRAINT FK_EmailOutbox_Discounts FOREIGN KEY (DiscountId) REFERENCES Discounts (Id) ON DELETE RESTRICT,
                   CONSTRAINT CK_EmailOutbox_Kind CHECK (
-                    (Kind = 'InvoiceEmail' AND InvoiceId IS NOT NULL AND RefundId IS NULL) OR
-                    (Kind = 'RefundNotice' AND RefundId IS NOT NULL AND InvoiceId IS NULL)),
+                    (Kind = 'InvoiceEmail' AND InvoiceId IS NOT NULL AND RefundId IS NULL AND DiscountId IS NULL) OR
+                    (Kind = 'RefundNotice' AND RefundId IS NOT NULL AND InvoiceId IS NULL AND DiscountId IS NULL) OR
+                    (Kind = 'WishlistDiscount' AND DiscountId IS NOT NULL AND InvoiceId IS NULL AND RefundId IS NULL)),
                   CONSTRAINT CK_EmailOutbox_Status CHECK (Status IN ('Pending','Sending','Sent','Failed')),
                   CONSTRAINT CK_EmailOutbox_Sent CHECK ((Status = 'Sent') = (SentAt IS NOT NULL)),
                   CONSTRAINT CK_EmailOutbox_KeyVersion CHECK (DataKeyVersion > 0)

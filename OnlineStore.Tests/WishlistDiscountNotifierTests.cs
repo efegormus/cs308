@@ -5,8 +5,8 @@ using OnlineStore.Pricing;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-85: wishlist customers are notified when the sales manager discounts a product (in-memory database,
-// mocked email sender).
+// SCRUM-85 / SCRUM-233: wishlist customers are notified when the sales manager discounts a product (in-memory database).
+// The notifier stores the in-app notifications and one email task (outbox row) per customer; sending is the dispatcher's job.
 public class WishlistDiscountNotifierTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);
@@ -14,17 +14,6 @@ public class WishlistDiscountNotifierTests
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
-    }
-
-    private sealed class RecordingSender : IDiscountEmailSender
-    {
-        public List<DiscountEmailMessage> Sent { get; } = [];
-        public Task SendAsync(DiscountEmailMessage message, CancellationToken ct) { Sent.Add(message); return Task.CompletedTask; }
-    }
-
-    private sealed class FailingSender : IDiscountEmailSender
-    {
-        public Task SendAsync(DiscountEmailMessage message, CancellationToken ct) => throw new InvalidOperationException("smtp down");
     }
 
     private static StoreDbContext NewDb() => new(new DbContextOptionsBuilder<StoreDbContext>()
@@ -61,9 +50,9 @@ public class WishlistDiscountNotifierTests
         await db.SaveChangesAsync();
     }
 
-    private static (PricingService Service, WishlistDiscountNotifier Notifier) Build(StoreDbContext db, IDiscountEmailSender sender)
+    private static (PricingService Service, WishlistDiscountNotifier Notifier) Build(StoreDbContext db)
     {
-        var notifier = new WishlistDiscountNotifier(db, sender);
+        var notifier = new WishlistDiscountNotifier(db, new FixedClock(Now));
         return (new PricingService(db, new FixedClock(Now), notifier), notifier);
     }
 
@@ -71,7 +60,7 @@ public class WishlistDiscountNotifierTests
         new("Black Friday", rate, null, Now.AddDays(3), ids.ToArray());
 
     [Fact]
-    public async Task CreatingADiscount_EmailsEachCustomerWhoWishlistedTheProduct()
+    public async Task CreatingADiscount_QueuesOneEmailTaskForEachCustomerWhoWishlistedTheProduct()
     {
         await using var db = NewDb();
         var manager = await AddUserAsync(db, UserRole.SalesManager);
@@ -80,46 +69,51 @@ public class WishlistDiscountNotifierTests
         var products = await AddProductsAsync(db, 1);
         await WishAsync(db, a, products[0]);
         await WishAsync(db, b, products[0]);
-        var sender = new RecordingSender();
 
-        await Build(db, sender).Service.CreateDiscountAsync(manager.Id, Request([products[0].Id]), default);
+        var discount = await Build(db).Service.CreateDiscountAsync(manager.Id, Request([products[0].Id]), default);
 
-        Assert.Equal(2, sender.Sent.Count);
-        Assert.Contains(sender.Sent, m => m.Recipient == a.Email);
-        Assert.Contains(sender.Sent, m => m.Recipient == b.Email);
-        Assert.All(sender.Sent, m => Assert.Contains("20% off", m.Body));
+        var tasks = await db.InvoiceEmailDeliveries.OrderBy(t => t.RecipientUserId).ToListAsync();
+        Assert.Equal(2, tasks.Count);
+        Assert.All(tasks, t =>
+        {
+            Assert.Equal(WishlistDiscountNotifier.Kind, t.Kind);
+            Assert.Equal(discount.Id, t.DiscountId);
+            Assert.Equal("Pending", t.Status);
+            Assert.Equal(0, t.AttemptCount);
+            Assert.Null(t.SentAt);
+        });
+        Assert.Equal([a.Id, b.Id], tasks.Select(t => t.RecipientUserId));
+        Assert.Equal(a.Email, tasks[0].RecipientSnapshot);
+        Assert.Equal(WishlistDiscountNotifier.EmailKey(discount.Id, a.Id), tasks[0].DedupKey);
     }
 
     [Fact]
-    public async Task CreatingADiscount_DoesNotEmailCustomersWhoDidNotWishlistIt()
+    public async Task CreatingADiscount_QueuesNothingForCustomersWhoDidNotWishlistIt()
     {
         await using var db = NewDb();
         var manager = await AddUserAsync(db, UserRole.SalesManager);
         var bystander = await AddUserAsync(db);
         var products = await AddProductsAsync(db, 2);
         await WishAsync(db, bystander, products[1]);
-        var sender = new RecordingSender();
 
-        await Build(db, sender).Service.CreateDiscountAsync(manager.Id, Request([products[0].Id]), default);
+        await Build(db).Service.CreateDiscountAsync(manager.Id, Request([products[0].Id]), default);
 
-        Assert.Empty(sender.Sent);
+        Assert.Empty(await db.InvoiceEmailDeliveries.ToListAsync());
         Assert.Empty(await db.Notifications.ToListAsync());
     }
 
     [Fact]
-    public async Task OneCustomerWithSeveralDiscountedProducts_GetsOneEmailAndOneNotificationPerProduct()
+    public async Task OneCustomerWithSeveralDiscountedProducts_GetsOneEmailTaskAndOneNotificationPerProduct()
     {
         await using var db = NewDb();
         var manager = await AddUserAsync(db, UserRole.SalesManager);
         var customer = await AddUserAsync(db);
         var products = await AddProductsAsync(db, 3);
         await WishAsync(db, customer, products.ToArray());
-        var sender = new RecordingSender();
 
-        await Build(db, sender).Service.CreateDiscountAsync(manager.Id, Request(products.Select(p => p.Id)), default);
+        await Build(db).Service.CreateDiscountAsync(manager.Id, Request(products.Select(p => p.Id)), default);
 
-        var mail = Assert.Single(sender.Sent);
-        Assert.All(products, p => Assert.Contains(p.Name, mail.Body));
+        Assert.Single(await db.InvoiceEmailDeliveries.ToListAsync());
         Assert.Equal(3, await db.Notifications.CountAsync(n => n.UserId == customer.Id));
     }
 
@@ -132,8 +126,7 @@ public class WishlistDiscountNotifierTests
         var product = (await AddProductsAsync(db, 1))[0];
         await WishAsync(db, customer, product);
 
-        var discount = await Build(db, new RecordingSender()).Service
-            .CreateDiscountAsync(manager.Id, Request([product.Id]), default);
+        var discount = await Build(db).Service.CreateDiscountAsync(manager.Id, Request([product.Id]), default);
 
         var n = await db.Notifications.SingleAsync();
         Assert.Equal(NotificationKind.WishlistDiscount, n.Kind);
@@ -144,22 +137,40 @@ public class WishlistDiscountNotifierTests
     }
 
     [Fact]
-    public async Task RunningTheNotifierTwice_SendsAndStoresNothingTheSecondTime()
+    public async Task RunningTheNotifierTwice_StoresNothingTheSecondTime()
     {
         await using var db = NewDb();
         var manager = await AddUserAsync(db, UserRole.SalesManager);
         var customer = await AddUserAsync(db);
         var product = (await AddProductsAsync(db, 1))[0];
         await WishAsync(db, customer, product);
-        var sender = new RecordingSender();
-        var (service, notifier) = Build(db, sender);
+        var (service, notifier) = Build(db);
         var discount = await service.CreateDiscountAsync(manager.Id, Request([product.Id]), default);
 
         var second = await notifier.NotifyAsync(discount.Id, default);
 
         Assert.Equal(0, second);
-        Assert.Single(sender.Sent);
         Assert.Equal(1, await db.Notifications.CountAsync());
+        Assert.Equal(1, await db.InvoiceEmailDeliveries.CountAsync());
+    }
+
+    [Fact]
+    public async Task ARerunAfterANewWish_AddsTheNotificationButNeverASecondEmailTask()
+    {
+        await using var db = NewDb();
+        var manager = await AddUserAsync(db, UserRole.SalesManager);
+        var customer = await AddUserAsync(db);
+        var products = await AddProductsAsync(db, 2);
+        await WishAsync(db, customer, products[0]);
+        var (service, notifier) = Build(db);
+        var discount = await service.CreateDiscountAsync(manager.Id, Request(products.Select(p => p.Id)), default);
+        await WishAsync(db, customer, products[1]);
+
+        var again = await notifier.NotifyAsync(discount.Id, default);
+
+        Assert.Equal(0, again);
+        Assert.Equal(2, await db.Notifications.CountAsync());
+        Assert.Equal(1, await db.InvoiceEmailDeliveries.CountAsync());
     }
 
     [Fact]
@@ -170,16 +181,15 @@ public class WishlistDiscountNotifierTests
         var gone = await AddUserAsync(db, active: false);
         var product = (await AddProductsAsync(db, 1))[0];
         await WishAsync(db, gone, product);
-        var sender = new RecordingSender();
 
-        await Build(db, sender).Service.CreateDiscountAsync(manager.Id, Request([product.Id]), default);
+        await Build(db).Service.CreateDiscountAsync(manager.Id, Request([product.Id]), default);
 
-        Assert.Empty(sender.Sent);
+        Assert.Empty(await db.InvoiceEmailDeliveries.ToListAsync());
         Assert.Empty(await db.Notifications.ToListAsync());
     }
 
     [Fact]
-    public async Task AFailingEmailSender_DoesNotFailTheDiscountAndKeepsTheNotification()
+    public async Task TheEmailTaskIsStoredWithoutAnySender_SoAnSmtpOutageCannotLoseIt()
     {
         await using var db = NewDb();
         var manager = await AddUserAsync(db, UserRole.SalesManager);
@@ -187,11 +197,30 @@ public class WishlistDiscountNotifierTests
         var product = (await AddProductsAsync(db, 1))[0];
         await WishAsync(db, customer, product);
 
-        var discount = await Build(db, new FailingSender()).Service.CreateDiscountAsync(manager.Id, Request([product.Id]), default);
+        var discount = await Build(db).Service.CreateDiscountAsync(manager.Id, Request([product.Id]), default);
 
         Assert.True(discount.Id > 0);
         Assert.Equal(1, await db.Discounts.CountAsync());
         Assert.Equal(1, await db.Notifications.CountAsync());
+        Assert.Equal("Pending", (await db.InvoiceEmailDeliveries.SingleAsync()).Status);
+    }
+
+    [Fact]
+    public async Task ACancelledDiscount_QueuesNothing()
+    {
+        await using var db = NewDb();
+        var manager = await AddUserAsync(db, UserRole.SalesManager);
+        var customer = await AddUserAsync(db);
+        var product = (await AddProductsAsync(db, 1))[0];
+        var (service, notifier) = Build(db);
+        var discount = await service.CreateDiscountAsync(manager.Id, Request([product.Id]), default);
+        await WishAsync(db, customer, product);
+        await service.CancelDiscountAsync(manager.Id, discount.Id, default);
+
+        var queued = await notifier.NotifyAsync(discount.Id, default);
+
+        Assert.Equal(0, queued);
+        Assert.Empty(await db.InvoiceEmailDeliveries.ToListAsync());
     }
 
     [Fact]
@@ -207,34 +236,69 @@ public class WishlistDiscountNotifierTests
     }
 
     [Fact]
-    public async Task AnInvalidDiscount_SendsNothing()
+    public async Task AnInvalidDiscount_QueuesNothing()
     {
         await using var db = NewDb();
         var manager = await AddUserAsync(db, UserRole.SalesManager);
         var customer = await AddUserAsync(db);
         var product = (await AddProductsAsync(db, 1))[0];
         await WishAsync(db, customer, product);
-        var sender = new RecordingSender();
 
         await Assert.ThrowsAsync<OnlineStore.Purchasing.PurchaseException>(() =>
-            Build(db, sender).Service.CreateDiscountAsync(manager.Id, Request([product.Id], rate: 1.5m), default));
+            Build(db).Service.CreateDiscountAsync(manager.Id, Request([product.Id], rate: 1.5m), default));
 
-        Assert.Empty(sender.Sent);
+        Assert.Empty(await db.InvoiceEmailDeliveries.ToListAsync());
     }
 
     [Fact]
-    public async Task LongProductLists_AreCappedInTheEmail()
+    public void LongProductLists_AreCappedInTheEmailBody()
     {
-        await using var db = NewDb();
-        var manager = await AddUserAsync(db, UserRole.SalesManager);
-        var customer = await AddUserAsync(db);
-        var products = await AddProductsAsync(db, 12);
-        await WishAsync(db, customer, products.ToArray());
-        var sender = new RecordingSender();
+        var discount = new Discount { Rate = .2m, StartsAt = Now.UtcDateTime, EndsAt = Now.UtcDateTime.AddDays(3) };
+        var names = Enumerable.Range(1, 12).Select(i => $"Phone {i}").ToList();
 
-        await Build(db, sender).Service.CreateDiscountAsync(manager.Id, Request(products.Select(p => p.Id)), default);
+        var body = WishlistDiscountNotifier.EmailBody(discount, names);
 
-        Assert.Contains("and 2 more", Assert.Single(sender.Sent).Body);
+        Assert.Contains("and 2 more", body);
+        Assert.Contains("20% off", body);
+        Assert.DoesNotContain("Phone 11", body);
+    }
+
+    // The retry rules of WishlistDiscountDispatcher that do not need a database.
+    [Theory]
+    [InlineData(1, "Pending")]
+    [InlineData(WishlistDiscountDispatcher.MaxAttempts - 1, "Pending")]
+    [InlineData(WishlistDiscountDispatcher.MaxAttempts, "Failed")]
+    [InlineData(WishlistDiscountDispatcher.MaxAttempts + 3, "Failed")]
+    public void ATransientFailureIsRetriedOnlyUpToTheLimit(int attempts, string expected)
+    {
+        var (status, next) = WishlistDiscountDispatcher.AfterFailure(new OnlineStore.Invoicing.InvoiceEmailFailure("smtp_transient", true), attempts, Now.UtcDateTime);
+
+        Assert.Equal(expected, status);
+        if (expected == "Pending") Assert.Equal(Now.UtcDateTime.Add(OnlineStore.Invoicing.InvoiceEmailDispatcher.RetryDelay(attempts)), next);
+    }
+
+    [Fact]
+    public void APermanentFailureStopsAtTheFirstAttempt()
+    {
+        var (status, _) = WishlistDiscountDispatcher.AfterFailure(new OnlineStore.Invoicing.InvoiceEmailFailure("recipient_rejected", false), 1, Now.UtcDateTime);
+
+        Assert.Equal("Failed", status);
+    }
+
+    [Fact]
+    public void CampaignRules_DecideWhetherTheMailGoesOut()
+    {
+        var now = Now.UtcDateTime;
+        Discount Campaign(DateTime start, DateTime end, DateTime? cancelled = null) =>
+            new() { Rate = .2m, StartsAt = start, EndsAt = end, CancelledAt = cancelled };
+
+        Assert.Null(WishlistDiscountDispatcher.SkipReason(Campaign(now.AddHours(-1), now.AddDays(1)), true, 2, now));
+        Assert.Null(WishlistDiscountDispatcher.SkipReason(Campaign(now.AddDays(2), now.AddDays(5)), true, 2, now)); // future: still announced
+        Assert.Equal("campaign_cancelled", WishlistDiscountDispatcher.SkipReason(Campaign(now.AddHours(-1), now.AddDays(1), now), true, 2, now));
+        Assert.Equal("campaign_cancelled", WishlistDiscountDispatcher.SkipReason(null, true, 2, now));
+        Assert.Equal("campaign_ended", WishlistDiscountDispatcher.SkipReason(Campaign(now.AddDays(-5), now), true, 2, now));
+        Assert.Equal("recipient_inactive", WishlistDiscountDispatcher.SkipReason(Campaign(now.AddHours(-1), now.AddDays(1)), false, 2, now));
+        Assert.Equal("nothing_to_announce", WishlistDiscountDispatcher.SkipReason(Campaign(now.AddHours(-1), now.AddDays(1)), true, 0, now));
     }
 
     [Fact]

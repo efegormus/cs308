@@ -94,8 +94,28 @@ customers who have a discounted product on their wishlist.
 - Each (customer, product) pair gets one `Notification` of kind `WishlistDiscount` with the discount id.
 - Each customer gets one email that lists their discounted products (at most 10 names, then "and N more").
 - `DeduplicationKey` is `wishlist-discount:{discountId}:{productId}:{userId}`. Running the notifier again
-  for the same discount stores and sends nothing new.
+  for the same discount stores nothing new.
+
+### Durable email delivery (SCRUM-233)
+
+The notifier never sends mail itself. In the same transaction as the notifications it stores one
+`WishlistDiscount` row per customer in the email outbox (`EmailOutbox`, `DiscountId` set, dedup key
+`wishlist-discount-email:{discountId}:{userId}`). `WishlistDiscountDispatcher` (run by
+`InvoiceEmailBackgroundService`) sends those rows with the same lease, row lock and back-off as the refund notices.
+
+- An SMTP failure or a restart keeps the row: transient errors are retried with the invoice back-off
+  (1, 2, 4, ... minutes). After `MaxAttempts` (6) the row becomes `Failed` with `LastError = retries_exhausted`.
+  Permanent errors (rejected recipient, bad SMTP login) stop at once. Only an error code is stored, never the
+  exception text or the address.
+- A retry never repeats the discount or the notifications; the message id stays
+  `<wishlist-discount-{discountId}-{userId}@onlinestore.invalid>`.
+- The mail only lists the product names and the campaign period, and only products the customer still has on the wishlist.
+- Campaign rules, checked when the mail is about to go out: a campaign that starts later is still announced; a
+  cancelled campaign stops the row (`campaign_cancelled`); an ended one stops it (`campaign_ended`); a deactivated
+  customer (`recipient_inactive`) or a customer with none of the products left (`nothing_to_announce`) gets nothing.
 - Email goes through `IDiscountEmailSender`, chosen by the same `Email:Transport` setting (`Local` or `Smtp`)
   and `Email:From` / `Email:Smtp:*` values as the invoice emails. Addresses and message text are never logged.
-- A mail failure is logged without the address and does not fail the discount; the in-app notification stays.
-- The email is sent when the campaign is created, also for a campaign that starts later.
+- Invoice and refund delivery are unchanged. Tests: `WishlistDiscountNotifierTests` (in memory),
+  `WishlistDiscountSmtpTests` (disposable SMTP server inside the test, no credentials),
+  `WishlistDiscountMySqlTests` (set `ONLINESTORE_TEST_MYSQL`).
+- The database needs the new `EmailOutbox.DiscountId` column: recreate the local database with the redesigned migration.
