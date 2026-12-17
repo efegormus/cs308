@@ -1,4 +1,5 @@
 import { Outlet } from "react-router";
+import ChatLauncher from "./ChatLauncher.jsx";
 import Footer from "./Footer.jsx";
 import Header from "./Header.jsx";
 
@@ -11,6 +12,7 @@ export default function Layout() {
       <Header />
       <Outlet />
       <Footer />
+      <ChatLauncher />
     </div>
   );
 }
