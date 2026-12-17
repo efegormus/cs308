@@ -16,7 +16,7 @@ import WishlistPage from "./pages/WishlistPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import AdminPanelPage from "./pages/AdminPanelPage.jsx";
-import { SupportPage } from "./pages/RoleHomePages.jsx";
+import SupportPage from "./pages/SupportPage.jsx";
 
 export default function App() {
   return (

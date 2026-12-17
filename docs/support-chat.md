@@ -211,3 +211,26 @@ Rules that did not change or are now enforced under a row lock:
 
 Tests: `SupportChatContractTests` (assigned list/paging/filters, close rules, closed-chat behaviour, typed context, deactivated
 agent, resume), `SupportChatCloseMySqlTests` (parallel closes; no message after the close; needs `ONLINESTORE_TEST_MYSQL`).
+
+## Agent workspace screen (SCRUM-229, SCRUM-237)
+
+`/support` (`pages/SupportPage.jsx`, state in `hooks/useSupportWorkspace.js`, pure rules in `lib/support-chat.js`, upload in
+`lib/support-upload.js`, parts in `components/support/`) uses the contract above: `WatchQueue`, `Queue`, `Claim`, `Join`,
+`History`, `Send`, `Assigned("all", afterId)` (paged until `nextAfterId` is null), `Close`, `CustomerContext`, and the
+`Message`, `Claimed`, `Closed` and `QueueChanged` events.
+
+- **Queue and claim.** The queue reloads on `QueueChanged`. A losing `Claim` (409) shows "Another agent already claimed this
+  conversation." and reloads the queue; nothing is opened.
+- **My chats.** Loaded from `Assigned` on connect and after every reconnect, so a page reload keeps them. Rows show the customer's
+  name ("Guest" for guests), the conversation number and Active or Closed; a dot marks new customer messages in a chat that is not open.
+- **Messages.** Opening a chat calls `Join`, then reads `History` page by page. After a reconnect the page calls `WatchQueue`,
+  `Assigned`, `Join` and `History` again; messages are merged by server ID, so a live event and a history page never show one
+  message twice. Text goes through `Send`; a file through the upload endpoint with progress. Text is rendered as text only.
+- **Closing.** "Close conversation" asks once, then calls `Close`. A closed chat stays readable (messages, files, customer
+  context) and its composer is replaced by a note; a `Closed` event or a 409 shows the same state.
+- **Customer panel (SCRUM-237).** Name, email, cart, recent orders with delivery status and wishlist from `CustomerContext`; a
+  guest shows "Guest: no account, cart or order history." The panel is emptied before another conversation opens, so one
+  customer's data is never shown for another, and an error or lost session shows no data.
+- **Files.** PDF, PNG, JPEG, GIF, WebP, MP4 and WebM up to 10 MiB are checked in the browser first (the server decides), uploaded with
+  a progress bar and CSRF token, and shown with an inline preview (images, videos), Open and Download built from the two ids only.
+- **Errors.** Frontend-owned sentences by status; the server's text is never displayed. A 401 or 403 ends the session view.
