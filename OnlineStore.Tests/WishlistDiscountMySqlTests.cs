@@ -87,7 +87,7 @@ public class WishlistDiscountMySqlTests(MySqlFixture fixture) : IClassFixture<My
         var failed = await RowAsync();
         Assert.Equal("Pending", failed.Status);
         Assert.Equal(1, failed.AttemptCount);
-        Assert.Equal("smtp_transient", failed.LastErrorCode);
+        Assert.Equal("send_timeout", failed.LastErrorCode); // a TimeoutException is classified as a retryable send_timeout
         Assert.DoesNotContain("example.test", failed.LastErrorCode); // never the address or exception text
         Assert.Empty(sender.Sent);
 
