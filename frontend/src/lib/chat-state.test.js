@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  CHAT_STATUS, CONNECTION, MAX_MESSAGE_LENGTH, canSend, chatAvailableFor, chatErrorMessage, draftToSend, hubErrorStatus,
+  CHAT_STATUS, CONNECTION, MAX_MESSAGE_LENGTH, canSend, chatAvailableFor, chatErrorMessage, conversationEnded, draftToSend, hubErrorStatus,
   isOwnMessage, mergeMessages, messageTime, parseConversation, parseMessage, senderLabel, statusLine
 } from "./chat-state.js";
 
@@ -100,4 +100,28 @@ test("a server time without a zone is read as UTC", () => {
   assert.match(messageTime("2026-12-16T12:05:00Z", "en-GB"), /^\d{2}:\d{2}$/);
   assert.equal(messageTime("nonsense", "en-GB"), "");
   assert.equal(messageTime(null), "");
+});
+
+test("an attachment can go without text, but text that is too long never goes", () => {
+  const base = { status: CHAT_STATUS.active, connection: CONNECTION.connected, sending: false };
+  assert.equal(canSend({ ...base, draft: "", hasFile: true }), true);
+  assert.equal(canSend({ ...base, draft: "", hasFile: false }), false);
+  assert.equal(canSend({ ...base, draft: "a".repeat(MAX_MESSAGE_LENGTH + 1), hasFile: true }), false);
+  assert.equal(canSend({ ...base, draft: "", hasFile: true, sending: true }), false);
+  assert.equal(canSend({ ...base, draft: "", hasFile: true, status: CHAT_STATUS.closed }), false);
+});
+
+test("a restored conversation can be written in, and says it was restored", () => {
+  assert.equal(canSend({ status: CHAT_STATUS.open, connection: CONNECTION.connected, draft: "hi", sending: false }), true);
+  assert.match(statusLine({ status: CHAT_STATUS.open, connection: CONNECTION.connected }), /restored/);
+  assert.equal(parseConversation({ id: 4, status: "open" }), null); // "open" is never something the server says.
+});
+
+test("a conversation has ended for the customer when it is closed (409) or no longer theirs (404)", () => {
+  assert.equal(conversationEnded({ status: 409 }), true);
+  assert.equal(conversationEnded({ status: 404 }), true);
+  assert.equal(conversationEnded(new Error("HubException: 404: Conversation not found.")), true);
+  assert.equal(conversationEnded(new Error("HubException: 409: Conversation is closed.")), true);
+  assert.equal(conversationEnded({ status: 429 }), false);
+  assert.equal(conversationEnded(new Error("Connection closed")), false);
 });

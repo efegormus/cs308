@@ -148,6 +148,28 @@ every route; staff accounts do not. Opening the panel gets a fresh CSRF token, P
   read, stored or sent. After a transport reconnect the hook calls `Join` again and reads `History` after the last message
   it has, as this document requires. A change of account clears the chat.
 - Errors are shown with frontend-owned sentences; the server's text is never displayed. A `409` on `Send` marks the chat closed.
-- Not in this slice: attachments, reload recovery of an open conversation and the session-change cases (SCRUM-236), and the
-  agent side (SCRUM-229). A conversation can only be closed once the backend has a close operation (SCRUM-231); the screen
-  already handles the closed state.
+- The agent side is SCRUM-229. A conversation can only be closed once the backend has a close operation (SCRUM-231); the
+  screen already handles the closed state.
+
+## Customer chat: attachments, reload and session safety (SCRUM-236)
+
+- **Attachments.** The message form has "Attach a file" (PDF, PNG, JPEG, GIF, WebP, MP4, WebM). `lib/chat-attachments.js`
+  refuses an unsupported type, a name/MIME mismatch, an empty file and one over 10 MB before uploading; the server still
+  decides. The upload is `POST /api/chat/conversations/{id}/attachments` (multipart `file` and optional `body`, fresh CSRF
+  token) with an `XMLHttpRequest`, so the panel can show progress and a Cancel button. A file can be sent without text. While
+  an upload runs the form is locked, so nothing is sent twice. Failures are shown with frontend-owned sentences for 400, 404,
+  409, 413, 415 and 429. The saved message is merged by its server ID, so the live `Message` event does not add it twice.
+- **Showing and opening.** Every address is built from the two numbers (`/api/chat/conversations/{id}/attachments/{attachmentId}`,
+  `?inline=true` to preview). Images show a preview, videos play inline, every file has Download and (except videos) Open in a
+  new tab. File names are text. The browser's cookie authorizes each request; there are no public file URLs.
+- **Reload.** The server has no "my open conversation" call, so the tab remembers only the conversation number and the
+  identity it belongs to (`siesta.support-chat` in sessionStorage: this tab only, gone when it closes). Opening the chat after
+  a reload `Join`s that conversation and reads its `History`. If the server answers 404 (another owner, an expired guest
+  cookie, a removed conversation) the number is dropped and a new conversation starts. Messages and guest credentials are
+  never stored.
+- **Account changes.** A stored number is used only for the same identity (`account:<id>` or `guest`); after a login, a logout
+  or another account it is ignored and removed, and the open chat is cleared. A 404 or 409 from Send or an upload marks the
+  conversation ended and removes the number.
+- **Status after a reload.** `Join` and `History` do not return the conversation's status. The screen says "Conversation
+  restored." until a `Claimed` event arrives, and a 409 on send turns it into the closed state. If `Join` ever returns a
+  `ChatView`, the client uses its status without any change.

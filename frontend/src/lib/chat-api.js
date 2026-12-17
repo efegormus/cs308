@@ -65,7 +65,10 @@ export function createChatClient({ onMessage, onClaimed, onState, build = defaul
       }
     },
     stop: () => connection.stop(),
-    join: id => connection.invoke("Join", id),
+    /** Joins the conversation. Returns its status when the server sends one (a ChatView), otherwise null. */
+    async join(id) {
+      return parseConversation(await connection.invoke("Join", id));
+    },
     async send(id, body) {
       const message = parseMessage(await connection.invoke("Send", id, body));
       if (!message) throw new ChatError("Invalid chat response.");

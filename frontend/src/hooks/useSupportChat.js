@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { createChatClient, startConversation } from "../lib/chat-api.js";
-import { CHAT_STATUS, CONNECTION, canSend, chatErrorMessage, draftToSend, hubErrorStatus, mergeMessages } from "../lib/chat-state.js";
+import { uploadAttachment, uploadErrorMessage } from "../lib/chat-attachments.js";
+import { browserStorage, chatIdentity, clearResume, loadResume, saveResume } from "../lib/chat-resume.js";
+import { CHAT_STATUS, CONNECTION, canSend, chatErrorMessage, conversationEnded, draftToSend, mergeMessages } from "../lib/chat-state.js";
 
-const INITIAL = { conversationId: null, status: CHAT_STATUS.none, connection: CONNECTION.idle, messages: [], starting: false, sending: false, error: null };
+const INITIAL = { conversationId: null, status: CHAT_STATUS.none, connection: CONNECTION.idle, messages: [], starting: false, sending: false, progress: null, error: null };
 
 export default function useSupportChat() {
   const { account, csrfToken } = useAuth();
@@ -15,12 +17,14 @@ export default function useSupportChat() {
   const lastMessageId = useRef(0);
   const starting = useRef(false);
   const identity = account?.id ?? null; // Messages belong to one identity: another login must never see them.
+  const uploadAbort = useRef(null);
 
   const patch = useCallback(changes => setState(current => ({ ...current, ...changes })), []);
 
   const stop = useCallback(() => {
     const old = client.current;
     client.current = null; conversationId.current = null; lastMessageId.current = 0; starting.current = false;
+    uploadAbort.current?.abort(); uploadAbort.current = null;
     old?.stop().catch(() => {});
   }, []);
 
@@ -46,32 +50,52 @@ export default function useSupportChat() {
     }
   }, [addMessages, patch]);
 
+  // Connects and joins a conversation, then loads what was said. Used for a new conversation and for taking one up again.
+  const connect = useCallback(async (id, knownStatus) => {
+    conversationId.current = id;
+    const live = createChatClient({
+      onMessage: (conversation, message) => { if (conversation === conversationId.current) addMessages([message]); },
+      onClaimed: conversation => { if (conversation.id === conversationId.current) patch({ status: conversation.status }); },
+      onState: connection => {
+        patch({ connection });
+        if (connection === CONNECTION.connected && conversationId.current != null && client.current === live) recover();
+      }
+    });
+    client.current = live;
+    await live.start();
+    const joined = await live.join(id);
+    patch({ conversationId: id, status: joined?.status ?? knownStatus, starting: false, connection: CONNECTION.connected });
+    addMessages(await live.history(id));
+  }, [addMessages, patch, recover]);
+
   const begin = useCallback(async () => {
     if (starting.current || conversationId.current != null) return;
     starting.current = true;
     patch({ ...INITIAL, starting: true, connection: CONNECTION.connecting });
+    const storage = browserStorage();
+    const resumeId = loadResume(storage, chatIdentity(account));
+    if (resumeId != null) {
+      // Take up the conversation this tab was in. If it is no longer this customer's, start a new one below.
+      try {
+        await connect(resumeId, CHAT_STATUS.open);
+        return;
+      } catch {
+        stop();
+        clearResume(storage);
+        starting.current = true;
+        patch({ ...INITIAL, starting: true, connection: CONNECTION.connecting });
+      }
+    }
     let created = null;
     try {
       created = await startConversation(await csrfToken());
-      conversationId.current = created.id;
-      const live = createChatClient({
-        onMessage: (id, message) => { if (id === conversationId.current) addMessages([message]); },
-        onClaimed: conversation => { if (conversation.id === conversationId.current) patch({ status: conversation.status }); },
-        onState: connection => {
-          patch({ connection });
-          if (connection === CONNECTION.connected && conversationId.current != null && client.current === live) recover();
-        }
-      });
-      client.current = live;
-      await live.start();
-      await live.join(created.id);
-      patch({ conversationId: created.id, status: created.status, starting: false, connection: CONNECTION.connected });
-      addMessages(await live.history(created.id));
+      saveResume(storage, chatIdentity(account), created.id);
+      await connect(created.id, created.status);
     } catch (error) {
       stop();
       patch({ ...INITIAL, connection: created ? CONNECTION.failed : CONNECTION.idle, error: chatErrorMessage(error) });
     }
-  }, [addMessages, csrfToken, patch, recover, stop]);
+  }, [account, connect, csrfToken, patch, stop]);
 
   const send = useCallback(async draft => {
     const body = draftToSend(draft);
@@ -84,16 +108,42 @@ export default function useSupportChat() {
       patch({ sending: false });
       return true;
     } catch (error) {
-      patch({ sending: false, error: chatErrorMessage(error), ...(hubErrorStatus(error) === 409 ? { status: CHAT_STATUS.closed } : {}) });
+      const ended = conversationEnded(error);
+      if (ended) clearResume(browserStorage());
+      patch({ sending: false, error: chatErrorMessage(error), ...(ended ? { status: CHAT_STATUS.closed } : {}) });
       return false;
     }
   }, [addMessages, patch]);
 
+  // One file (and optional text) as one message, with progress; it can be cancelled and cannot be sent twice at once.
+  const sendFile = useCallback(async (file, draft) => {
+    const id = conversationId.current;
+    if (!file || id == null || uploadAbort.current) return false;
+    const text = typeof draft === "string" ? draft.trim() : "";
+    const abort = new AbortController();
+    uploadAbort.current = abort;
+    patch({ sending: true, progress: 0, error: null });
+    try {
+      addMessages([await uploadAttachment(id, file, text, await csrfToken(), { signal: abort.signal, onProgress: progress => patch({ progress }) })]);
+      patch({ sending: false, progress: null });
+      return true;
+    } catch (error) {
+      const ended = conversationEnded(error);
+      if (ended) clearResume(browserStorage());
+      patch({ sending: false, progress: null, error: abort.signal.aborted ? null : uploadErrorMessage(error), ...(ended ? { status: CHAT_STATUS.closed } : {}) });
+      return false;
+    } finally {
+      if (uploadAbort.current === abort) uploadAbort.current = null;
+    }
+  }, [addMessages, csrfToken, patch]);
+
+  const cancelUpload = useCallback(() => uploadAbort.current?.abort(), []);
+
   // A new conversation after the old one closed (or the connection failed for good).
-  const restart = useCallback(() => { stop(); setState(INITIAL); return begin(); }, [begin, stop]);
+  const restart = useCallback(() => { stop(); clearResume(browserStorage()); setState(INITIAL); return begin(); }, [begin, stop]);
 
   // Another account (login, logout) or leaving the app ends the connection and clears the messages.
   useEffect(() => () => { stop(); setState(INITIAL); }, [identity, stop]);
 
-  return { ...state, begin, send, restart, canSend: draft => canSend({ status: state.status, connection: state.connection, draft, sending: state.sending }) };
+  return { ...state, begin, send, sendFile, cancelUpload, restart, canSend: (draft, hasFile = false) => canSend({ status: state.status, connection: state.connection, draft, sending: state.sending, hasFile }) };
 }

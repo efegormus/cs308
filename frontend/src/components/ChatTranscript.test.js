@@ -28,8 +28,27 @@ test("markup in a message is shown as text, never run", () => {
   assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
 });
 
-test("an attachment-only message shows the file name instead of an empty bubble", () => {
-  const html = render([message(1, { body: "", attachments: [{ id: 1, fileName: "bill.pdf", contentType: "application/pdf", size: 1 }] })]);
-  assert.match(html, /Attachment: bill\.pdf/);
+const file = (id, fileName, contentType, size = 2048) => ({ id, fileName, contentType, size });
+const renderIn = (messages, conversationId = 5) => renderToStaticMarkup(h(ChatTranscript, { messages, conversationId }));
+
+test("an attachment-only message shows the file with download and open links, and no empty bubble", () => {
+  const html = renderIn([message(1, { body: "", attachments: [file(7, "bill.pdf", "application/pdf")] })]);
+  assert.match(html, /bill\.pdf \(2 KB\)/);
+  assert.match(html, /href="\/api\/chat\/conversations\/5\/attachments\/7"[^>]*download="bill\.pdf"/);
+  assert.match(html, /href="\/api\/chat\/conversations\/5\/attachments\/7\?inline=true"[^>]*rel="noopener noreferrer"/);
   assert.doesNotMatch(html, /<p class="chat-body"><\/p>/);
+  assert.doesNotMatch(html, /<img|<video/);
+});
+
+test("images are previewed and videos play inline, both from the authorized address", () => {
+  const html = renderIn([message(1, { attachments: [file(8, "photo.png", "image/png"), file(9, "clip.mp4", "video/mp4")] })]);
+  assert.match(html, /<img src="\/api\/chat\/conversations\/5\/attachments\/8\?inline=true" alt="photo\.png"/);
+  assert.match(html, /<video src="\/api\/chat\/conversations\/5\/attachments\/9\?inline=true" controls=""/);
+});
+
+test("a file name that looks like markup is text, and a server path never becomes an address", () => {
+  const html = renderIn([message(1, { attachments: [file(3, "<img src=x onerror=1>.pdf", "application/pdf"), { id: "../../x", fileName: "evil.pdf", contentType: "x", size: 1 }] })]);
+  assert.doesNotMatch(html, /<img src=x/);
+  assert.match(html, /&lt;img src=x onerror=1&gt;\.pdf/);
+  assert.doesNotMatch(html, /\.\.\/\.\.\/x/);
 });

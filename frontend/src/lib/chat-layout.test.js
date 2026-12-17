@@ -17,9 +17,9 @@ test("the launcher is hidden for staff accounts and until the first account chec
 });
 
 test("the chat never reads or stores a guest credential or a client-supplied role", () => {
-  const sources = ["../hooks/useSupportChat.js", "../lib/chat-api.js", "../components/ChatLauncher.jsx"].map(read).join("\n");
-  assert.doesNotMatch(sources, /localStorage|sessionStorage|document\.cookie|OnlineStore\.Chat/);
-  assert.doesNotMatch(sources, /[{,]\s*role\s*:|JSON\.stringify/); // No identity or role is ever sent; the server decides.
+  const sources = ["../hooks/useSupportChat.js", "../lib/chat-api.js", "../lib/chat-attachments.js", "../lib/chat-resume.js", "../components/ChatLauncher.jsx"].map(read).join("\n");
+  assert.doesNotMatch(sources, /localStorage|document\.cookie|OnlineStore\.Chat/);
+  assert.doesNotMatch(sources, /[{,]\s*role\s*:/); // No role is ever sent or stored; the server decides.
 });
 
 test("the launcher styles use tokens, not fixed colors", () => {
@@ -29,4 +29,19 @@ test("the launcher styles use tokens, not fixed colors", () => {
 
 test("the dev server forwards the hub's WebSocket to the backend", () => {
   assert.match(read("../../vite.config.js"), /"\/hubs": \{ target: "http:\/\/localhost:5200", ws: true \}/);
+});
+
+test("only the conversation number is remembered, in this tab's sessionStorage and only through chat-resume.js", () => {
+  const resume = read("../lib/chat-resume.js");
+  assert.match(resume, /globalThis\.sessionStorage/);
+  assert.match(resume, /JSON\.stringify\(\{ identity, conversationId \}\)/);
+  for (const path of ["../hooks/useSupportChat.js", "../lib/chat-api.js", "../lib/chat-attachments.js", "../components/ChatLauncher.jsx", "../components/ChatTranscript.js"]) {
+    assert.doesNotMatch(read(path), /sessionStorage/, path);
+  }
+});
+
+test("the file picker offers exactly the types the server accepts and a file input stays out of the tab order", () => {
+  const launcher = read("../components/ChatLauncher.jsx");
+  assert.match(launcher, /type="file" accept=\{ACCEPT\}/);
+  assert.match(launcher, /className="chat-file-input" tabIndex=\{-1\}/);
 });
