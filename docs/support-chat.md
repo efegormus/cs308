@@ -134,3 +134,20 @@ Range/inline/privacy headers, missing/corrupt files, persisted history and an
 actual SignalR WebSocket receiving uploaded metadata. ChatUploadTests exercises
 signature allowlists, forged/oversized/empty/cancelled streams, filename safety,
 private storage and cleanup when a conversation closes during upload.
+
+## Customer chat screen (SCRUM-228)
+
+`ChatLauncher` (frontend `components/ChatLauncher.jsx`) is rendered by the shared `Layout`, so guests and customers see it on
+every route; staff accounts do not. Opening the panel gets a fresh CSRF token, POSTs `/api/chat/conversations`, connects to
+`/hubs/support`, calls `Join` and loads `History`. The Vite dev server forwards `/hubs` with WebSocket support.
+
+- `lib/chat-api.js` talks to the backend (start, `Join`, `Send`, `History` with its cursor); `lib/chat-state.js` holds the pure
+  rules (message merge by server ID, send limits, status text, error messages); `hooks/useSupportChat.js` keeps the state in
+  the Layout, so the conversation survives navigation between pages.
+- The client sends only the message text. Sender kind, IDs and timestamps come from the server; no role or guest credential is
+  read, stored or sent. After a transport reconnect the hook calls `Join` again and reads `History` after the last message
+  it has, as this document requires. A change of account clears the chat.
+- Errors are shown with frontend-owned sentences; the server's text is never displayed. A `409` on `Send` marks the chat closed.
+- Not in this slice: attachments, reload recovery of an open conversation and the session-change cases (SCRUM-236), and the
+  agent side (SCRUM-229). A conversation can only be closed once the backend has a close operation (SCRUM-231); the screen
+  already handles the closed state.

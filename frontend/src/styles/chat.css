@@ -1,0 +1,36 @@
+/* The support chat launcher and panel (SCRUM-228). Tokens only; sizes follow DESIGN.md's 44px touch target. */
+.chat-widget { position: fixed; right: var(--space-md); bottom: var(--space-md); z-index: 25; display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-sm); max-width: calc(100vw - 2 * var(--space-md)); }
+.chat-launcher {
+  display: inline-flex; align-items: center; gap: var(--space-xs); min-height: var(--touch-target); padding: 0 var(--space-md);
+  border: 0; border-radius: var(--radius-full); background: var(--accent); color: var(--accent-fg); font: var(--type-button); cursor: pointer; box-shadow: var(--shadow-menu);
+}
+.chat-launcher:hover { background: var(--accent-hover); }
+.chat-launcher:focus-visible, .chat-close:focus-visible, .chat-log:focus-visible, .chat-form textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.chat-panel {
+  box-sizing: border-box; display: flex; flex-direction: column; width: min(380px, calc(100vw - 2 * var(--space-md))); max-height: min(560px, calc(100dvh - var(--header-height) - 96px));
+  padding: var(--space-md); gap: var(--space-sm); border: 1px solid var(--line); border-radius: var(--radius-panel);
+  background: var(--surface); color: var(--fg); box-shadow: var(--shadow-menu); font: var(--type-body-md);
+}
+.chat-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+.chat-header h2 { margin: 0; font: var(--type-heading-sm); }
+.chat-close { width: var(--touch-target); height: var(--touch-target); border: 0; border-radius: var(--radius-full); background: transparent; color: var(--muted); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.chat-close:hover { background: var(--bg); }
+.chat-status { margin: 0; color: var(--muted); font: var(--type-body-sm); min-height: 1.5em; }
+.chat-log { flex: 1 1 auto; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-xs); border: 1px solid var(--line); border-radius: var(--radius-field); background: var(--bg); }
+.chat-empty { margin: auto; color: var(--muted); font: var(--type-body-sm); text-align: center; }
+.chat-message { max-width: 85%; align-self: flex-start; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-tile); background: var(--surface); border: 1px solid var(--line); overflow-wrap: anywhere; }
+.chat-message--own { align-self: flex-end; background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.chat-meta { margin: 0; font: var(--type-caption); opacity: 0.85; }
+.chat-body { margin: 0; white-space: pre-wrap; }
+.chat-error { margin: 0; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-field); background: var(--danger-bg); color: var(--danger-fg); font: var(--type-body-sm); }
+.chat-form { display: grid; gap: var(--space-xs); }
+.chat-form label { font: var(--type-label); }
+.chat-form textarea { box-sizing: border-box; width: 100%; resize: vertical; min-height: 56px; max-height: 140px; padding: var(--space-xs) var(--space-sm); border: 1px solid var(--field-line); border-radius: var(--radius-field); background: var(--surface); color: var(--fg); font: var(--type-body-md); }
+.chat-panel .request-state { margin-block: 0; }
+@media (max-width: 480px) {
+  .chat-launcher-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .chat-launcher { width: var(--touch-target); padding: 0; justify-content: center; }
+  /* The header is taller on a phone (the search bar wraps under it), so the panel leaves more room above. */
+  .chat-panel { max-height: calc(100dvh - 200px); }
+}
+@media (prefers-reduced-motion: no-preference) { .chat-launcher { transition: background var(--dur-fast) var(--ease-standard); } }

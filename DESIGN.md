@@ -1176,9 +1176,22 @@ from the login and register parts (`.auth-page`, `useAuthForm`): a `heading-lg` 
 | `--muted` `#505966` on `--bg` `#f6f7f9` (read-only email) / dark `#a4aebc` on `#0e131a` | 6.61:1 / 8.31:1 | 4.5 | Pass |
 | `--field-line` `#6b7280` on `--bg` `#f6f7f9` (read-only frame) / dark `#7b8799` on `#0e131a` | 4.51:1 / 5.12:1 | 3 | Pass |
 
-### Live chat [Belirsiz]
+### Live chat [Uyarlandı]
 
-Support chat for guests and customers (requirement 13). Decision pending.
+The support chat for guests and customers (requirement 13, SCRUM-228). `ChatLauncher` sits in the shared `Layout`, so it is on
+every route and keeps its conversation while the customer moves between pages. Staff accounts do not get it.
+
+- **Launcher.** A round button, fixed 16px from the bottom right corner: `--accent` fill, `--accent-fg` text, `--shadow-menu`,
+  44px high (`--touch-target`), speech-bubble icon and "Chat with support". Under 480px only the icon shows; the label stays for
+  screen readers. It is the `aria-expanded` control of the panel and gets the focus back when the panel closes.
+- **Panel.** A non-modal `role="dialog"` named "Customer support", up to 380px wide (the screen width minus 16px on each
+  side), `--surface`, 1px `--line`, `--radius-panel`, `--shadow-menu`. It never covers the header: under 480px its
+  height stops 200px above the bottom. Escape and the close button close it.
+- **Messages.** A `role="log"` with `aria-live="polite"`. The customer's own messages are right-aligned on `--accent`; the
+  agent's are left-aligned on `--surface`. Each shows "You" or "Support" and the time. Text is always rendered as text.
+- **States.** Starting (loading state), start failed (error state with "Try again"), waiting for an agent, an agent is with
+  you, reconnecting, closed (a "Start a new conversation" button replaces the message field). The field disables while a
+  message is being sent, so it cannot be sent twice.
 
 ### Modal [Uyarlandı]
 
