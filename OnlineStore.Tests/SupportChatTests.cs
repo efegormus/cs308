@@ -58,8 +58,10 @@ public class SupportChatTests
         var c=await s.StartAsync(new(fixture.Buyer.Id,null),default);
         Assert.Equal(404,(await Assert.ThrowsAsync<PurchaseException>(()=>s.ContextAsync(new(a.Id,null),c.Id,default))).Status);
         await s.ClaimAsync(new(a.Id,null),c.Id,default);
-        var json=System.Text.Json.JsonSerializer.Serialize(await s.ContextAsync(new(a.Id,null),c.Id,default));
-        Assert.Contains("orders",json);Assert.DoesNotContain(fixture.Buyer.Email,json);Assert.DoesNotContain("PasswordHash",json);
+        var json=System.Text.Json.JsonSerializer.Serialize(await s.ContextAsync(new(a.Id,null),c.Id,default),new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)); // SignalR sends camelCase
+        // SCRUM-231: the agent sees the customer's name and email, never credentials, tax ID or address.
+        Assert.Contains("orders",json);Assert.Contains(fixture.Buyer.Email,json);Assert.DoesNotContain("PasswordHash",json);
+        Assert.DoesNotContain("Private address",json);Assert.DoesNotContain("TAX",json);Assert.DoesNotContain(fixture.Buyer.PasswordHash,json);
         Assert.Equal(403,(await Assert.ThrowsAsync<PurchaseException>(()=>s.ContextAsync(new(fixture.Buyer.Id,null),c.Id,default))).Status);
     }
 }

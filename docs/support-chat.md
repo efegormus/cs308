@@ -173,3 +173,41 @@ every route; staff accounts do not. Opening the panel gets a fresh CSRF token, P
 - **Status after a reload.** `Join` and `History` do not return the conversation's status. The screen says "Conversation
   restored." until a `Claimed` event arrives, and a 409 on send turns it into the closed state. If `Join` ever returns a
   `ChatView`, the client uses its status without any change.
+
+## Agent workspace contract: assigned chats, closing, customer context (SCRUM-231)
+
+Consumers: the agent workspace (SCRUM-229) and the customer chat (SCRUM-228). No new table or migration:
+`Conversations.ClosedAt` and the claim columns already exist. JSON names below are what the SignalR client receives (camelCase).
+
+| Hub method | Who | Contract |
+| --- | --- | --- |
+| `Assigned(state="all", afterId=0)` | SupportAgent only | The agent's own conversations, oldest ID first, 50 per page. `state` is `all`, `active` or `closed` (anything else: 400). Returns `{ chats, nextAfterId }`; pass `nextAfterId` as `afterId` for the next page (null = last page). Other agents' and waiting chats never appear. |
+| `Close(id)` | Assigned SupportAgent only | Closes the chat and returns the `ChatView`. Closing an already closed chat returns the same view and the first `closedAt` (idempotent). Unknown, waiting and other agents' chats answer 404; customers, guests and other roles 403. |
+| `CustomerContext(id)` | Assigned SupportAgent only | Typed, bounded snapshot (below). Still readable after the chat is closed. |
+
+`chats[]` items: `id`, `status` (`Active` or `Closed`), `createdAt`, `claimedAt`, `closedAt`, `isGuest`, `customerName` (null for
+guests), `lastMessageAt` (null while there are no messages). The list has no email, address, tax ID or message text.
+
+`ChatView` (returned by `Claim`, `Close`, the queue and the events) now also has `closedAt` (null until closed).
+
+`CustomerContext` result: `customerId`, `name`, `email`, `cart[]` (`productId`, `name`, `quantity`; at most 100),
+`orders[]` (`id`, `status`, `grandTotal`, `deliveryStatus`; newest 20; `deliveryStatus` is the status of the order's latest
+delivery or null) and `wishlist[]` (`productId`, `name`; at most 100). For a guest `customerId`, `name` and `email` are null and
+the lists are empty. Only name and email are exposed from the profile; password hash, tax ID, home address, payment data and
+tokens are never part of it.
+
+Events: `Closed(chatView)` is sent to everyone who joined the conversation's room (the customer sees it live; after a reload
+they learn it from the 409 on `Send` as before). `Message`, `Claimed` and `QueueChanged` are unchanged.
+
+Rules that did not change or are now enforced under a row lock:
+- A closed conversation stays readable (`History`, attachments, `CustomerContext` for its agent) but rejects `Send`, uploads
+  and `Claim` with 409. `Send` and `Close` take the same conversation row lock, so no message is stored after the close.
+- Competing `Claim`s still have one winner (the other gets 409); only the winner sees the chat in `Assigned`.
+- Every call re-checks the current database role and active flag, so a deactivated agent is refused at once (403, or 404 for
+  conversation reads); an expired login also closes the socket (`CloseOnAuthenticationExpiration`).
+- After a reconnect: call `Join(id)` again, `History(id, lastMessageId)` for missed messages and `Assigned(state, lastChatId)`
+  or `Queue(lastId)` for lists. The server does not replay events.
+- Not part of this task: a customer-side close, reopening a closed chat and unread counters.
+
+Tests: `SupportChatContractTests` (assigned list/paging/filters, close rules, closed-chat behaviour, typed context, deactivated
+agent, resume), `SupportChatCloseMySqlTests` (parallel closes; no message after the close; needs `ONLINESTORE_TEST_MYSQL`).

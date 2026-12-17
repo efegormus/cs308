@@ -9,7 +9,17 @@ using OnlineStore.Purchasing;
 namespace OnlineStore.Support;
 
 public sealed record ChatActor(long? UserId, string? GuestHash);
-public sealed record ChatView(long Id, string Status, long? AgentId, DateTime CreatedAt);
+public sealed record ChatView(long Id, string Status, long? AgentId, DateTime CreatedAt, DateTime? ClosedAt);
+// SCRUM-231: one row of the assigned agent's list. The customer is identified by name only (null for guests).
+public sealed record ChatSummary(long Id, string Status, DateTime CreatedAt, DateTime? ClaimedAt, DateTime? ClosedAt,
+    bool IsGuest, string? CustomerName, DateTime? LastMessageAt);
+public sealed record ChatSummaryPage(IReadOnlyList<ChatSummary> Chats, long? NextAfterId);
+// SCRUM-231: what an assigned agent may see about the customer. No password hash, tax ID, address or payment data.
+public sealed record ContextCartItem(long ProductId, string Name, int Quantity);
+public sealed record ContextOrder(long Id, string Status, decimal GrandTotal, string? DeliveryStatus);
+public sealed record ContextWishlistItem(long ProductId, string Name);
+public sealed record CustomerContextView(long? CustomerId, string? Name, string? Email,
+    IReadOnlyList<ContextCartItem> Cart, IReadOnlyList<ContextOrder> Orders, IReadOnlyList<ContextWishlistItem> Wishlist);
 public sealed record MessageView(long Id, string Sender, string Body, DateTime SentAt)
 {
     public IReadOnlyList<ChatAttachmentView> Attachments { get; init; } = Array.Empty<ChatAttachmentView>();
@@ -42,7 +52,7 @@ public sealed class ChatService(StoreDbContext db, TimeProvider clock)
         await RequireAgentAsync(actor, ct);
         if (afterId < 0) throw new PurchaseException(400, "Invalid cursor.");
         return await db.Conversations.AsNoTracking().Where(c => c.Status == ConversationStatus.Waiting && c.Id > afterId)
-            .OrderBy(c => c.Id).Take(50).Select(c => new ChatView(c.Id, "Waiting", c.ClaimedByUserId, c.CreatedAt)).ToListAsync(ct);
+            .OrderBy(c => c.Id).Take(50).Select(c => new ChatView(c.Id, "Waiting", c.ClaimedByUserId, c.CreatedAt, null)).ToListAsync(ct);
     }
     public async Task<Conversation> AccessAsync(ChatActor actor, long id, CancellationToken ct)
     {
@@ -72,10 +82,17 @@ public sealed class ChatService(StoreDbContext db, TimeProvider clock)
     {
         if (string.IsNullOrWhiteSpace(body) || body.Trim().Length > 2000) throw new PurchaseException(400, "Use 1–2000 characters.");
         var c = await AccessAsync(actor, id, ct);
-        if (c.Status == ConversationStatus.Closed) throw new PurchaseException(409, "Conversation is closed.");
+        // SCRUM-231: closing takes the same row lock, so a message can never be stored after the close.
+        await using var transaction = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(ct) : null;
+        var status = transaction is null ? c.Status
+            : (await db.Conversations.FromSqlInterpolated($"SELECT * FROM Conversations WHERE Id = {id} FOR UPDATE")
+                .AsNoTracking().ToListAsync(ct)).SingleOrDefault()?.Status ?? throw new PurchaseException(404, "Conversation not found.");
+        if (status == ConversationStatus.Closed) throw new PurchaseException(409, "Conversation is closed.");
         var kind = actor.UserId is null ? "Guest" : c.ClaimedByUserId == actor.UserId ? "Agent" : "Customer";
         var message = new ChatMessage { ConversationId = id, SenderUserId = actor.UserId, SenderKind = kind, Body = body.Trim(), SentAt = Now() };
-        db.ChatMessages.Add(message); await db.SaveChangesAsync(ct); return new(message.Id, kind, message.Body, message.SentAt);
+        db.ChatMessages.Add(message); await db.SaveChangesAsync(ct);
+        if (transaction is not null) await transaction.CommitAsync(ct);
+        return new(message.Id, kind, message.Body, message.SentAt);
     }
     public async Task<MessagePage> HistoryAsync(ChatActor actor, long id, long afterId, CancellationToken ct)
     {
@@ -89,18 +106,55 @@ public sealed class ChatService(StoreDbContext db, TimeProvider clock)
             }).ToListAsync(ct);
         return new(rows.Take(50).ToList(), rows.Count > 50 ? rows[49].Id : null);
     }
-    public async Task<object> ContextAsync(ChatActor actor, long id, CancellationToken ct)
+    // SCRUM-231: the assigned agent's own conversations (active, closed or both), oldest first, 50 per page.
+    public async Task<ChatSummaryPage> AssignedAsync(ChatActor actor, string? state, long afterId, CancellationToken ct)
+    {
+        await RequireAgentAsync(actor, ct);
+        if (afterId < 0) throw new PurchaseException(400, "Invalid cursor.");
+        var filter = (state ?? "all").ToLowerInvariant();
+        if (filter is not ("all" or "active" or "closed")) throw new PurchaseException(400, "Use all, active or closed.");
+        var query = db.Conversations.AsNoTracking().Where(c => c.ClaimedByUserId == actor.UserId && c.Id > afterId);
+        if (filter == "active") query = query.Where(c => c.Status == ConversationStatus.Active);
+        if (filter == "closed") query = query.Where(c => c.Status == ConversationStatus.Closed);
+        var rows = await query.OrderBy(c => c.Id).Take(51).Select(c => new
+        {
+            c.Id, c.Status, c.CreatedAt, c.ClaimedAt, c.ClosedAt, IsGuest = c.CustomerUserId == null,
+            CustomerName = db.Users.Where(u => u.Id == c.CustomerUserId).Select(u => u.Name).FirstOrDefault(),
+            LastMessageAt = db.ChatMessages.Where(m => m.ConversationId == c.Id).Max(m => (DateTime?)m.SentAt)
+        }).ToListAsync(ct);
+        var page = rows.Take(50).Select(r => new ChatSummary(r.Id, r.Status.ToString(), r.CreatedAt, r.ClaimedAt, r.ClosedAt,
+            r.IsGuest, r.CustomerName, r.LastMessageAt)).ToList();
+        return new(page, rows.Count > 50 ? rows[49].Id : null);
+    }
+    // SCRUM-231: only the assigned agent closes a chat. Closing again returns the same closed chat (idempotent).
+    public async Task<ChatView> CloseAsync(ChatActor actor, long id, CancellationToken ct)
+    {
+        await RequireAgentAsync(actor, ct);
+        await using var transaction = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(ct) : null;
+        var c = db.Database.IsRelational()
+            ? (await db.Conversations.FromSqlInterpolated($"SELECT * FROM Conversations WHERE Id = {id} FOR UPDATE").ToListAsync(ct)).SingleOrDefault()
+            : await db.Conversations.SingleOrDefaultAsync(c => c.Id == id, ct);
+        // Unknown, waiting and other agents' chats look the same, as in AccessAsync.
+        if (c is null || c.ClaimedByUserId != actor.UserId) throw new PurchaseException(404, "Conversation not found.");
+        if (c.Status == ConversationStatus.Closed) return View(c);
+        c.Status = ConversationStatus.Closed; c.ClosedAt = Now();
+        await db.SaveChangesAsync(ct); if (transaction is not null) await transaction.CommitAsync(ct); return View(c);
+    }
+    public async Task<CustomerContextView> ContextAsync(ChatActor actor, long id, CancellationToken ct)
     {
         await RequireAgentAsync(actor, ct); var conversation = await AccessAsync(actor, id, ct);
-        if (conversation.CustomerUserId is not { } owner) return new { customerId = (long?)null };
+        if (conversation.CustomerUserId is not { } owner) return new(null, null, null, [], [], []);
+        var profile = await db.Users.AsNoTracking().Where(u => u.Id == owner).Select(u => new { u.Name, u.Email }).SingleOrDefaultAsync(ct);
         var cart = await db.CartItems.AsNoTracking().Where(i => i.Cart.UserId == owner && i.Cart.State == CartState.Open)
-            .OrderBy(i => i.Id).Take(100).Select(i => new { i.ProductId, Name = i.Product.Name, i.Quantity }).ToListAsync(ct);
+            .OrderBy(i => i.Id).Take(100).Select(i => new ContextCartItem(i.ProductId, i.Product.Name, i.Quantity)).ToListAsync(ct);
         var orders = await db.Orders.AsNoTracking().Where(o => o.UserId == owner).OrderByDescending(o => o.Id).Take(20)
-            .Select(o => new { o.Id, Status = o.Status.ToString(), o.GrandTotal }).ToListAsync(ct);
+            .Select(o => new { o.Id, Status = o.Status.ToString(), o.GrandTotal,
+                Delivery = o.Deliveries.OrderByDescending(d => d.Id).Select(d => d.Status.ToString()).FirstOrDefault() }).ToListAsync(ct);
         var wishlist = await db.WishlistItems.AsNoTracking().Where(i => i.UserId == owner).OrderBy(i => i.ProductId).Take(100)
-            .Select(i => new { i.ProductId, Name = i.Product.Name }).ToListAsync(ct);
-        return new { customerId = owner, cart, orders, wishlist };
+            .Select(i => new ContextWishlistItem(i.ProductId, i.Product.Name)).ToListAsync(ct);
+        return new(owner, profile?.Name, profile?.Email, cart,
+            orders.Select(o => new ContextOrder(o.Id, o.Status, o.GrandTotal, o.Delivery)).ToList(), wishlist);
     }
     private DateTime Now() { var now = clock.GetUtcNow().UtcDateTime; return now.AddTicks(-(now.Ticks % 10)); }
-    private static ChatView View(Conversation c) => new(c.Id, c.Status.ToString(), c.ClaimedByUserId, c.CreatedAt);
+    private static ChatView View(Conversation c) => new(c.Id, c.Status.ToString(), c.ClaimedByUserId, c.CreatedAt, c.ClosedAt);
 }
