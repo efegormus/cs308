@@ -27,7 +27,16 @@ public sealed class SupportChatHub(ChatService service) : Hub
     { await service.AccessAsync(Actor, id, Context.ConnectionAborted); await Groups.AddToGroupAsync(Context.ConnectionId, Room(id)); return true; });
     public Task<IReadOnlyList<ChatView>> Queue(long afterId = 0) => Run(() => service.QueueAsync(Actor, afterId, Context.ConnectionAborted));
     public Task<MessagePage> History(long id, long afterId = 0) => Run(() => service.HistoryAsync(Actor, id, afterId, Context.ConnectionAborted));
-    public Task<object> CustomerContext(long id) => Run(() => service.ContextAsync(Actor, id, Context.ConnectionAborted));
+    public Task<CustomerContextView> CustomerContext(long id) => Run(() => service.ContextAsync(Actor, id, Context.ConnectionAborted));
+    // SCRUM-231: the agent's own active/closed conversations; state is "all", "active" or "closed".
+    public Task<ChatSummaryPage> Assigned(string state = "all", long afterId = 0) =>
+        Run(() => service.AssignedAsync(Actor, state, afterId, Context.ConnectionAborted));
+    public Task<ChatView> Close(long id) => Run(async () =>
+    {
+        var result = await service.CloseAsync(Actor, id, Context.ConnectionAborted);
+        await Clients.Group(Room(id)).SendAsync("Closed", result);
+        return result;
+    });
     public Task<ChatView> Claim(long id) => Run(async () =>
     {
         var result = await service.ClaimAsync(Actor, id, Context.ConnectionAborted);
