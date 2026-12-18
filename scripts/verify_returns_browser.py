@@ -192,14 +192,31 @@ def verify(url, assembly, executable=None, smtp_url=None):
             row = sales_page.locator("tr, li, article").filter(has=sales_page.get_by_text(x["name"], exact=False)).filter(
                 has=sales_page.get_by_role("button", name="Approve")).first
             expect(row).to_be_visible()
+            # SCRUM-239: Approve opens a receipt confirmation. Cancelling sends nothing, and the refund button stays
+            # disabled until the manager ticks that the product was physically received.
             row.get_by_role("button", name="Approve").click()
+            dialog = sales_page.locator("dialog[open]")
+            expect(dialog).to_contain_text(x["name"])
+            confirm = dialog.get_by_role("button", name="Approve and refund")
+            expect(confirm).to_be_disabled()
+            dialog.get_by_role("button", name="Cancel").click()
+            expect(sales_page.locator("dialog[open]")).to_have_count(0)
+            time.sleep(1)
+            assert stock(x) == stock_before - 2, "Cancelling the confirmation must not restock."
+            row.get_by_role("button", name="Approve").click()
+            dialog = sales_page.locator("dialog[open]")
+            confirm = dialog.get_by_role("button", name="Approve and refund")
+            expect(confirm).to_be_disabled()
+            dialog.get_by_label("I confirm the returned product has been physically received.").check()
+            expect(confirm).to_be_enabled()
+            confirm.click()
             deadline = time.monotonic() + 15
             while stock(x) != stock_before - 1 and time.monotonic() < deadline:
                 time.sleep(0.5)
             assert stock(x) == stock_before - 1, "Approval must restore exactly one unit."
             buyer_page.reload()
             expect(buyer_page.get_by_text("Refunded", exact=False).first).to_be_visible()
-            print("PASS: SalesManager approval restores one unit and the customer's order shows the refund")
+            print("PASS: the approval needs the receipt confirmation; then it restores one unit and the customer's order shows the refund")
 
             # 4. The approval is idempotent and the refund email arrives once with the paid price.
             same = post("sales", f'/api/sales/returns/{request["id"]}/approve')
