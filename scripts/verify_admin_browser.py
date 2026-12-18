@@ -204,6 +204,37 @@ def verify(url, assembly, executable=None):
             assert len(delivery_posts) == 3
             page.reload()
             expect(page.get_by_text("Complete", exact=True)).to_be_visible()
+            # SCRUM-232: the row's invoice buttons use the product manager's PDF address of its order. A PDF opens
+            # in a new tab (View) or downloads with the invoice number (Download); a missing invoice is explained
+            # on the row, the tab is closed again, and the delivery is not touched.
+            invoice_calls = []
+            def delivery_invoice(route):
+                invoice_calls.append(route.request.url)
+                if len(invoice_calls) == 3:
+                    route.fulfill(status=404, json={"title": "SECRET missing invoice"})
+                    return
+                inline = "inline=true" in route.request.url
+                route.fulfill(status=200, body=b"%PDF-1.7\n%%EOF\n", headers={"Content-Type": "application/pdf",
+                    "Content-Disposition": f"{'inline' if inline else 'attachment'}; filename=INV-2026-900177.pdf"})
+            page.route("**/api/product-management/invoices/900177*", delivery_invoice)
+            view = page.get_by_role("button", name="View invoice for order #900177 (opens in a new tab)")
+            view.focus()
+            with page.context.expect_page() as opened:
+                page.keyboard.press("Enter")
+            opened.value.wait_for_url(re.compile(r"^blob:"))
+            opened.value.close()
+            download_button = page.get_by_role("button", name="Download invoice for order #900177 as PDF")
+            download_button.focus()
+            with page.expect_download() as saved:
+                page.keyboard.press("Space")
+            assert saved.value.suggested_filename == "INV-2026-900177.pdf"
+            view.click()
+            expect(page.get_by_role("alert")).to_contain_text("The invoice for order #900177 is not ready yet")
+            assert len(page.context.pages) == 1 and "SECRET" not in page.content()
+            assert invoice_calls[0].endswith("/api/product-management/invoices/900177?inline=true")
+            assert invoice_calls[1].endswith("/api/product-management/invoices/900177") and len(delivery_posts) == 3
+            page.unroute("**/api/product-management/invoices/900177*")
+            print("PASS: delivery rows view and download the order's invoice by keyboard and explain a missing invoice")
             page.unroute("**/api/product-management/deliveries?*")
             page.unroute("**/api/product-management/deliveries/900177/status")
             print("PASS: compact delivery actions refresh and explain after 409, send once on double click, and remove terminal actions")
