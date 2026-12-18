@@ -1,10 +1,13 @@
 // The sales manager's Returns section (SCRUM-90) at /manage/returns: the queue of return requests with Approve and
 // Reject. Approving confirms the product is back, puts the units in stock and refunds the price the customer paid
 // (discount included); rejecting frees the units again. The customer gets a notification and an email either way.
+// SCRUM-239: Approve first opens a dialog with the customer, product, quantity and the exact paid refund, and asks the
+// manager to tick that the product is physically back. Cancel sends nothing; a failed approval is never resent on its own.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../auth/AuthProvider.jsx";
 import { useSessionExpiry } from "../../auth/useSessionExpiry.js";
 import { formatDay, formatMoney, formatRate } from "../../lib/admin-format.js";
+import { approvalFailure, approvalSummary, canConfirmApproval } from "../../lib/return-approval.js";
 import { MAX_REASON_LENGTH } from "../../lib/return-request.js";
 import { approveReturn, decisionErrorMessage, fetchReturns, rejectReturn, RETURN_FILTERS } from "../../lib/sales-returns-api.js";
 import { useRequest } from "../../lib/useRequest.js";
@@ -24,6 +27,7 @@ export default function SalesReturns() {
   const [items, setItems] = useState(null); const [cursor, setCursor] = useState(null);
   const [notice, setNotice] = useState(""); const [message, setMessage] = useState("");
   const [rejecting, setRejecting] = useState(null); const [note, setNote] = useState("");
+  const [approving, setApproving] = useState(null); const [received, setReceived] = useState(false);
   const busy = useRef(false);
 
   const load = useCallback(async (beforeId = 0) => {
@@ -43,12 +47,18 @@ export default function SalesReturns() {
       : rejectReturn(row.id, rejectNote, await csrfToken(), { signal }));
     if (result.status === "success") {
       const done = result.data;
-      setRejecting(null);
+      setRejecting(null); setApproving(null);
       setNotice(approve
         ? `Return #${row.id} approved: ${done.stockRestored} back in stock, ${formatMoney(done.refunded)} refunded to ${row.customerName}.`
         : `Return #${row.id} rejected. ${row.customerName} was told by email.`);
       setItems(previous => filter === "Requested" ? previous.filter(item => item.id !== row.id)
         : previous.map(item => item.id === row.id ? done.request : item));
+    } else if (result.status === "error" && approve) {
+      const next = approvalFailure(result.error?.status);
+      if (next.refreshCsrf) await refreshCsrf();
+      setMessage(decisionErrorMessage(result.error));
+      if (next.close) setApproving(null);
+      if (next.reload) void load();
     } else if (result.status === "error") {
       const status = result.error?.status;
       if (status === 400) await refreshCsrf();
@@ -58,6 +68,8 @@ export default function SalesReturns() {
     busy.current = false;
   }
 
+  const pending = mutation.status === "loading";
+  const summary = approving ? approvalSummary(approving) : null;
   const disabled = read.status === "loading" || mutation.status === "loading";
   const columns = [
     { key: "id", header: "Return", rowHeader: true, render: row => `#${row.id}` },
@@ -71,7 +83,7 @@ export default function SalesReturns() {
       {row.reviewNote && <><br /><small>{row.reviewNote}</small></>}</> },
     { key: "actions", header: "Decision", render: row => row.status === "Requested" || row.status === "Received"
       ? <div className="admin-return-actions">
-        <Button disabled={disabled} aria-label={`Approve return #${row.id}`} onClick={() => decide(row, true)}>Approve</Button>
+        <Button disabled={disabled} aria-label={`Approve return #${row.id}`} onClick={() => { setReceived(false); setNotice(""); setMessage(""); setApproving(row); }}>Approve</Button>
         <Button variant="secondary" disabled={disabled} aria-label={`Reject return #${row.id}`}
           onClick={() => { setNote(""); setMessage(""); setRejecting(row); }}>Reject</Button>
       </div> : day(row.reviewedAt) }
@@ -91,7 +103,7 @@ export default function SalesReturns() {
     </div>
     <ErrorState error={read.error} onRetry={() => load()} retrying={read.status === "loading"} />
     {notice && <p role="status">{notice}</p>}
-    {message && !rejecting && <p role="alert" className="order-cancel-error">{message}</p>}
+    {message && !rejecting && !approving && <p role="alert" className="order-cancel-error">{message}</p>}
     <Table caption={filter === "Requested" ? "Returns waiting for a decision, newest first" : "All returns, newest first"}
       columns={columns} rows={items ?? []} loading={read.status === "loading" && !items}
       loadingLabel="Loading returns…" emptyText={filter === "Requested" ? "No return is waiting for a decision." : "No returns yet."} />
@@ -108,6 +120,29 @@ export default function SalesReturns() {
       <Input multiline label="Note for the customer (optional)" maxLength={MAX_REASON_LENGTH} value={note}
         onChange={event => setNote(event.target.value)} />
       {message && rejecting && <p role="alert" className="order-cancel-error">{message}</p>}
+    </Modal>
+    <Modal open={approving !== null} onClose={() => { if (!pending) setApproving(null); }}
+      title={summary?.title ?? "Approve return"}
+      footer={<>
+        <Button variant="secondary" disabled={pending} onClick={() => setApproving(null)}>Cancel</Button>
+        <Button disabled={!canConfirmApproval({ received, pending })}
+          onClick={() => decide(approving, true)}>{pending ? "Approving…" : "Approve and refund"}</Button>
+      </>}>
+      {summary && <>
+        <dl className="admin-return-summary">
+          <dt>Customer</dt><dd>{summary.customer}</dd>
+          <dt>Product</dt><dd>{summary.product}</dd>
+          <dt>Refund</dt><dd><strong>{summary.refund}</strong><br /><small>{summary.refundBasis}</small></dd>
+        </dl>
+        <p>Approving puts {approving.quantity === 1 ? "the unit" : `the ${approving.quantity} units`} back in stock and refunds
+          the amount above to the customer&apos;s original payment once. The customer is told by email.</p>
+        <label className="admin-return-received">
+          <input type="checkbox" className="admin-check" checked={received} disabled={pending}
+            onChange={event => setReceived(event.target.checked)} />
+          <span>I confirm the returned product has been physically received.</span>
+        </label>
+      </>}
+      {message && approving && <p role="alert" className="order-cancel-error">{message}</p>}
     </Modal>
   </>;
 }
