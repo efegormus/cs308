@@ -249,7 +249,11 @@ def verify(url, assembly, executable=None, report=None, smtp_url=None):
             expect(page.locator("#order-status")).to_contain_text("InTransit")
             card.get_by_role("button", name="Mark delivered").click()
             expect(card).to_contain_text("Delivered")
-            expect(card.locator("button")).to_have_count(0)
+            # SCRUM-232: a delivered row keeps only its invoice buttons; no delivery step is left.
+            expect(card.get_by_role("button", name=re.compile(r"^Mark "))).to_have_count(0)
+            expect(card.locator("button")).to_have_count(2)
+            expect(card.get_by_role("button", name=f"View invoice for order #{order} (opens in a new tab)")).to_be_visible()
+            expect(card.get_by_role("button", name=f"Download invoice for order #{order} as PDF")).to_be_visible()
             page.reload()
             expect(page.locator("#order-status")).to_contain_text("Delivered")
             print("PASS: React ProductManager delivery actions update the customer's receipt and remove terminal actions")
