@@ -17,7 +17,7 @@ python3 scripts/verify_returns_browser.py --url http://127.0.0.1:5200 \
 | Wishlist and discount | The customer adds a product to the wishlist, the SalesManager creates a 20% discount, and the catalog, the cart and the checkout quote show the same discounted price with the list price kept. Exactly one email reaches the wishlist owner and none reaches a customer without the product. |
 | Delivered order | The customer buys two units at the discounted price; the ProductManager moves the delivery to InTransit and Delivered. Another customer gets 404 for the order and for a return on it; the customer gets 403 on the sales and delivery APIs and the SalesManager gets 403 on the delivery API. |
 | Partial return | Asking for more than was bought is refused (400). One unit is accepted; the request shows the paid unit price and the list price, and stock does not move yet. The orders page says the return was requested. |
-| Decision | The SalesManager approves in `/manage/returns`: stock goes up by one, the order page shows the refund. A second approval answers `alreadyDecided`, a reject after the approval is 409, and stock does not move again. |
+| Decision | The SalesManager opens Approve in `/manage/returns` (SCRUM-239): the receipt confirmation names the product, **Approve and refund** is disabled until the box "I confirm the returned product has been physically received" is ticked, and Cancel restocks nothing. After the confirmation stock goes up by one and the order page shows the refund. A second approval answers `alreadyDecided`, a reject after the approval is 409, and stock does not move again. |
 | Refund email | One email arrives, states the discounted amount that was paid, and stays one after the next dispatcher cycle. |
 | Cancellation | A Processing order is cancelled and restocked; an InTransit order cannot be cancelled (409). |
 | Report | Revenue grows by exactly the net amount (two units minus the refunded unit, plus the kept order; the cancelled order nets to zero), profit equals revenue minus cost, and reading the report again changes nothing. |
@@ -33,8 +33,5 @@ python3 scripts/verify_returns_browser.py --url http://127.0.0.1:5200 \
 
 ## Not covered yet
 
-- Explicit confirmation that the goods physically arrived before a return is approved: it belongs to SCRUM-239, which is not
-  merged. Today an approval means the product is back.
-- The ProductManager delivery row linking to the matching invoice: SCRUM-232, not merged.
-
-Both steps are added to the script when those pull requests are merged.
+- The ProductManager delivery row linking to the matching invoice: SCRUM-232 (pull request 163) is not merged. The step is
+  added to the script when it is.
