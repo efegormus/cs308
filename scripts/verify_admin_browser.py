@@ -219,10 +219,23 @@ def verify(url, assembly, executable=None):
             page.route("**/api/product-management/invoices/900177*", delivery_invoice)
             view = page.get_by_role("button", name="View invoice for order #900177 (opens in a new tab)")
             view.focus()
+            # Headless Chromium has no PDF viewer, so the tab's move to the PDF's blob address ends as a download
+            # and the navigation is aborted (net::ERR_ABORTED). Either outcome shows the tab got the PDF.
+            tab_downloads = []
+            watch_tab = lambda tab: tab.on("download", tab_downloads.append)
+            page.context.on("page", watch_tab)
             with page.context.expect_page() as opened:
                 page.keyboard.press("Enter")
-            opened.value.wait_for_url(re.compile(r"^blob:"))
-            opened.value.close()
+            tab = opened.value
+            expect(page.get_by_text("Invoice for order #900177 opened in a new tab.", exact=True)).to_be_visible()
+            for _ in range(50):
+                if tab_downloads or tab.url.startswith("blob:"):
+                    break
+                page.wait_for_timeout(100)
+            assert tab_downloads or tab.url.startswith("blob:"), tab.url
+            page.context.remove_listener("page", watch_tab)
+            if not tab.is_closed():
+                tab.close()
             download_button = page.get_by_role("button", name="Download invoice for order #900177 as PDF")
             download_button.focus()
             with page.expect_download() as saved:
