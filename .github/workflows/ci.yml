@@ -212,6 +212,11 @@ jobs:
           ConnectionStrings__DefaultConnection: Server=127.0.0.1;Port=3306;Database=onlinestore;User ID=onlinestore;Password=${{ env.MYSQL_APP_PASSWORD }}
         run: python3 scripts/verify_returns_browser.py --url http://127.0.0.1:5200 --operator-assembly "$RUNNER_TEMP/published-app/OnlineStore.dll" --smtp-api-url http://127.0.0.1:8025
 
+      - name: Verify live support with a guest, a customer and two agents
+        env:
+          ConnectionStrings__DefaultConnection: Server=127.0.0.1;Port=3306;Database=onlinestore;User ID=onlinestore;Password=${{ env.MYSQL_APP_PASSWORD }}
+        run: python3 scripts/verify_support_browser.py --url http://127.0.0.1:5200 --operator-assembly "$RUNNER_TEMP/published-app/OnlineStore.dll"
+
       - name: Verify the customer profile page
         run: python3 scripts/verify_profile_browser.py --url http://127.0.0.1:5200
 
