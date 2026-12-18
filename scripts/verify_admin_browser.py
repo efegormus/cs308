@@ -327,7 +327,7 @@ def verify(url, assembly, executable=None):
             print("PASS: Reject runs the same flow, says 'Review rejected' and removes only that row")
 
             row(900003).get_by_role("button", name="Approve review").click()
-            expect(page.get_by_role("alert").filter(has_text="Another manager already decided this review")).to_be_visible()
+            expect(page.get_by_role("alert").filter(has_text="Another manager already decided this review").first).to_be_visible()
             expect(rows).to_have_count(1)
             expect(row(900004)).to_have_count(1)
             assert [decision[0] for decision in decisions].count(900003) == 1, "a 409 was retried"
@@ -566,10 +566,16 @@ def verify(url, assembly, executable=None):
             page.keyboard.press("Enter")
             pending = page.locator("dialog[open]").get_by_role("button", name="Approving…")
             expect(pending).to_be_disabled()
+            # The route handler runs when the request reaches the browser, a moment after the button turns pending:
+            # wait for that first POST, then try to send again and give a wrong second POST time to show up.
+            deadline = time.monotonic() + 10
+            while not approvals and time.monotonic() < deadline:
+                page.wait_for_timeout(100)
             page.keyboard.press("Enter")
             page.keyboard.press("Escape")
             expect(page.locator("dialog[open]")).to_have_count(1)
-            assert len(approvals) == 1 and approvals[0], approvals
+            page.wait_for_timeout(500)
+            assert len(approvals) == 1 and approvals[0], list(approvals)
             returns_state["held"].fulfill(json={"request": {**queued, "status": "Approved", "reviewedAt": ends,
                                                             "refundedAt": ends},
                                                 "alreadyDecided": False, "stockRestored": 2, "refunded": 1700.0})
