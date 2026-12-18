@@ -70,6 +70,26 @@ All answers are `application/pdf` with `Cache-Control: no-store`. They are sent 
 `Content-Disposition: inline` with the same file name, so the browser shows the PDF in a tab or in a
 hidden frame for printing (SCRUM-86).
 
+## Invoices on the Deliveries screen (SCRUM-232)
+
+The product manager (delivery department) opens the invoice of each delivery from
+`/manage/deliveries`. Every row's **Actions** cell has **View invoice** and **Download invoice**
+under the delivery step. Both use `GET /api/product-management/invoices/{orderId}` with the row's
+order ID (`?inline=true` for View); no other address is used and no new endpoint was added.
+
+- The PDF is fetched first. View opens a tab during the click and shows the PDF in it once it has
+  arrived; Download saves it as `<invoice number>.pdf` (a name taken from `Content-Disposition` only
+  when it looks like `INV-....pdf`).
+- If the PDF cannot be loaded, the tab is closed again and the row says why: 404 (unpaid order or
+  invoice not issued yet) "not ready yet", 403 wrong role, 503 try again, a non-PDF answer "could
+  not be read", a blocked pop-up "allow pop-ups or use Download invoice". A 401 ends the session and
+  the login page opens, as for every other panel request.
+- Invoice actions never change the delivery: no status request is sent and the delivery buttons
+  keep working.
+- Both are real buttons named with the order ("View invoice for order #12 (opens in a new tab)"),
+  so Tab, Enter and Space work; while one loads it is `aria-disabled` instead of `disabled`, so focus
+  stays on it.
+
 ## Invoices in a date range (SCRUM-86)
 
 `GET /api/sales/invoices?from=2026-11-01T00:00:00Z&to=2026-12-01T00:00:00Z` (sales managers only)
@@ -117,6 +137,10 @@ covers this course project. The license is set in `InvoiceDocument`.
 `InvoiceTests` (no database) and `InvoiceMySqlTests` (MySQL) cover totals with discounted prices,
 snapshot stability, idempotent and concurrent generation, a lost file, storage key checks and who
 can download.
+`DeliveryInvoiceApiTests` (no database) checks the product manager's PDF address over HTTP: 200 with
+`inline` or `attachment`, 401 for a guest, 403 for a customer, sales manager or support agent, 404 for an
+unpaid or unknown order. `frontend/src/lib/delivery-invoice.test.js` and `scripts/verify_admin_browser.py`
+cover the Deliveries screen buttons.
 `InvoiceListServiceTests` and `InvoiceListApiTests` (no database) cover the date range filter: the
 included start and excluded end, ranges with an offset, order, pages and page limits, range validation,
 who can list invoices and inline PDFs. `frontend/src/lib/invoice-list.test.js` covers turning the
