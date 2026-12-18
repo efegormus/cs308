@@ -5,23 +5,39 @@ using OnlineStore.Models;
 
 namespace OnlineStore.Pricing;
 
-// SCRUM-85: when a discount is created, every active customer who has a discounted product on their wishlist
-// gets an in-app Notification per product and one email per customer listing those products.
-// The DeduplicationKey (discount, product, customer) makes a repeated run create and send nothing twice.
-public sealed class WishlistDiscountNotifier(StoreDbContext db, IDiscountEmailSender sender,
+// SCRUM-85 / SCRUM-233: when a discount is created, every active customer who has a discounted product on their
+// wishlist gets an in-app Notification per product and one email per customer listing those products.
+// The in-app notifications and the customer's email task (a "WishlistDiscount" row of the email outbox) are stored in
+// one transaction, so a committed notification can never lose its email. Sending is done later and retried by
+// WishlistDiscountDispatcher. The deduplication keys (notification: discount+product+customer, email: discount+customer)
+// make a repeated run create nothing twice.
+public sealed class WishlistDiscountNotifier(StoreDbContext db, TimeProvider? clock = null,
     ILogger<WishlistDiscountNotifier>? log = null)
 {
     public const string Title = "A product on your wishlist is on sale";
-    private const int MaxListedProducts = 10;
+    public const string Kind = "WishlistDiscount";
+    public const int MaxListedProducts = 10;
 
     public static string Key(long discountId, long productId, long userId) => $"wishlist-discount:{discountId}:{productId}:{userId}";
+    public static string EmailKey(long discountId, long userId) => $"wishlist-discount-email:{discountId}:{userId}";
 
-    // Returns how many customers were emailed. Mail problems are logged and never fail the discount itself.
+    public static string Percent(decimal rate) => (rate * 100).ToString("0.##", CultureInfo.InvariantCulture);
+    public static string Period(Discount d) => $"{d.StartsAt:yyyy-MM-dd} to {d.EndsAt:yyyy-MM-dd} (UTC)";
+
+    // The text of the one email a customer gets. Only product names and the campaign period; no personal data.
+    public static string EmailBody(Discount discount, IReadOnlyList<string> productNames)
+    {
+        var lines = productNames.Take(MaxListedProducts).Select(n => $"- {n}").ToList();
+        if (productNames.Count > MaxListedProducts) lines.Add($"- and {productNames.Count - MaxListedProducts} more");
+        return $"Products on your wishlist are {Percent(discount.Rate)}% off, {Period(discount)}:\n{string.Join('\n', lines)}";
+    }
+
+    // Returns how many customers got a new email task. Never sends mail itself, so an SMTP outage cannot affect it.
     public async Task<int> NotifyAsync(long discountId, CancellationToken ct)
     {
         var discount = await db.Discounts.AsNoTracking().Include(d => d.Products)
             .SingleOrDefaultAsync(d => d.Id == discountId, ct);
-        if (discount is null) return 0;
+        if (discount is null || discount.CancelledAt is not null) return 0;
         var productIds = discount.Products.Select(p => p.ProductId).ToList();
 
         var wishes = await db.WishlistItems.AsNoTracking()
@@ -36,46 +52,39 @@ public sealed class WishlistDiscountNotifier(StoreDbContext db, IDiscountEmailSe
         var fresh = wishes.Where(w => !existing.Contains(Key(discountId, w.ProductId, w.UserId))).ToList();
         if (fresh.Count == 0) return 0;
 
-        var percent = (discount.Rate * 100).ToString("0.##", CultureInfo.InvariantCulture);
-        var period = $"{discount.StartsAt:yyyy-MM-dd} to {discount.EndsAt:yyyy-MM-dd} (UTC)";
+        var now = (clock ?? TimeProvider.System).GetUtcNow().UtcDateTime;
+        var percent = Percent(discount.Rate);
+        var period = Period(discount);
         db.Notifications.AddRange(fresh.Select(w => new Notification
         {
             UserId = w.UserId, ProductId = w.ProductId, DiscountId = discountId, Kind = NotificationKind.WishlistDiscount,
             Title = Title, Body = $"{w.ProductName} is {percent}% off, {period}.",
-            DeduplicationKey = Key(discountId, w.ProductId, w.UserId), CreatedAt = DateTime.UtcNow
+            DeduplicationKey = Key(discountId, w.ProductId, w.UserId), CreatedAt = now
         }));
+
+        // One email task per customer, in the same SaveChanges as the notifications.
+        var userIds = fresh.Select(w => w.UserId).Distinct().ToList();
+        var emailKeys = userIds.Select(id => EmailKey(discountId, id)).ToList();
+        var queued = (await db.InvoiceEmailDeliveries.AsNoTracking().Where(x => emailKeys.Contains(x.DedupKey))
+            .Select(x => x.DedupKey).ToListAsync(ct)).ToHashSet();
+        var recipients = await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id))
+            .Select(u => new { u.Id, u.Email }).ToListAsync(ct);
+        var tasks = recipients.Where(u => !string.IsNullOrWhiteSpace(u.Email) && !queued.Contains(EmailKey(discountId, u.Id)))
+            .Select(u => new InvoiceEmailDelivery
+            {
+                DedupKey = EmailKey(discountId, u.Id), Kind = Kind, RecipientUserId = u.Id, RecipientSnapshot = u.Email,
+                DiscountId = discountId, CreatedAt = now, NextAttemptAt = now
+            }).ToList();
+        db.InvoiceEmailDeliveries.AddRange(tasks);
         try { await db.SaveChangesAsync(ct); }
-        catch (DbUpdateException e)
+        catch (DbUpdateException)
         {
-            // A parallel run already stored some of these keys; that run sends their emails.
-            log?.LogWarning(e, "Wishlist notifications for discount {DiscountId} were already stored.", discountId);
+            // A parallel run already stored some of these keys; that run owns their notifications and email tasks.
+            log?.LogWarning("Wishlist notifications for discount {DiscountId} were already stored.", discountId);
+            foreach (var entry in db.ChangeTracker.Entries().Where(x => x.State == EntityState.Added).ToList())
+                entry.State = EntityState.Detached;
             return 0;
         }
-
-        var emails = fresh.GroupBy(w => w.UserId).ToList();
-        var userEmails = await db.Users.AsNoTracking().Where(u => emails.Select(g => g.Key).Contains(u.Id))
-            .Select(u => new { u.Id, u.Email }).ToDictionaryAsync(u => u.Id, u => u.Email, ct);
-        var sent = 0;
-        foreach (var group in emails)
-        {
-            if (!userEmails.TryGetValue(group.Key, out var recipient)) continue;
-            var names = group.Select(w => w.ProductName).Distinct().ToList();
-            var lines = names.Take(MaxListedProducts).Select(n => $"- {n}").ToList();
-            if (names.Count > MaxListedProducts) lines.Add($"- and {names.Count - MaxListedProducts} more");
-            var body = $"Products on your wishlist are {percent}% off, {period}:\n{string.Join('\n', lines)}";
-            try
-            {
-                await sender.SendAsync(new DiscountEmailMessage(recipient, Title, body,
-                    $"<wishlist-discount-{discountId}-{group.Key}@onlinestore.invalid>"), ct);
-                sent++;
-            }
-            catch (Exception e) when (e is not OperationCanceledException)
-            {
-                // The in-app notification is already stored; never log the address or the message.
-                log?.LogWarning("Wishlist discount email for discount {DiscountId} could not be sent ({Error}).",
-                    discountId, e.GetType().Name);
-            }
-        }
-        return sent;
+        return tasks.Count;
     }
 }

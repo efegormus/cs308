@@ -31,6 +31,15 @@ public sealed class InvoiceEmailBackgroundService(IServiceScopeFactory scopes, I
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception) { log.LogWarning("Refund email dispatch deferred: database_or_worker_unavailable"); }
+            // SCRUM-233: wishlist discount emails also share the outbox, with their own bounded retries.
+            try
+            {
+                using var scope = scopes.CreateScope();
+                var wishlist = scope.ServiceProvider.GetRequiredService<OnlineStore.Pricing.WishlistDiscountDispatcher>();
+                for (var i = 0; i < 50 && await wishlist.DispatchOneAsync(stoppingToken); i++) { }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
+            catch (Exception) { log.LogWarning("Wishlist discount email dispatch deferred: database_or_worker_unavailable"); }
             try { await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken); }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
         }
