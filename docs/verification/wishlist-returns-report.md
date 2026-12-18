@@ -1,0 +1,40 @@
+# Wishlist discounts, partial returns and refund-aware reports (SCRUM-234)
+
+Requirements 11, 14, 16 and 18. `scripts/verify_returns_browser.py` runs in the CI job `Browser end-to-end`, after the
+purchasing and admin checks, against the isolated MySQL and the Mailpit inbox of that job. It registers its own accounts
+(customer, a second customer, SalesManager and ProductManager through the operator command) and buys real seeded stock,
+so it must never be pointed at the demonstration database.
+
+```sh
+python3 scripts/verify_returns_browser.py --url http://127.0.0.1:5200 \
+  --operator-assembly /path/to/published/OnlineStore.dll --smtp-api-url http://127.0.0.1:8025
+```
+
+## What one run checks
+
+| Step | Checked |
+| --- | --- |
+| Wishlist and discount | The customer adds a product to the wishlist, the SalesManager creates a 20% discount, and the catalog, the cart and the checkout quote show the same discounted price with the list price kept. Exactly one email reaches the wishlist owner and none reaches a customer without the product. |
+| Delivered order | The customer buys two units at the discounted price; the ProductManager moves the delivery to InTransit and Delivered. Another customer gets 404 for the order and for a return on it; the customer gets 403 on the sales and delivery APIs and the SalesManager gets 403 on the delivery API. |
+| Partial return | Asking for more than was bought is refused (400). One unit is accepted; the request shows the paid unit price and the list price, and stock does not move yet. The orders page says the return was requested. |
+| Decision | The SalesManager approves in `/manage/returns`: stock goes up by one, the order page shows the refund. A second approval answers `alreadyDecided`, a reject after the approval is 409, and stock does not move again. |
+| Refund email | One email arrives, states the discounted amount that was paid, and stays one after the next dispatcher cycle. |
+| Cancellation | A Processing order is cancelled and restocked; an InTransit order cannot be cancelled (409). |
+| Report | Revenue grows by exactly the net amount (two units minus the refunded unit, plus the kept order; the cancelled order nets to zero), profit equals revenue minus cost, and reading the report again changes nothing. |
+
+## Covered elsewhere (not repeated in the browser)
+
+- A transient SMTP failure followed by a successful retry of the wishlist email: `WishlistDiscountSmtpTests` (the first
+  mail is refused with 451, the retry is accepted) and `WishlistDiscountMySqlTests`. The CI Mailpit inbox always accepts mail,
+  so the browser run cannot make it fail.
+- The 30-day return window, partial quantities and concurrent requests: `ReturnPolicyTests`, `ReturnRequestMySqlTests`.
+  A purchase older than 30 days cannot be created through the HTTP API, so an expired return is not part of the browser run.
+- Refund and cancellation cost handling in the report: `ProfitReportServiceTests`.
+
+## Not covered yet
+
+- Explicit confirmation that the goods physically arrived before a return is approved: it belongs to SCRUM-239, which is not
+  merged. Today an approval means the product is back.
+- The ProductManager delivery row linking to the matching invoice: SCRUM-232, not merged.
+
+Both steps are added to the script when those pull requests are merged.
