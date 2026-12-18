@@ -471,6 +471,84 @@ def verify(url, assembly, executable=None):
             page.unroute(discounts_pattern, discounts_route)
             print("PASS: cancelling a discount asks first, Escape keeps it, and a confirmed cancel moves it to the history")
 
+            # Returns (SCRUM-239), against a route-mocked queue so nothing is refunded for real: Approve opens a receipt
+            # confirmation, Cancel and Escape send nothing, confirm stays locked until the box is ticked and while the
+            # request is on its way, one POST is sent, and a 409 shows a safe message and reloads instead of resending.
+            queued = {"id": 990041, "orderId": 990141, "productId": 3, "productName": "Return check product",
+                      "customerName": "Browser Ayşe", "quantity": 2, "unitPrice": 850.0, "listUnitPrice": 1000.0,
+                      "discountRate": 0.15, "refundAmount": 1700.0, "reason": "Broken", "status": "Requested",
+                      "purchasedAt": starts, "requestedAt": starts, "reviewedAt": None, "reviewNote": None,
+                      "refundedAt": None}
+            approvals = []
+            returns_state = {"mode": "ok", "held": None}
+
+            def returns_route(route):
+                if route.request.method == "GET":
+                    rows = [] if returns_state["mode"] == "decided" else [queued]
+                    route.fulfill(json={"items": rows, "nextBeforeId": None})
+                    return
+                approvals.append(route.request.headers.get("x-csrf-token"))
+                if returns_state["mode"] == "conflict":
+                    returns_state["mode"] = "decided"
+                    route.fulfill(status=409, json={"title": "SECRET conflict detail"})
+                else:
+                    returns_state["held"] = route
+
+            returns_pattern = re.compile(r"/api/sales/returns(\?.*|/990041/approve)$")
+            page.route(returns_pattern, returns_route)
+            page.goto(url + "/manage/returns")
+            approve = page.get_by_role("button", name="Approve return #990041")
+            approve.click()
+            dialog = page.locator("dialog[open]")
+            expect(dialog.get_by_role("heading", name="Approve return #990041?")).to_be_visible()
+            expect(dialog).to_contain_text("Browser Ayşe (order #990141)")
+            expect(dialog).to_contain_text("2 × Return check product")
+            expect(dialog).to_contain_text("₺1.700,00")
+            expect(dialog).to_contain_text("2 × ₺850,00 paid each after 15% off")
+            received = dialog.get_by_role("checkbox", name="I confirm the returned product has been physically received.")
+            expect(received).to_be_focused()
+            expect(dialog.get_by_role("button", name="Approve and refund")).to_be_disabled()
+            dialog.get_by_role("button", name="Cancel").click()
+            expect(page.locator("dialog[open]")).to_have_count(0)
+            approve.click()
+            page.keyboard.press("Escape")
+            expect(page.locator("dialog[open]")).to_have_count(0)
+            expect(approve).to_be_focused()
+            assert not approvals, approvals
+            page.keyboard.press("Enter")
+            page.keyboard.press("Space")
+            confirm = page.locator("dialog[open]").get_by_role("button", name="Approve and refund")
+            confirm.focus()
+            page.keyboard.press("Enter")
+            pending = page.locator("dialog[open]").get_by_role("button", name="Approving…")
+            expect(pending).to_be_disabled()
+            page.keyboard.press("Enter")
+            page.keyboard.press("Escape")
+            expect(page.locator("dialog[open]")).to_have_count(1)
+            assert len(approvals) == 1 and approvals[0], approvals
+            returns_state["held"].fulfill(json={"request": {**queued, "status": "Approved", "reviewedAt": ends,
+                                                            "refundedAt": ends},
+                                                "alreadyDecided": False, "stockRestored": 2, "refunded": 1700.0})
+            expect(page.locator("dialog[open]")).to_have_count(0)
+            expect(page.get_by_text("Return #990041 approved")).to_have_text(
+                "Return #990041 approved: 2 back in stock, ₺1.700,00 refunded to Browser Ayşe.")
+            print("PASS: Approve asks for receipt first, Cancel and Escape send nothing, and confirming sends one POST")
+
+            returns_state["mode"] = "conflict"
+            approvals.clear()
+            page.goto(url + "/manage/returns")
+            page.get_by_role("button", name="Approve return #990041").click()
+            page.locator("dialog[open]").get_by_role("checkbox").check()
+            page.locator("dialog[open]").get_by_role("button", name="Approve and refund").click()
+            expect(page.locator("dialog[open]")).to_have_count(0)
+            expect(page.get_by_role("alert")).to_have_text(
+                "Another decision was already made for this return. The list was refreshed.")
+            expect(page.get_by_text("No return is waiting for a decision.")).to_be_visible()
+            assert "SECRET" not in page.content()
+            assert len(approvals) == 1, approvals
+            page.unroute(returns_pattern, returns_route)
+            print("PASS: a 409 on approval shows a safe message and reloads the queue without sending again")
+
             assert not errors, errors
             print("PASS: no browser exceptions")
         finally:

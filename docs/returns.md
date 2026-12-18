@@ -89,6 +89,21 @@ The admin panel has a **Returns** section (`/manage/returns`) for the sales mana
 them) with the customer, the product, the paid unit price and discount, the refund amount and the dates, and
 **Approve** / **Reject** buttons. Reject asks for an optional note in a dialog.
 
+**Approve** opens a receipt confirmation first (SCRUM-239), because the approve call itself records `ReceivedAt`,
+restocks and refunds in one step. The dialog shows the customer and order, the product and quantity, and the exact
+refund with how it was worked out (`quantity × paid unit price`, with the discount rate when there was one). **Approve
+and refund** stays disabled until the manager ticks "I confirm the returned product has been physically received", and
+while the request is on its way. Cancel, Escape, the close button and a backdrop click send nothing. The dialog only
+calls the existing `POST /api/sales/returns/{id}/approve`; nothing is resent on its own:
+
+- 409 (decided meanwhile), 404 (gone), 401 (session over) or 403: the dialog closes, a fixed message is shown (never the
+  server's error body) and the queue is reloaded; a 401 also sends the manager to the login page.
+- 400 (CSRF token out of date): the token is refreshed and the dialog stays open, so the manager can confirm again.
+
+Because the endpoint is idempotent, a repeated or stale approval still restocks and refunds at most once. The pure
+rules are in `frontend/src/lib/return-approval.js` (tests next to it); `scripts/verify_admin_browser.py` checks the
+dialog in a browser against a mocked queue.
+
 ## Order history
 
 `GET /api/customer/orders` adds three fields to every order:
