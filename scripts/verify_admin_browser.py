@@ -222,7 +222,7 @@ def verify(url, assembly, executable=None):
             # Headless Chromium has no PDF viewer, so the tab's move to the PDF's blob address ends as a download
             # and the navigation is aborted (net::ERR_ABORTED). Either outcome shows the tab got the PDF.
             tab_downloads = []
-            watch_tab = lambda tab: tab.on("download", tab_downloads.append)
+            watch_tab = lambda tab: tab.on("download", lambda download: tab_downloads.append(download))
             page.context.on("page", watch_tab)
             with page.context.expect_page() as opened:
                 page.keyboard.press("Enter")
