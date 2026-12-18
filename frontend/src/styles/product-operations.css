@@ -54,3 +54,15 @@
 .admin-page .product-delivery-customer { display: grid; gap: 4px; min-width: 110px; overflow-wrap: anywhere; }
 .admin-page .product-delivery-customer strong { font: var(--type-label); }
 .admin-page .product-delivery-customer small { font: var(--type-caption); color: var(--muted); }
+
+/* SCRUM-232: View invoice and Download invoice on each delivery row. */
+.admin-page .product-delivery-actions { display: grid; gap: var(--space-sm); min-width: 150px; }
+.admin-page .product-delivery-invoice { display: grid; gap: var(--space-xs); padding-top: var(--space-sm); border-top: 1px solid var(--line); }
+/* Still the 44px touch target and the shared focus ring; a smaller label and padding keep the column inside 1280px. */
+.admin-page .product-delivery-invoice .ui-button { justify-content: flex-start; padding: 0 var(--space-sm); font: var(--type-label); white-space: nowrap; }
+.admin-page .product-delivery-invoice .ui-button[aria-disabled="true"] { opacity: 0.7; cursor: progress; }
+.admin-page .product-invoice-error { margin: 0; max-width: 22ch; font: var(--type-caption); color: var(--danger); white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .admin-page .product-invoice-error { max-width: none; } }
+/* The success line is for screen readers only; the new tab or the download is the visible result. */
+.admin-page .product-invoice-status { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 600px) { .admin-page .product-delivery-invoice .ui-button { width: 100%; } }

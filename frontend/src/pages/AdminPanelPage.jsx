@@ -11,6 +11,7 @@ import { useAuth } from "../auth/AuthProvider.jsx";
 import { useSessionExpiry } from "../auth/useSessionExpiry.js";
 import AdminShell from "../components/admin/AdminShell.jsx";
 import CatalogManagement from "../components/admin/CatalogManagement.jsx";
+import DeliveryInvoiceActions from "../components/admin/DeliveryInvoiceActions.jsx";
 import { CoinIcon, PercentIcon, RotateCcwIcon, TrendUpIcon, WalletIcon } from "../components/admin/icons.jsx";
 import InvoiceRow from "../components/admin/InvoiceRow.jsx";
 import KpiCard from "../components/admin/KpiCard.jsx";
@@ -142,7 +143,9 @@ const deliveryColumns = [
 function DeliveriesSection() {
   const { csrfToken, refreshCsrf } = useAuth();
   const read = useRequest(); const mutation = useRequest();
-  useSessionExpiry(read.error, mutation.error);
+  // SCRUM-232: an invoice that cannot be opened is explained on its row; it never changes a delivery. A 401 ends the session.
+  const [invoice, setInvoice] = useState(null);
+  useSessionExpiry(read.error, mutation.error, invoice?.error);
   const [items, setItems] = useState(null); const [cursor, setCursor] = useState(null);
   const [notice, setNotice] = useState(""); const [activeId, setActiveId] = useState(null);
   const busy = useRef(false);
@@ -178,17 +181,23 @@ function DeliveriesSection() {
   }
   const loading = read.status === "loading";
   const disabled = loading || mutation.status === "loading" || !!mutation.error || !!read.error;
-  const columns = [...deliveryColumns, { key: "action", header: "Next step", render: row => {
+  // SCRUM-232: the invoice buttons sit under the next step, so every action of a row stays visible at 1280px.
+  const columns = [...deliveryColumns, { key: "action", header: "Actions", render: row => {
     const action = deliveryAction(row);
-    return action ? <Button variant="secondary" disabled={disabled} onClick={() => advance(row)}>
-      {activeId === row.id ? "Updating…" : action.label}</Button> : <span className="product-complete">{row.status === "Delivered" ? "Complete" : "No action available"}</span>;
+    return <div className="product-delivery-actions">
+      {action ? <Button variant="secondary" disabled={disabled} onClick={() => advance(row)}>
+        {activeId === row.id ? "Updating…" : action.label}</Button> : <span className="product-complete">{row.status === "Delivered" ? "Complete" : "No action available"}</span>}
+      <DeliveryInvoiceActions delivery={row} onDone={message => setInvoice({ message })}
+        onError={(error, message) => setInvoice({ error, message })} />
+    </div>;
   } }];
   return <>
     <SectionHead title="Deliveries">Review addresses and items, then advance each confirmed delivery.</SectionHead>
     <ErrorState error={read.error} onRetry={() => load(0)} retrying={loading} />
     <ErrorState error={mutation.error} onRetry={() => load(0)} retrying={loading} />
     {notice && <p role="status" className="product-operation-notice">{notice}</p>}
-    <div className="product-table-tools"><p>Original purchase details · advance confirmed deliveries</p>
+    {invoice && !invoice.error && <p role="status" className="product-invoice-status">{invoice.message}</p>}
+    <div className="product-table-tools"><p>Original purchase details · advance confirmed deliveries · view or download each invoice</p>
       <Button variant="secondary" disabled={loading || mutation.status === "loading"} onClick={() => load(0)}>Refresh deliveries</Button></div>
     <Table columns={columns} rows={items ?? []} loading={loading && !items} caption="Deliveries"
       loadingLabel="Loading deliveries…" emptyText="No deliveries yet." />
