@@ -81,6 +81,11 @@ public class CatalogManagementMySqlTests(MySqlFixture fixture) : IClassFixture<M
         });
         Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
         Assert.Equal("HTTP watch", (await edit.Content.ReadFromJsonAsync<ManagedProduct>())!.Name);
+        // SCRUM-261: the edited values reach the shopper, with the distributor's name and contact.
+        var shown = (await guest.GetFromJsonAsync<OnlineStore.Dtos.ProductDetailDto>(publicDetail))!;
+        Assert.Equal(("HTTP watch", "H-1", "SN-WATCH-1", "Edited over HTTP."), (shown.Name, shown.Model, shown.SerialNumber, shown.Description));
+        Assert.Equal((1750m, 7, "3 years"), (shown.Price, shown.StockQuantity, shown.WarrantyStatus));
+        Assert.Equal("HTTP Distribution · http@example.com", shown.DistributorInformation);
         Assert.Equal(HttpStatusCode.Conflict, (await Send(manager, HttpMethod.Delete, $"{Root}/categories/{category.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Send(manager, HttpMethod.Delete, $"{Root}/products/{item.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await guest.GetAsync(publicDetail)).StatusCode);

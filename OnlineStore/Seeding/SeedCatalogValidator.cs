@@ -82,6 +82,8 @@ public static class SeedCatalogValidator
                 errors.Add($"Product {key} has no warranty status.");
             if (string.IsNullOrWhiteSpace(product.DistributorInformation))
                 errors.Add($"Product {key} has no distributor information.");
+            else if (product.DistributorInformation.Length > 150)
+                errors.Add($"Product {key} has distributor information over 150 characters (it is the distributor's name).");
 
             if (product.Price <= 0)
                 errors.Add($"Product {key} has an invalid price.");
