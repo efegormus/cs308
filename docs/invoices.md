@@ -119,13 +119,28 @@ at a time (SCRUM-153).
 ```
 
 The sales manager's **Invoices** screen (`/manage/invoices`) has From and To date fields. Both days
-are included and are the manager's own calendar days: the page sends local midnight of the first day
-up to local midnight after the last day. The chosen days stay in the address
+are included and are the manager's own calendar days (the browser's time zone): the page sends local
+midnight of the first day up to, but not including, local midnight after the last day, as UTC. For
+9 to 10 November 2026 in Turkey (UTC+3) that is `[2026-11-08T21:00:00Z, 2026-11-10T21:00:00Z)`. An
+invoice issued exactly at the first midnight is listed, one issued exactly at the last midnight
+belongs to the next day. Midnights come from the calendar, so a day with a clock change (23 or 25
+hours) is still one whole day, and managers in two time zones can see different invoices for the
+same dates. The chosen days stay in the address
 (`?from=2026-11-01&to=2026-11-30`); without them the screen shows the last 30 days. **Previous**
 and **Next** move between pages, and the page is kept in the address too (`&page=2`). Choosing new
 dates goes back to page 1. Each row shows the
 customer and has **Open** (the PDF in a new tab), **Print** (the browser's print dialog) and **PDF**
 (download).
+
+Dates that are not valid (reversed, not a real day, missing or more than 366 days apart), typed or in
+the address, show the reason under the fields, mark the wrong fields and send no request (SCRUM-260).
+A list is only shown under the dates it was loaded for: when other dates cannot be loaded, the old
+invoices and total disappear.
+
+**Open** and **PDF** fetch the file first, like the Deliveries screen (`frontend/src/lib/invoice-file.js`,
+`useInvoiceFile.js`). If that fails, the row says why and no broken tab stays open: 404 "was not
+found", 403 wrong role, 500 or 503 try again, a blocked pop-up "use PDF". A 401 opens the login page,
+which returns to the same dates.
 
 ## Library
 
@@ -145,6 +160,14 @@ cover the Deliveries screen buttons.
 included start and excluded end, ranges with an offset, order, pages and page limits, range validation,
 who can list invoices and inline PDFs. `frontend/src/lib/invoice-list.test.js` covers turning the
 picked days into the API range.
+`InvoiceListMySqlTests` (MySQL) checks invoices one microsecond before, at and after both edges of the
+range, and that a PDF keeps the paid prices after a later discount, price change and refund.
+`scripts/verify_invoices_browser.py` repeats this in a browser against the real API, database and PDF
+files, without mocks: two time zones, invalid dates in the address, keyboard use at 375 and 1280px, a
+PDF that is lost, cannot be written or is not found, and an ended session. It changes issue dates with
+SQL and damages one of its own PDF files, so it needs `--disposable-database` and refuses the
+development container `cs308-mysql-*`. It needs 6 of the 10 login/register attempts a minute and waits
+for `Retry-After` once if other checks used them up.
 
 ## Invoice email delivery (SCRUM-75)
 
