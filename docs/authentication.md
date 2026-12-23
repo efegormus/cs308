@@ -31,7 +31,9 @@ The existing Users table also holds the SCRUM-71 customer fields.
   a minute and try again." and counts the button down.
 - Every response carries `Content-Security-Policy` (scripts only from this origin, no framing via `frame-ancestors
   'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and `Referrer-Policy:
-  strict-origin-when-cross-origin` (`OnlineStore/Hosting/SecurityHeaders.cs`, SCRUM-214).
+  strict-origin-when-cross-origin` (`OnlineStore/Hosting/SecurityHeaders.cs`, SCRUM-214). `frame-src 'self' blob:`
+  lets our own page show a file it fetched in a frame, which Print on the Invoices screen needs (SCRUM-260). It does
+  not let anyone frame us, and `object-src 'none'` still blocks plugins.
 - Sessions use an encrypted/authenticated HttpOnly, SameSite=Lax cookie, a
   one-hour absolute lifetime, and no persistent “remember me” setting. Secure
   cookies are mandatory outside Development. Use HTTPS in real deployments.
