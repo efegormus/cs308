@@ -5,6 +5,8 @@ using OnlineStore.Data;
 using OnlineStore.Invoicing;
 using OnlineStore.Models;
 using OnlineStore.Purchasing;
+using OnlineStore.Pricing;
+using OnlineStore.Support;
 
 namespace OnlineStore.Seeding;
 
@@ -24,7 +26,9 @@ public static class DemoSeedCommand
         var outbox = scope.ServiceProvider.GetRequiredService<InvoiceEmailOutbox>();
         var directory = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", ".local", "db-redesign"));
         Directory.CreateDirectory(directory);
-        var credentialFile = Path.Combine(directory, "demo-accounts.json");
+        var credentialFile = app.Configuration["Demo:AccountsFile"]
+            ?? Environment.GetEnvironmentVariable("ONLINESTORE_DEMO_ACCOUNTS_FILE")
+            ?? Path.Combine(directory, "demo-accounts.json");
         var credentials = await DemoAccountCredentials.LoadAsync(credentialFile,
             Enum.GetNames<UserRole>().Select(role => role.ToLowerInvariant() + "@onlinestore.invalid")
                 .Append("reviewer@onlinestore.invalid"));
@@ -58,7 +62,7 @@ public static class DemoSeedCommand
         if (!await db.Discounts.AnyAsync(d => d.Name == "Demo electronics discount"))
         {
             db.Discounts.Add(new Discount { Name = "Demo electronics discount", CreatedByUserId = salesManager.Id,
-                Rate = .10m, StartsAt = DateTime.UtcNow.AddDays(-1), EndsAt = DateTime.UtcNow.AddDays(30),
+                Rate = .10m, StartsAt = reference.AddDays(-30), EndsAt = reference.AddDays(30),
                 Products = [new DiscountProduct { ProductId = phone.Id }] });
             await db.SaveChangesAsync();
         }
@@ -192,14 +196,14 @@ public static class DemoSeedCommand
         if (!await db.Conversations.AnyAsync(c => c.CustomerUserId == customer.Id))
         {
             var pdf = (await invoices.GetPdfAsync(delivered.Id, default))!;
-            var attachmentPath = Path.Combine(directory, "demo-support.pdf");
-            await File.WriteAllBytesAsync(attachmentPath, pdf.Content);
+            var storage = scope.ServiceProvider.GetRequiredService<IChatAttachmentStorage>();
+            var saved = await storage.SaveAsync(new MemoryStream(pdf.Content), "application/pdf", default);
             db.Conversations.Add(new Conversation { CustomerUserId = customer.Id, ClaimedByUserId = support.Id,
                 ClaimedAt = DateTime.UtcNow, Status = ConversationStatus.Active,
-                Messages = [new ChatMessage { SenderUserId = customer.Id, SenderKind = "Customer", Body = "Demo: a question about my invoice.",
-                    Attachments = [new ChatAttachment { ProtectedStorageKey = attachmentPath, OriginalFileName = "demo-invoice.pdf",
-                        ContentType = "application/pdf", SizeBytes = pdf.Content.Length, Sha256 = SHA256.HashData(pdf.Content) }] },
-                    new ChatMessage { SenderUserId = support.Id, SenderKind = "Agent", Body = "Demo: I can help with that." }] });
+                Messages = [new ChatMessage { SenderUserId = customer.Id, SenderKind = "Customer", Body = "A question about my invoice.",
+                    Attachments = [new ChatAttachment { ProtectedStorageKey = saved.Key, OriginalFileName = "invoice.pdf",
+                        ContentType = "application/pdf", SizeBytes = saved.Size, Sha256 = saved.Sha256 }] },
+                    new ChatMessage { SenderUserId = support.Id, SenderKind = "Agent", Body = "I can help with that." }] });
             await db.SaveChangesAsync();
         }
         var returnLine = returnOrder.OrderItems.Single();
@@ -236,7 +240,9 @@ public static class DemoSeedCommand
             db.Carts.Add(new Cart { UserId = customer.Id, Items = [new CartItem { ProductId = phone.Id, Quantity = 1 }] });
             await db.SaveChangesAsync();
         }
-        Console.WriteLine("Demo fixtures ready. Private login credentials: .local/db-redesign/demo-accounts.json");
+        foreach (var discountId in await db.Discounts.Where(d => d.Name == "Demo electronics discount" || d.Name == "Demo tablet discount").Select(d => d.Id).ToListAsync())
+            await new WishlistDiscountNotifier(db, scope.ServiceProvider.GetRequiredService<TimeProvider>()).NotifyAsync(discountId, default);
+        Console.WriteLine("Demo fixtures ready. Credentials are in the configured private demo account file.");
         return 0;
     }
 
