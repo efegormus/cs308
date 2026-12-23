@@ -46,7 +46,7 @@ The SKU is 1 to 64 characters without spaces and unique (409 when used). `name` 
 non-blank. The category must exist and the brand must exist and be active (400).
 
 A distributor is found by name, so all products of one distributor share one row. Saving a product with that name sets
-the distributor's contact text to the latest one entered.
+the distributor's contact text to the latest one entered. Customers see both as `Name · contact` (SCRUM-261).
 
 ## Stock (SCRUM-78)
 
@@ -75,4 +75,5 @@ is never retried by the client.
 `CatalogManagementTests` (in memory) covers validation, roles, conflicts, delete rules and paging.
 `CatalogManagementMySqlTests` covers the real routes, the role policy, CSRF and the SKU and name races on MySQL; it runs in
 the MySQL CI job and is skipped without `ONLINESTORE_TEST_MYSQL`. The screen's logic and API client are tested in
-`frontend/src/lib/catalog-management*.test.js`.
+`frontend/src/lib/catalog-management*.test.js`. `scripts/verify_product_fields_browser.py` creates and edits a product on
+the screen and checks it on the customer page.
