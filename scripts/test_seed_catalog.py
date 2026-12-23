@@ -101,6 +101,13 @@ class RequiredProductFieldTests(unittest.TestCase):
         self.assertTrue(all(isinstance(s, str) and s.strip() for s in serials))
         self.assertEqual(len(serials), len(set(serials)))
 
+    def test_no_customer_field_is_labelled_as_demo_data(self):
+        # SCRUM-261: customers see these values. Serials are the store's own codes, not manufacturer serials.
+        for product in PRODUCTS:
+            self.assertEqual(product['serialNumber'], 'SIESTA-' + product['seedKey'])
+            for field in ('name', 'model', 'serialNumber', 'description', 'warrantyStatus', 'distributorInformation'):
+                self.assertNotRegex(product[field], r'(?i)\bdemo\b', (product['seedKey'], field))
+
     def test_required_seed_values_are_not_missing(self):
         for product in PRODUCTS:
             for field in ('name', 'model', 'serialNumber', 'description', 'warrantyStatus', 'distributorInformation'):

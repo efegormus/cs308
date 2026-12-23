@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Data;
+using OnlineStore.Dtos;
 using OnlineStore.Models;
 using OnlineStore.Seeding;
 
@@ -119,6 +120,76 @@ public class SeedDataLoaderTests
         Assert.True((await check.Products.SingleAsync(p => p.Sku == "T-1")).IsActive);
         // A second run changes nothing more.
         Assert.Empty((await SeedDataLoader.PlanSyncAsync(check, next)).Deactivated);
+    }
+
+    // SCRUM-261: older seeds named distributors "Catalog distributor N" and kept the real name as contact text.
+    [Fact]
+    public async Task Sync_GivesGeneratedDistributorsTheirRealNameOnceAndKeepsManagerNames()
+    {
+        var name = Guid.NewGuid().ToString();
+        using (var db = OpenDb(name))
+        {
+            await SeedDataLoader.LoadAsync(db, SmallCatalog());
+            (await db.Distributors.SingleAsync()).Name = "Catalog distributor 2";
+            // Entered by a manager: one shares the seed's contact text, one looks generated but has its own contact.
+            var category = await db.Categories.FirstAsync();
+            foreach (var (sku, distributor) in new[]
+                     { ("M-1", new Distributor { Name = "Acme", ContactInfo = "Demo Distributor" }),
+                       ("M-2", new Distributor { Name = "Catalog distributor 9", ContactInfo = "sales@example.com" }) })
+                db.Products.Add(new Product { Sku = sku, Name = sku, Model = "M", SerialNumber = sku, Description = "D",
+                    Price = 5m, WarrantyStatus = "1 year", Distributor = distributor, Category = category });
+            await db.SaveChangesAsync();
+        }
+
+        async Task<Dictionary<string, string>> LabelsAsync()
+        {
+            using var db = OpenDb(name);
+            var skus = await db.Products.ToDictionaryAsync(p => p.Id, p => p.Sku);
+            return (await db.Products.Select(ProductDetailDto.FromProduct).ToListAsync())
+                .ToDictionary(p => skus[p.Id], p => p.DistributorInformation);
+        }
+        async Task<List<string>> RowsAsync()
+        {
+            using var db = OpenDb(name);
+            return await db.Distributors.OrderBy(d => d.Id).Select(d => d.Id + "|" + d.Name + "|" + d.ContactInfo).ToListAsync();
+        }
+
+        using (var db = OpenDb(name))
+        {
+            // The dry run reports the rename and writes nothing.
+            var plan = await SeedDataLoader.PlanSyncAsync(db, SmallCatalog());
+            Assert.Equal(new[] { "Catalog distributor 2 -> Demo Distributor" }, plan.RenamedDistributors);
+        }
+        Assert.Contains(await RowsAsync(), row => row.Contains("|Catalog distributor 2|"));
+
+        using (var db = OpenDb(name)) Assert.Single((await SeedDataLoader.SyncAsync(db, SmallCatalog())).RenamedDistributors);
+        var labels = await LabelsAsync(); var rows = await RowsAsync();
+        foreach (var sku in new[] { "P-1", "P-2", "T-1" }) Assert.Equal("Demo Distributor", labels[sku]);
+        Assert.Equal("Acme · Demo Distributor", labels["M-1"]);
+        Assert.Equal("Catalog distributor 9 · sales@example.com", labels["M-2"]);
+        Assert.Equal(3, rows.Count);
+
+        using (var db = OpenDb(name)) Assert.Empty((await SeedDataLoader.SyncAsync(db, SmallCatalog())).RenamedDistributors);
+        Assert.Equal(labels, await LabelsAsync());
+        Assert.Equal(rows, await RowsAsync());
+    }
+
+    [Fact]
+    public async Task Sync_WhenAManagerAlreadyUsesTheRealName_MovesSeedProductsThereWithoutRenaming()
+    {
+        var name = Guid.NewGuid().ToString();
+        using (var db = OpenDb(name))
+        {
+            await SeedDataLoader.LoadAsync(db, SmallCatalog());
+            (await db.Distributors.SingleAsync()).Name = "Catalog distributor 1";
+            db.Distributors.Add(new Distributor { Name = "Demo Distributor", ContactInfo = "desk@example.com" });
+            await db.SaveChangesAsync();
+            Assert.Empty((await SeedDataLoader.SyncAsync(db, SmallCatalog())).RenamedDistributors);
+        }
+
+        using var check = OpenDb(name);
+        Assert.Equal(new[] { "Catalog distributor 1", "Demo Distributor" }, await check.Distributors.OrderBy(d => d.Id).Select(d => d.Name).ToListAsync());
+        Assert.All(await check.Products.ToListAsync(), p => Assert.Equal("Demo Distributor", p.Distributor.Name));
     }
 
     [Fact]

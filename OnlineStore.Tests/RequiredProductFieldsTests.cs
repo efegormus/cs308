@@ -35,7 +35,17 @@ public class RequiredProductFieldsTests
     [Fact] public void DiscountMappingPreservesRequiredProductDetails()
     {
         var p=Product();var dto=ProductDetailDto.FromPricedProduct.Compile()(new PricedProduct{Product=p,Price=90,ListPrice=100,DiscountRate=.1m});
-        Assert.Equal(90,dto.Price);Assert.Equal(p.SerialNumber,dto.SerialNumber);Assert.Equal(p.WarrantyStatus,dto.WarrantyStatus);Assert.Equal(p.DistributorInformation,dto.DistributorInformation);
+        Assert.Equal(90,dto.Price);Assert.Equal(p.SerialNumber,dto.SerialNumber);Assert.Equal(p.WarrantyStatus,dto.WarrantyStatus);Assert.EndsWith(p.DistributorInformation,dto.DistributorInformation);
+    }
+    // SCRUM-261: the customer sees the distributor's name, not only its contact text, with and without a discount.
+    [Theory]
+    [InlineData("Acme Distribution", "acme@example.com", "Acme Distribution · acme@example.com")]
+    [InlineData("Siesta Distribution", "Siesta Distribution", "Siesta Distribution")]
+    public void DistributorShowsNameAndContactOnceInBothMappings(string name, string contact, string expected)
+    {
+        var p=Product();p.Distributor=new Distributor{Name=name,ContactInfo=contact};
+        Assert.Equal(expected,ProductDetailDto.FromProduct.Compile()(p).DistributorInformation);
+        Assert.Equal(expected,ProductDetailDto.FromPricedProduct.Compile()(new PricedProduct{Product=p,Price=90,ListPrice=100,DiscountRate=.1m}).DistributorInformation);
     }
     [Theory][InlineData(0,false)][InlineData(12,true)]
     public void StockQuantityRemainsVisibleEvenWhenSoldOut(int stock,bool available)

@@ -160,11 +160,15 @@
   display: flex; align-items: center; justify-content: center; gap: var(--space-sm);
   padding: var(--space-sm) var(--space-md); border-top: 1px solid var(--line);
 }
+.admin-page .admin-invoices-pages .ui-button[aria-disabled="true"] { opacity: 0.7; cursor: not-allowed; }
 .admin-page .admin-invoices-pages p { margin: 0; font: var(--type-body-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
 .admin-page .admin-link-button { padding: 0; border: 0; background: none; color: var(--link); font: inherit; text-decoration: none; cursor: pointer; }
+.admin-page .admin-invoice-actions .ui-button[aria-disabled="true"] { opacity: 0.7; cursor: progress; }
+/* Why a PDF could not be opened: its own line under the row (SCRUM-260). */
+.admin-page .admin-invoice-problem { flex-basis: 100%; margin: 0; color: var(--danger); text-align: end; overflow-wrap: anywhere; }
 .admin-page .admin-invoice-actions .ui-button { gap: var(--space-xxs); padding: 0 var(--space-sm); text-decoration: none; }
+.admin-page .admin-invoices .admin-invoice { flex-wrap: wrap; }
 @media (max-width: 720px) {
-  .admin-page .admin-invoices .admin-invoice { flex-wrap: wrap; }
   .admin-page .admin-invoice-actions { flex-basis: 100%; justify-content: flex-end; }
 }
 
