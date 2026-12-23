@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using OnlineStore.Accounts;
 using OnlineStore.Data;
 using OnlineStore.Invoicing;
@@ -269,6 +270,64 @@ public class InvoiceMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixtur
         Assert.Equal(bytes, await storage.ReadAsync(legacy.ProtectedDocumentKey, default));
     }
 
+    [MySqlFact]
+    public async Task MySql_SensitiveInputDoesNotEnterPaymentRowsResponsesOrApplicationLogs()
+    {
+        var users = await SeedAsync();
+        using var logs = new AuditLogs();
+        using var app = new InvoiceApplication(fixture, storageRoot, logs);
+        using var buyer = app.CreateClient();
+        using var other = app.CreateClient();
+        await Login(buyer, users.Buyer.Email); await Login(other, users.Other.Email);
+        var quote = (await buyer.GetFromJsonAsync<CheckoutQuote>("/api/customer/checkout"))!;
+        const string pan = "4242424242424242";
+        const string cvv = "987";
+        var result = await Post(buyer, "/api/customer/checkout", new CheckoutRequest(quote.CartId, Guid.NewGuid().ToString("D"), quote.QuoteToken,
+            new MockCard { Number = pan, SecurityCode = cvv, ExpiryMonth = 12, ExpiryYear = DateTime.UtcNow.Year + 1 }));
+        Assert.Equal(HttpStatusCode.Created, result.StatusCode);
+        var response = await result.Content.ReadAsStringAsync();
+        var receipt = System.Text.Json.JsonSerializer.Deserialize<PurchaseReceipt>(response, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        var denied = await other.GetAsync($"/api/customer/orders/{receipt.OrderId}/invoice");
+        Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+        Assert.Equal("no-store", denied.Headers.CacheControl!.ToString());
+        var profile = await buyer.GetAsync("/api/customer/profile");
+        var publicProducts = await buyer.GetAsync("/api/products");
+        var output = response + await denied.Content.ReadAsStringAsync() + await profile.Content.ReadAsStringAsync() + await publicProducts.Content.ReadAsStringAsync();
+        await using var db = fixture.Create();
+        var stored = await db.Users.AsNoTracking().SingleAsync(u => u.Id == users.Buyer.Id);
+        var otherStored = await db.Users.AsNoTracking().SingleAsync(u => u.Id == users.Other.Id);
+        Assert.NotEqual(Password, stored.PasswordHash);
+        Assert.NotEqual(stored.PasswordHash, otherStored.PasswordHash); // same password, independent salts
+        Assert.NotEqual(Microsoft.AspNetCore.Identity.PasswordVerificationResult.Failed,
+            new Microsoft.AspNetCore.Identity.PasswordHasher<User>().VerifyHashedPassword(stored, stored.PasswordHash, Password));
+        var columns = await db.Database.SqlQueryRaw<string>("SELECT COLUMN_NAME AS Value FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='Payments'").ToListAsync();
+        Assert.DoesNotContain(columns, name => (name.Contains("Card", StringComparison.OrdinalIgnoreCase) && name is not ("CardBrand" or "CardLast4")) || name.Contains("SecurityCode", StringComparison.OrdinalIgnoreCase) || name.Contains("Cvv", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("4242", await db.Database.SqlQueryRaw<string>("SELECT CardLast4 AS Value FROM Payments").SingleAsync());
+        var payment = JsonSerializer.Serialize(await db.Payments.AsNoTracking().Select(p => new { p.Id, p.ProviderReference, p.Amount, p.Status }).SingleAsync());
+        foreach (var secret in new[] { Password, pan, stored.PasswordHash })
+        {
+            Assert.DoesNotContain(secret, output);
+            Assert.DoesNotContain(secret, payment);
+            Assert.DoesNotContain(secret, string.Join("\n", logs.Messages));
+        }
+        Assert.DoesNotContain("securityCode", output, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("passwordHash", output, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("encryptionKey", output, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private sealed class AuditLogs : ILoggerProvider
+    {
+        public readonly System.Collections.Concurrent.ConcurrentQueue<string> Messages = new();
+        public ILogger CreateLogger(string name) => new Capture(Messages);
+        public void Dispose() { }
+        private sealed class Capture(System.Collections.Concurrent.ConcurrentQueue<string> messages) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+            public bool IsEnabled(LogLevel level) => true;
+            public void Log<TState>(LogLevel level, EventId id, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => messages.Enqueue(formatter(state, exception));
+        }
+    }
+
     private sealed class UnavailableStorage : IInvoiceStorage
     {
         public Task SaveAsync(string key, byte[] content, CancellationToken ct) => throw new IOException("Test storage unavailable");
@@ -286,11 +345,12 @@ public class InvoiceMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixtur
         return await client.SendAsync(request);
     }
 
-    private sealed class InvoiceApplication(MySqlFixture fixture, string storageRoot) : WebApplicationFactory<Program>
+    private sealed class InvoiceApplication(MySqlFixture fixture, string storageRoot, ILoggerProvider? logs = null) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Development");
+            if (logs is not null) builder.ConfigureLogging(logging => logging.AddProvider(logs));
             builder.UseSetting("ConnectionStrings:DefaultConnection", "Server=localhost;Database=unused;User ID=unused;Password=unused");
             builder.UseSetting("Invoices:StoragePath", storageRoot);
             builder.ConfigureServices(services =>
