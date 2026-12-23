@@ -224,7 +224,7 @@ public class ProductEndpointsTests
         Assert.Equal(1, product.CategoryId);
         Assert.Equal("Phones", product.CategoryName);
         Assert.Equal("Test warranty", product.WarrantyStatus);
-        Assert.Equal("Test distributor", product.DistributorInformation);
+        Assert.EndsWith(" · Test distributor", product.DistributorInformation);  // the fixture gives it a random name
         Assert.Equal("Google", product.BrandName);
         Assert.Equal(new[] { "Front view", "Back view" }, product.Images!.Select(image => image.AltText));
         Assert.Equal(new[] { "/images/pixel-main.jpg", "/images/pixel-back.jpg" }, product.Images!.Select(image => image.Url));
