@@ -42,6 +42,17 @@ public class SecurityHeadersTests
         Assert.DoesNotContain("script-src 'self' 'unsafe-inline'", policy);
     }
 
+    // SCRUM-260: Print shows the fetched invoice in a frame of our own page. Nothing else may be framed or embedded.
+    [Fact]
+    public void ThePolicy_LetsThePageFrameOnlyItselfAndItsOwnFiles()
+    {
+        var directives = SecurityHeaders.ContentSecurityPolicy.Split("; ");
+        Assert.Contains("frame-src 'self' blob:", directives);
+        Assert.Contains("object-src 'none'", directives);
+        Assert.Contains("frame-ancestors 'none'", directives);
+        Assert.Contains("default-src 'self'", directives);
+    }
+
     private static string Single(HttpResponseMessage response, string name) =>
         Assert.Single(response.Headers.GetValues(name));
 

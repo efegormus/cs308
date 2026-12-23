@@ -8,6 +8,8 @@ public static class SecurityHeaders
     //  - style-src 'unsafe-inline': React sets style="..." attributes (reveal delays, motion values); a nonce cannot cover attributes.
     //  - style-src / font-src Google Fonts: Poppins and Open Sans are loaded from fonts.googleapis.com / fonts.gstatic.com (index.html).
     //  - img-src https: http: data: product photos are http(s) URLs entered by the product manager (safeImageUrl allows both).
+    //  - frame-src blob: Print on the Invoices screen shows the fetched PDF in a hidden frame (SCRUM-260). It only lets our
+    //    page frame a file it made itself; who may frame us is frame-ancestors, which stays 'none'.
     // Scripts are 'self' only: no inline script, no eval. Framing is refused twice (frame-ancestors for current browsers,
     // X-Frame-Options for old ones).
     public const string ContentSecurityPolicy =
@@ -17,6 +19,7 @@ public static class SecurityHeaders
         "font-src 'self' https://fonts.gstatic.com data:; " +
         "img-src 'self' data: blob: https: http:; " +
         "connect-src 'self'; " +
+        "frame-src 'self' blob:; " +
         "object-src 'none'; " +
         "base-uri 'self'; " +
         "form-action 'self'; " +

@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { deliveryInvoiceError, deliveryInvoiceUrl, fetchDeliveryInvoice, invoiceFileName } from "./delivery-invoice.js";
+import { deliveryInvoiceError, deliveryInvoiceUrl, fetchDeliveryInvoice } from "./delivery-invoice.js";
+import { invoiceFileName } from "./invoice-file.js";
 
 const pdf = (headers = {}) => new Response(new Uint8Array([37, 80, 68, 70]), {
   status: 200, headers: { "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename=INV-2026-000801.pdf', ...headers }
@@ -86,7 +87,8 @@ test("the Deliveries screen puts the invoice buttons on every row and explains i
   assert.match(actions, /<Button variant="secondary" onClick=\{\(\) => run\("view"\)\}/);
   assert.match(actions, /<Button variant="secondary" onClick=\{\(\) => run\("download"\)\}/);
   assert.doesNotMatch(actions, /\sdisabled=/);
-  assert.ok(actions.indexOf('window.open("", "_blank")') < actions.indexOf("await fetchDeliveryInvoice"));
+  const hook = readFileSync(new URL("../components/admin/useInvoiceFile.js", import.meta.url), "utf8");
+  assert.ok(hook.indexOf("openTab(title)") > 0 && hook.indexOf("openTab(title)") < hook.indexOf("await load("));
   // The removed duplicate deliveries page stays a redirect.
   const old = readFileSync(new URL("../pages/DeliveriesPage.jsx", import.meta.url), "utf8");
   assert.match(old, /<Navigate to="\/manage\/deliveries" replace \/>/);

@@ -207,10 +207,25 @@ jobs:
           ConnectionStrings__DefaultConnection: Server=127.0.0.1;Port=3306;Database=onlinestore;User ID=onlinestore;Password=${{ env.MYSQL_APP_PASSWORD }}
         run: python3 scripts/verify_admin_browser.py --url http://127.0.0.1:5200 --operator-assembly "$RUNNER_TEMP/published-app/OnlineStore.dll"
 
+      - name: Verify the required product fields from the manager form to the customer page
+        env:
+          ConnectionStrings__DefaultConnection: Server=127.0.0.1;Port=3306;Database=onlinestore;User ID=onlinestore;Password=${{ env.MYSQL_APP_PASSWORD }}
+        run: python3 scripts/verify_product_fields_browser.py --url http://127.0.0.1:5200 --operator-assembly "$RUNNER_TEMP/published-app/OnlineStore.dll" --disposable-database
+
       - name: Verify wishlist discounts, partial returns and refund-aware reports
         env:
           ConnectionStrings__DefaultConnection: Server=127.0.0.1;Port=3306;Database=onlinestore;User ID=onlinestore;Password=${{ env.MYSQL_APP_PASSWORD }}
         run: python3 scripts/verify_returns_browser.py --url http://127.0.0.1:5200 --operator-assembly "$RUNNER_TEMP/published-app/OnlineStore.dll" --smtp-api-url http://127.0.0.1:8025
+
+      # Real API, database and PDF files: it moves its own invoices to the edges of a date range with SQL.
+      - name: Verify the sales manager's invoice list by date range
+        env:
+          ConnectionStrings__DefaultConnection: Server=127.0.0.1;Port=3306;Database=onlinestore;User ID=onlinestore;Password=${{ env.MYSQL_APP_PASSWORD }}
+        run: >
+          python3 scripts/verify_invoices_browser.py --url http://127.0.0.1:5200
+          --operator-assembly "$RUNNER_TEMP/published-app/OnlineStore.dll"
+          --invoice-storage "$RUNNER_TEMP/published-app/App_Data/invoices"
+          --mysql-container ci-mysql --disposable-database
 
       - name: Verify live support with a guest, a customer and two agents
         env:
