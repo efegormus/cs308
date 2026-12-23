@@ -6,6 +6,8 @@ namespace OnlineStore.Dtos;
 
 // What the product detail API returns (section 5.1 of docs/api-contract-catalog.md).
 // SKU, cost and isActive stay internal. Serial number is part of the required public product contract.
+// DistributorInformation is "Name · contact", or the name alone when both are the same text (SCRUM-261). EF Core
+// translates each mapping to SQL, so the rule is written out in both of them.
 public record ProductDetailDto(
     long Id,
     string Name,
@@ -40,7 +42,8 @@ public record ProductDetailDto(
             product.CategoryId,
             product.Category.Name,
             product.WarrantyStatus,
-            product.Distributor.ContactInfo,
+            product.Distributor.Name == product.Distributor.ContactInfo ? product.Distributor.Name
+                : product.Distributor.Name + " · " + product.Distributor.ContactInfo,
             product.Brand != null && product.Brand.IsActive ? product.Brand.Name : null,
             product.Images.OrderBy(image => image.SortOrder).ThenBy(image => image.Id)
                 .Select(image => new ProductImageDto(image.StorageKey, image.AltText)).ToList(), product.Price, 0m, product.SerialNumber);
@@ -50,7 +53,8 @@ public record ProductDetailDto(
             priced.Price, priced.Product.StockQuantity, priced.Product.StockQuantity > 0,
             priced.Product.Images.Where(i => i.IsPrimary).OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(i => i.StorageKey).FirstOrDefault(),
             priced.Product.CategoryId, priced.Product.Category.Name, priced.Product.WarrantyStatus,
-            priced.Product.Distributor.ContactInfo,
+            priced.Product.Distributor.Name == priced.Product.Distributor.ContactInfo ? priced.Product.Distributor.Name
+                : priced.Product.Distributor.Name + " · " + priced.Product.Distributor.ContactInfo,
             priced.Product.Brand != null && priced.Product.Brand.IsActive ? priced.Product.Brand.Name : null,
             priced.Product.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.Id)
                 .Select(i => new ProductImageDto(i.StorageKey, i.AltText)).ToList(), priced.ListPrice, priced.DiscountRate, priced.Product.SerialNumber);

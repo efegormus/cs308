@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Data;
 using OnlineStore.Models;
@@ -8,7 +9,9 @@ namespace OnlineStore.Seeding;
 public sealed record SeedResult(int CategoriesAdded, int ProductsAdded);
 
 // What a catalog sync would do or did, by SKU: products to add, to update in place, and to hide (IsActive = false).
-public sealed record SyncPlan(IReadOnlyList<string> Added, IReadOnlyList<string> Updated, IReadOnlyList<string> Deactivated);
+// RenamedDistributors lists the generated distributor names that get their real name, as "old -> new".
+public sealed record SyncPlan(IReadOnlyList<string> Added, IReadOnlyList<string> Updated, IReadOnlyList<string> Deactivated,
+    IReadOnlyList<string> RenamedDistributors);
 
 public static class SeedDataLoader
 {
@@ -50,7 +53,7 @@ public static class SeedDataLoader
             category.Parent = seedCategory.ParentCode is null ? null : categoriesByCode[seedCategory.ParentCode];
             if (seedCategory.ParentCode is null) category.ParentId = null;
         }
-        var distributors = await db.Distributors.ToDictionaryAsync(d => d.ContactInfo, cancellationToken);
+        var distributors = await DistributorsBySeedTextAsync(db, cancellationToken);
         var brands = await db.Brands.ToDictionaryAsync(b => b.Name, cancellationToken);
         var definitions = await db.AttributeDefinitions.Include(d => d.Category).ToListAsync(cancellationToken);
 
@@ -82,7 +85,34 @@ public static class SeedDataLoader
     // Old demo products that are no longer in the seed file are hidden, never deleted (their SKUs start with this).
     public const string RetiredSkuPrefix = "DEMO-";
 
-    // Which products SyncAsync would add, update and hide. Reads only.
+    // Older seeds stored the distributor only as contact text and generated its name: "Catalog distributor 1", 2, ...
+    private static bool HasGeneratedName(Distributor distributor) =>
+        Regex.IsMatch(distributor.Name, @"^Catalog distributor [0-9]+\z");
+
+    // The distributor each seed text means: the one with that name, else an older row with a generated name and that
+    // contact text. A distributor a manager entered is only ever matched by its name.
+    private static async Task<Dictionary<string, Distributor>> DistributorsBySeedTextAsync(
+        StoreDbContext db, CancellationToken cancellationToken)
+    {
+        var rows = await db.Distributors.OrderBy(d => d.Id).ToListAsync(cancellationToken);
+        var result = new Dictionary<string, Distributor>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in rows) result.TryAdd(row.Name, row);
+        foreach (var row in rows.Where(HasGeneratedName)) result.TryAdd(row.ContactInfo, row);
+        return result;
+    }
+
+    // The rows with a generated name whose contact text is still a seed distributor: that text is their real name.
+    // Skipped when the name is taken (names are unique); the seed's products then move to the row that has it.
+    private static async Task<List<Distributor>> DistributorsToRenameAsync(
+        StoreDbContext db, SeedCatalog catalog, CancellationToken cancellationToken)
+    {
+        var seedNames = catalog.Products.Select(p => p.DistributorInformation).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var rows = await db.Distributors.OrderBy(d => d.Id).ToListAsync(cancellationToken);
+        var taken = rows.Select(d => d.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return rows.Where(d => HasGeneratedName(d) && seedNames.Contains(d.ContactInfo) && taken.Add(d.ContactInfo)).ToList();
+    }
+
+    // Which products SyncAsync would add, update and hide, and which distributors it would rename. Reads only.
     public static async Task<SyncPlan> PlanSyncAsync(
         StoreDbContext db, SeedCatalog catalog, CancellationToken cancellationToken = default)
     {
@@ -94,14 +124,16 @@ public static class SeedDataLoader
             catalog.Products.Select(p => p.SeedKey).Where(existingSkus.Contains).ToList(),
             existing.Where(p => p.IsActive && !seedSkus.Contains(p.Sku)
                     && p.Sku.StartsWith(RetiredSkuPrefix, StringComparison.OrdinalIgnoreCase))
-                .Select(p => p.Sku).OrderBy(sku => sku, StringComparer.Ordinal).ToList());
+                .Select(p => p.Sku).OrderBy(sku => sku, StringComparer.Ordinal).ToList(),
+            (await DistributorsToRenameAsync(db, catalog, cancellationToken)).Select(d => $"{d.Name} -> {d.ContactInfo}").ToList());
     }
 
     // Brings an existing database in line with the seed file without deleting any product: missing products are
     // added, products whose SKU is in the seed get its name, description, price, stock, pictures and
     // specifications (their ID stays, so orders, ratings and comments keep pointing at them; order items keep
     // their own purchase-time name and price), and old demo products (RetiredSkuPrefix) not in the seed are hidden.
-    // Only the updated products' old ProductImage and ProductAttributeValue rows are replaced.
+    // Only the updated products' old ProductImage and ProductAttributeValue rows are replaced. Distributors with a
+    // generated name get their real name (SCRUM-261); names a manager entered stay as they are.
     public static async Task<SyncPlan> SyncAsync(
         StoreDbContext db, SeedCatalog catalog, CancellationToken cancellationToken = default)
     {
@@ -110,6 +142,9 @@ public static class SeedDataLoader
             ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
         try
         {
+            foreach (var distributor in await DistributorsToRenameAsync(db, catalog, cancellationToken))
+                distributor.Name = distributor.ContactInfo;
+            await db.SaveChangesAsync(cancellationToken);
             await LoadAsync(db, catalog, cancellationToken);
 
             var updated = new HashSet<string>(plan.Updated, StringComparer.OrdinalIgnoreCase);
@@ -128,7 +163,7 @@ public static class SeedDataLoader
 
             var categories = await db.Categories.ToDictionaryAsync(c => c.Name, StringComparer.OrdinalIgnoreCase, cancellationToken);
             var context = new ProductContext(
-                await db.Distributors.ToDictionaryAsync(d => d.ContactInfo, cancellationToken),
+                await DistributorsBySeedTextAsync(db, cancellationToken),
                 await db.Brands.ToDictionaryAsync(b => b.Name, cancellationToken),
                 await db.AttributeDefinitions.Include(d => d.Category).ToListAsync(cancellationToken),
                 catalog.Categories.ToDictionary(c => c.Code, c => categories[c.Name], StringComparer.OrdinalIgnoreCase));
@@ -167,7 +202,7 @@ public static class SeedDataLoader
     {
         if (!context.Distributors.TryGetValue(seedProduct.DistributorInformation, out var distributor))
         {
-            distributor = new Distributor { Name = "Catalog distributor " + (context.Distributors.Count + 1), ContactInfo = seedProduct.DistributorInformation };
+            distributor = new Distributor { Name = seedProduct.DistributorInformation, ContactInfo = seedProduct.DistributorInformation };
             context.Distributors.Add(seedProduct.DistributorInformation, distributor);
         }
         Brand? brand = null;

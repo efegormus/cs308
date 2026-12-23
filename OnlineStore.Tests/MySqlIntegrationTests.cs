@@ -15,6 +15,15 @@ public sealed class MySqlFactAttribute : FactAttribute
     }
 }
 
+public sealed class MySqlTheoryAttribute : TheoryAttribute
+{
+    public MySqlTheoryAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ONLINESTORE_TEST_MYSQL")))
+            Skip = "Set ONLINESTORE_TEST_MYSQL to a disposable local database ending in _tests.";
+    }
+}
+
 // These tests delete rows, so the fixture refuses every database except a local *_tests database.
 public sealed class MySqlFixture : IAsyncLifetime
 {

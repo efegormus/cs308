@@ -266,12 +266,12 @@ field is visible today.
 | `sku` | VARCHAR(64), unique | Yes | No (internal; the seed key is used as SKU) |
 | `name` | VARCHAR(200) | Yes | `/api/catalog`, `/api/products` |
 | `model` | VARCHAR(100) | Yes | `/api/products/{id}` |
-| `serialNumber` | VARCHAR(100) | Yes | No (see open question in section 5) |
+| `serialNumber` | VARCHAR(100) | Yes | `/api/products/{id}` |
 | `description` | TEXT | Required when active; nullable for drafts | `/api/catalog`, `/api/products` |
 | `stockQuantity` (quantity in stock) | INT, `>= 0`, default 0 | Yes | `/api/catalog`, `/api/products` |
 | `price` | DECIMAL(18,2), `>= 0` | Yes | `/api/catalog`, `/api/products` |
 | `warrantyStatus` | VARCHAR(100) | Yes | `/api/products/{id}` |
-| `distributorInformation` | VARCHAR(500) | Yes | `/api/products/{id}` |
+| `distributorInformation` | `Distributors.Name` VARCHAR(150) and `ContactInfo` VARCHAR(500) | Yes | `/api/products/{id}`, as `Name · contact` |
 | `imageUrl` | VARCHAR(2048) | No | `/api/catalog`, `/api/products` |
 | `isActive` | TINYINT(1), default true | Yes | No (used as a filter: inactive products are hidden) |
 | `cost` | DECIMAL(18,2), `>= 0`, nullable | No | **Never public.** Used for profit and loss only. When empty, the effective cost is 50% of the price (`Product.EffectiveCost`, not stored). |
@@ -295,12 +295,13 @@ are merged.
 This endpoint is now in the code and used by the React product page (`/product`); the behavior below is what it does.
 
 - `{id}` must be an integer. Unknown or inactive product: `404`. Database failure: `503`.
-- Response fields: `id`, `name`, `model`, `description`, `price`,
+- Response fields: `id`, `name`, `model`, `serialNumber`, `description`, `price`,
   `stockQuantity`, `inStock`, `imageUrl`, `categoryId`, `categoryName`,
   `warrantyStatus`, `distributorInformation`, `brandName`, and `images`
   (ordered objects with `url` and nullable `altText`). Cost and SKU are not returned.
-- Decision: the serial number is **not** returned to customers. It identifies
-  one physical unit and is only needed by the product manager.
+- The serial number is returned: it is one of the required product fields.
+- `distributorInformation` is `Name · contact`, or the name alone when both are the
+  same text (SCRUM-261).
 
 ### 5.2 Search: `search` (SCRUM-50, implemented)
 
@@ -404,7 +405,7 @@ details or SQL. The page shows a retry button for failed catalog requests.
 ## 8. Schema compatibility
 
 The APIs project safe response DTOs from the redesigned schema and do not expose
-SKU, serial number, internal cost, account password or encryption fields. No
+SKU, internal cost, account password or encryption fields. No
 database migration is required for these contracts.
 
 ## 9. History

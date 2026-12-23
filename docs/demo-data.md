@@ -6,7 +6,8 @@ prices, costs, serial numbers, model names, warranty and distributor details.
 The products are real retail models (Apple, Samsung, Google, Sony, Lenovo and others), several of
 them in more than one colour; their names, model names, colours and specifications follow the
 manufacturers. Prices and stock are sample values, and serial numbers, costs (about 70% of the
-price), warranty and distributor details are demo data.
+price), warranty and distributor details are demo data. Serial numbers are the store's own codes
+(`SIESTA-<seed key>`), not manufacturer serial numbers.
 
 A department lists its subcategories' products too, so a product sits in the most specific category that
 fits it: every phone is in Smartphones (shown under Phones as well), the Android tablets are in Android
@@ -36,7 +37,10 @@ products, updates the products whose SKU is in the seed in place (name, descript
 pictures and specifications; the ID stays, so orders, ratings and comments keep pointing at them, and
 order items keep their own purchase-time name and price) and hides (`IsActive = false`) the old
 `DEMO-` products that are no longer in the seed. No product is deleted; only the updated products' old
-picture and specification rows are replaced. Back up the database first.
+picture and specification rows are replaced. Prices and stock of all seeded products go back to the seed
+values, so changes made by a sales or product manager are lost. Distributors that an older seed named
+`Catalog distributor N` get their real name; names a manager entered stay (SCRUM-261). Back up the
+database first.
 
 ## Initialize
 

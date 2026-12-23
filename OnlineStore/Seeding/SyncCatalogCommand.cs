@@ -5,7 +5,7 @@ namespace OnlineStore.Seeding;
 
 // `dotnet run --project OnlineStore -- --sync-catalog [--dry-run]`: brings an existing development database in line
 // with SeedData/seed-products.json without deleting products (see SeedDataLoader.SyncAsync). With --dry-run it only
-// prints which SKUs would be added, updated and hidden.
+// prints which SKUs would be added, updated and hidden, and which distributors would be renamed.
 public static class SyncCatalogCommand
 {
     public const string Flag = "--sync-catalog";
@@ -42,6 +42,7 @@ public static class SyncCatalogCommand
             Console.WriteLine($"{verb} add {plan.Added.Count}: {string.Join(", ", plan.Added)}");
             Console.WriteLine($"{verb} update {plan.Updated.Count}: {string.Join(", ", plan.Updated)}");
             Console.WriteLine($"{verb} hide {plan.Deactivated.Count}: {string.Join(", ", plan.Deactivated)}");
+            Console.WriteLine($"{verb} rename {plan.RenamedDistributors.Count} distributor(s): {string.Join(", ", plan.RenamedDistributors)}");
             Console.WriteLine(dryRun ? "Dry run: nothing was written." : "Catalog sync finished; no product was deleted.");
             return 0;
         }
