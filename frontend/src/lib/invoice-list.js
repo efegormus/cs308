@@ -2,6 +2,7 @@
 // Pure apart from fetch, so Node can test it. The manager picks calendar days in their own time zone; the API gets the
 // half-open range [first day 00:00, the day after the last day 00:00) as UTC timestamps.
 import { dayKey } from "./admin-format.js";
+import { fetchInvoiceFile, invoiceFileError } from "./invoice-file.js";
 
 export const DEFAULT_RANGE_DAYS = 30;
 export const MAXIMUM_RANGE_DAYS = 366;
@@ -32,6 +33,22 @@ export function parsePage(value) {
 /** The PDF of one invoice for a sales manager. Only this address is used, whatever a response says. */
 export function invoicePdfUrl(orderId) {
   return `/api/sales/invoices/${orderId}`;
+}
+
+/** Fetches one listed invoice's PDF: { blob, fileName }, or throws { status } or { kind } (invoice-file.js). */
+export async function fetchInvoicePdf(orderId, { inline = false, signal } = {}) {
+  if (!id(orderId)) throw { kind: "invalid-request" };
+  return fetchInvoiceFile(`${invoicePdfUrl(orderId)}${inline ? "?inline=true" : ""}`, orderId, { signal });
+}
+
+/** What the sales manager reads under the row when its PDF cannot be opened (SCRUM-260). */
+export function invoicePdfError(error, invoiceNumber) {
+  return invoiceFileError(error, {
+    missing: `The PDF of invoice ${invoiceNumber} was not found. Reload the page and try again.`,
+    forbidden: "Only sales managers can open these invoices.",
+    blocked: `Your browser blocked the new tab for invoice ${invoiceNumber}. Allow pop-ups for this site or use PDF.`,
+    unreadable: `The PDF of invoice ${invoiceNumber} could not be read. Please try again.`
+  });
 }
 
 // A "2026-11-28" day as local midnight, or null when it is not a real calendar day.

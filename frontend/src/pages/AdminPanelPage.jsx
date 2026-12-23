@@ -400,6 +400,9 @@ function InvoicesSection() {
   const range = useMemo(() => invoiceRange(days.from, days.to), [days.from, days.to]);
   const load = useCallback(({ signal }) => fetchInvoiceList({ ...range, page, signal }), [range, page]);
   const { data: loaded, error, loading, retry } = useResource(load);
+  // SCRUM-260: a PDF that cannot be opened is explained on its row; a 401 ends the session like any other request.
+  const [file, setFile] = useState(null);
+  useSessionExpiry(file?.error);
   const [draft, setDraft] = useState(days);
   const [formError, setFormError] = useState(null);
   const data = formError ? null : loaded;
@@ -450,9 +453,11 @@ function InvoicesSection() {
           <p>{plural(group.count, "invoice")} · {formatMoney(group.total)}</p>
         </div>
         <ul className="admin-invoice-list">
-          {group.invoices.map(invoice => <InvoiceRow key={invoice.orderId} invoice={invoice} actions />)}
+          {group.invoices.map(invoice => <InvoiceRow key={invoice.orderId} invoice={invoice} actions
+            onDone={message => setFile({ message })} onError={error => setFile({ error })} />)}
         </ul>
       </section>)}
+      <p role="status" className="ui-visually-hidden">{file?.message}</p>
       {data && data.totalPages > 1 && groups.length > 0 && <nav className="admin-invoices-pages" aria-label="Invoice pages">
         <Button variant="secondary" disabled={loading || data.page <= 1} onClick={() => goToPage(data.page - 1)}>Previous</Button>
         <p aria-live="polite">Page {data.page} of {data.totalPages}</p>

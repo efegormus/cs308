@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaultInvoiceDays, fetchInvoiceList, invoicePdfUrl, invoiceRange, isInvoiceList, parsePage } from "./invoice-list.js";
+import { defaultInvoiceDays, fetchInvoiceList, fetchInvoicePdf, invoicePdfError, invoicePdfUrl, invoiceRange, isInvoiceList, parsePage } from "./invoice-list.js";
 
 process.env.TZ = "Europe/Istanbul";
 
@@ -56,6 +56,32 @@ test("a page from the address is a whole number from 1, anything else is page 1"
 
 test("the PDF address is the sales manager's invoice download", () => {
   assert.equal(invoicePdfUrl(801), "/api/sales/invoices/801");
+});
+
+test("fetchInvoicePdf asks for the row's own PDF and passes a failure on", async t => {
+  const calls = [];
+  const pdf = () => new Response(new Uint8Array([37, 80, 68, 70]), { headers: {
+    "Content-Type": "application/pdf", "Content-Disposition": "attachment; filename=INV-2026-000801.pdf" } });
+  let answer = pdf;
+  t.mock.method(globalThis, "fetch", async url => { calls.push(url); return answer(); });
+  assert.equal((await fetchInvoicePdf(801, { inline: true })).blob.size, 4);
+  assert.equal((await fetchInvoicePdf(801)).fileName, "INV-2026-000801.pdf");
+  assert.deepEqual(calls, ["/api/sales/invoices/801?inline=true", "/api/sales/invoices/801"]);
+  for (const status of [401, 404, 500]) {
+    answer = () => new Response(null, { status });
+    await assert.rejects(fetchInvoicePdf(801), error => error.status === status);
+  }
+  await assert.rejects(fetchInvoicePdf(0), { kind: "invalid-request" });
+});
+
+test("a PDF that cannot be opened is explained with its invoice number", () => {
+  const number = "INV-2026-000801";
+  assert.match(invoicePdfError({ status: 404 }, number), /INV-2026-000801 was not found/);
+  assert.match(invoicePdfError({ status: 401 }, number), /session ended/);
+  assert.match(invoicePdfError({ status: 403 }, number), /Only sales managers/);
+  assert.match(invoicePdfError({ kind: "popup-blocked" }, number), /blocked the new tab for invoice INV-2026-000801/);
+  assert.match(invoicePdfError({ kind: "invalid-response" }, number), /could not be read/);
+  assert.match(invoicePdfError({ status: 500 }, number), /could not be completed/);
 });
 
 test("fetchInvoiceList sends the range and refuses an unexpected body", async t => {
