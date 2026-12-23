@@ -35,7 +35,7 @@ import { fetchDeliveries, transitionDelivery } from "../lib/purchase-api.js";
 import { formatPrice } from "../lib/product-display.js";
 import { discountTiming } from "../lib/discount-cards.js";
 import { groupInvoicesByDay, invoiceSummary } from "../lib/invoice-groups.js";
-import { defaultInvoiceDays, fetchInvoiceList, invoiceRange, parsePage } from "../lib/invoice-list.js";
+import { calendarDay, defaultInvoiceDays, fetchInvoiceList, invoiceRange, isListOfRange, parsePage } from "../lib/invoice-list.js";
 import { fetchProfitReport, hasTrend } from "../lib/profit-report.js";
 import { DEFAULT_DAYS, OVERVIEW_PERIODS, overviewPeriods, parseDays, percentChange } from "../lib/sales-overview.js";
 import { useRequest } from "../lib/useRequest.js";
@@ -49,15 +49,16 @@ const day = value => formatDay(value);
 /** A decision's loading state is bounded like every request (useRequest's 15s): after it the buttons come back. */
 const DECISION_TIMEOUT_MS = 15000;
 
-// Loads one resource when the section opens; a 401 ends the session.
+// Loads one resource when the section opens; a 401 ends the session. Without a fetcher (null) nothing is requested.
 function useResource(fetcher) {
   const read = useRequest();
   const [data, setData] = useState(null);
   useSessionExpiry(read.error);
   const load = useCallback(async () => {
+    if (!fetcher) { read.cancel(); return; }
     const result = await read.run(({ signal }) => fetcher({ signal }));
     if (result.status === "success") setData(result.data);
-  }, [read.run, fetcher]);
+  }, [read.run, read.cancel, fetcher]);
   useEffect(() => { void load(); return () => read.cancel(); }, [load, read.cancel]);
   return { data, setData, error: read.error, loading: read.status === "loading", retry: load };
 }
@@ -388,32 +389,39 @@ function SalesOverview({ dashboard, days, periods, onDays }) {
 const invoiceSkeleton = [{ key: "invoice", header: "Invoice" }, { key: "total", header: "Total", align: "end" }];
 
 // The invoices issued between two days, grouped by the manager's own calendar day (SCRUM-172, SCRUM-86). The days
-// live in the URL (?from=2026-11-01&to=2026-11-30; the last 30 days when left out or not valid), so a filtered list
-// can be refreshed and shared. The list comes one page at a time (?page=2, SCRUM-153); count and total come from the
+// live in the URL (?from=2026-11-01&to=2026-11-30; the last 30 days when left out), so a filtered list can be refreshed
+// and shared. Days that are not valid, typed or from the URL, are explained and nothing is requested or listed
+// (SCRUM-260). The list comes one page at a time (?page=2, SCRUM-153); count and total come from the
 // API and cover every page.
 function InvoicesSection() {
   const [params, setParams] = useSearchParams();
   const fallback = useMemo(() => defaultInvoiceDays(), []);
-  const asked = { from: params.get("from") ?? fallback.from, to: params.get("to") ?? fallback.to };
-  const days = invoiceRange(asked.from, asked.to).error ? fallback : asked;
+  const days = { from: params.get("from") ?? fallback.from, to: params.get("to") ?? fallback.to };
   const page = parsePage(params.get("page"));
   const range = useMemo(() => invoiceRange(days.from, days.to), [days.from, days.to]);
-  const load = useCallback(({ signal }) => fetchInvoiceList({ ...range, page, signal }), [range, page]);
+  const load = useMemo(() => range.error ? null : ({ signal }) => fetchInvoiceList({ from: range.from, to: range.to, page, signal }),
+    [range, page]);
   const { data: loaded, error, loading, retry } = useResource(load);
   // SCRUM-260: a PDF that cannot be opened is explained on its row; a 401 ends the session like any other request.
   const [file, setFile] = useState(null);
   useSessionExpiry(file?.error);
-  const [draft, setDraft] = useState(days);
-  const [formError, setFormError] = useState(null);
-  const data = formError ? null : loaded;
-  useEffect(() => setDraft(days), [days.from, days.to]);
+  const [draft, setDraft] = useState({ from: calendarDay(days.from), to: calendarDay(days.to) });
+  const [refused, setRefused] = useState(null); // The dates of the last Show, when they were not valid.
+  const wrong = refused ?? (range.error ? range : null);
+  // A list is only shown under its own dates: not after an error and not while other dates load.
+  const data = !wrong && !error && isListOfRange(loaded, range) ? loaded : null;
+  useEffect(() => { setDraft({ from: calendarDay(days.from), to: calendarDay(days.to) }); setRefused(null); }, [days.from, days.to, page]);
+  const fields = useRef(null);
   const groups = useMemo(() => groupInvoicesByDay(data?.invoices ?? []), [data]);
 
   const apply = event => {
     event.preventDefault();
     const checked = invoiceRange(draft.from, draft.to);
-    setFormError(checked.error ?? null);
-    if (checked.error) return;
+    setRefused(checked.error ? checked : null);
+    if (checked.error) {
+      fields.current.elements[checked.fields[0]].focus();
+      return;
+    }
     // New dates start again from page 1.
     setParams(draft.from === fallback.from && draft.to === fallback.to ? {} : { from: draft.from, to: draft.to }, { replace: true });
   };
@@ -423,18 +431,24 @@ function InvoicesSection() {
     setParams(query);
   };
 
+  const field = name => ({
+    type: "date", name, value: draft[name], invalid: !!wrong?.fields.includes(name), "aria-describedby": wrong ? "invoices-error" : undefined,
+    onChange: event => { const { value } = event.target; setDraft(current => ({ ...current, [name]: value })); }
+  });
+  // aria-disabled, not disabled, so keyboard focus stays on the pressed button while a page loads.
+  const pageButton = (label, target, off) => <Button variant="secondary" aria-disabled={loading || off || undefined}
+    onClick={() => { if (!loading && !off) goToPage(target); }}>{label}</Button>;
+
   return <>
     <SectionHead title="Invoices">Every invoice issued between two dates, newest first.</SectionHead>
     <ErrorState error={error} onRetry={retry} retrying={loading} />
-    <section className="admin-card admin-invoices" aria-labelledby="invoices-summary">
+    <section className="admin-card admin-invoices" aria-label="Invoice list">
       <div className="admin-invoices-bar">
-        <form className="admin-invoices-tools" onSubmit={apply} aria-label="Invoice dates" noValidate>
-          <Input type="date" label="From" value={draft.from} max={draft.to || undefined}
-            onChange={event => setDraft(current => ({ ...current, from: event.target.value }))} />
-          <Input type="date" label="To" value={draft.to} min={draft.from || undefined}
-            onChange={event => setDraft(current => ({ ...current, to: event.target.value }))} />
-          <Button type="submit" variant="secondary" disabled={loading}>{loading ? "Loading…" : "Show"}</Button>
-          {formError && <p className="ui-field-error admin-invoices-error" role="alert">{formError}</p>}
+        <form ref={fields} className="admin-invoices-tools" onSubmit={apply} aria-label="Invoice dates" noValidate>
+          <Input label="From" max={draft.to || undefined} {...field("from")} />
+          <Input label="To" min={draft.from || undefined} {...field("to")} />
+          <Button type="submit" variant="secondary">{loading ? "Loading…" : "Show"}</Button>
+          {wrong && <p id="invoices-error" className="ui-field-error admin-invoices-error" role="alert">{wrong.error}</p>}
         </form>
         {data && <p id="invoices-summary" className="admin-invoices-sum" aria-live="polite">
           <b>{plural(data.count, "invoice")}</b> · <b>{formatMoney(data.total)}</b>
@@ -459,10 +473,10 @@ function InvoicesSection() {
       </section>)}
       <p role="status" className="ui-visually-hidden">{file?.message}</p>
       {data && data.totalPages > 1 && groups.length > 0 && <nav className="admin-invoices-pages" aria-label="Invoice pages">
-        <Button variant="secondary" disabled={loading || data.page <= 1} onClick={() => goToPage(data.page - 1)}>Previous</Button>
+        {pageButton("Previous", data.page - 1, data.page <= 1)}
         <p aria-live="polite">Page {data.page} of {data.totalPages}</p>
-        <Button variant="secondary" disabled={loading || data.page >= data.totalPages} onClick={() => goToPage(data.page + 1)}>Next</Button>
-        <Button variant="secondary" disabled={loading || data.page >= data.totalPages} onClick={() => goToPage(data.totalPages)}>Go to the last page</Button>
+        {pageButton("Next", data.page + 1, data.page >= data.totalPages)}
+        {pageButton("Go to the last page", data.totalPages, data.page >= data.totalPages)}
       </nav>}
     </section>
   </>;

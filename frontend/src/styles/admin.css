@@ -160,6 +160,7 @@
   display: flex; align-items: center; justify-content: center; gap: var(--space-sm);
   padding: var(--space-sm) var(--space-md); border-top: 1px solid var(--line);
 }
+.admin-page .admin-invoices-pages .ui-button[aria-disabled="true"] { opacity: 0.7; cursor: not-allowed; }
 .admin-page .admin-invoices-pages p { margin: 0; font: var(--type-body-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
 .admin-page .admin-link-button { padding: 0; border: 0; background: none; color: var(--link); font: inherit; text-decoration: none; cursor: pointer; }
 .admin-page .admin-invoice-actions .ui-button[aria-disabled="true"] { opacity: 0.7; cursor: progress; }

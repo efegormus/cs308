@@ -60,6 +60,16 @@ function localMidnight(day) {
   return value.getFullYear() === year && value.getMonth() === month - 1 && value.getDate() === date ? value : null;
 }
 
+/** The day itself, or "" when it is not a real calendar day, so a date field never gets a value it cannot show. */
+export function calendarDay(day) {
+  return localMidnight(day) ? day : "";
+}
+
+/** Whether a loaded list belongs to this range; the API repeats the range it answered. */
+export function isListOfRange(list, range) {
+  return !!list && !range.error && Date.parse(list.from) === Date.parse(range.from) && Date.parse(list.to) === Date.parse(range.to);
+}
+
 /** The default filter: the last 30 calendar days, today included, as { from, to } "YYYY-MM-DD" days. */
 export function defaultInvoiceDays(now = new Date(), days = DEFAULT_RANGE_DAYS) {
   const first = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days - 1));
@@ -68,15 +78,17 @@ export function defaultInvoiceDays(now = new Date(), days = DEFAULT_RANGE_DAYS) 
 
 /**
  * Turns the two picked days (both included) into the API's range, or explains what is wrong:
- * { from, to } with ISO UTC timestamps, or { error }.
+ * { from, to } with ISO UTC timestamps, or { error, fields } with the fields ("from", "to") to correct.
+ * Midnights come from the local calendar, not from adding 24 hours, so a day with a clock change (23 or 25 hours) is
+ * still one whole day.
  */
 export function invoiceRange(fromDay, toDay) {
   const first = localMidnight(fromDay);
   const last = localMidnight(toDay);
-  if (!first || !last) return { error: "Choose a start and an end date." };
-  if (last < first) return { error: "The end date must be on or after the start date." };
+  if (!first || !last) return { error: "Choose a start and an end date.", fields: [!first && "from", !last && "to"].filter(Boolean) };
+  if (last < first) return { error: "The end date must be on or after the start date.", fields: ["from", "to"] };
   const end = new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1);
-  if (end - first > MAXIMUM_RANGE_DAYS * 24 * 60 * 60 * 1000) return { error: `Choose at most ${MAXIMUM_RANGE_DAYS} days.` };
+  if (end - first > MAXIMUM_RANGE_DAYS * 24 * 60 * 60 * 1000) return { error: `Choose at most ${MAXIMUM_RANGE_DAYS} days.`, fields: ["from", "to"] };
   return { from: first.toISOString(), to: end.toISOString() };
 }
 

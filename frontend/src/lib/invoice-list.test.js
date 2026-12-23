@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaultInvoiceDays, fetchInvoiceList, fetchInvoicePdf, invoicePdfError, invoicePdfUrl, invoiceRange, isInvoiceList, parsePage } from "./invoice-list.js";
+import { calendarDay, defaultInvoiceDays, fetchInvoiceList, fetchInvoicePdf, invoicePdfError, invoicePdfUrl, invoiceRange, isInvoiceList, isListOfRange, parsePage } from "./invoice-list.js";
 
 process.env.TZ = "Europe/Istanbul";
 
@@ -42,6 +42,36 @@ test("a missing, impossible, reversed or too long range explains itself", () => 
   assert.match(invoiceRange("2026-11-15", "2026-11-09").error, /on or after/);
   assert.match(invoiceRange("2025-01-01", "2026-11-15").error, /at most 366 days/);
   assert.equal(invoiceRange("2025-11-15", "2026-11-15").error, undefined);
+});
+
+test("a refused range names the fields to correct", () => {
+  assert.deepEqual(invoiceRange("abc", "2026-11-15").fields, ["from"]);
+  assert.deepEqual(invoiceRange("2026-11-15", "").fields, ["to"]);
+  assert.deepEqual(invoiceRange("2026-02-30", "x").fields, ["from", "to"]);
+  assert.deepEqual(invoiceRange("2026-11-15", "2026-11-09").fields, ["from", "to"]);
+});
+
+test("a day from the address is kept only when a date field can show it", () => {
+  assert.equal(calendarDay("2026-11-15"), "2026-11-15");
+  for (const value of ["2026-02-30", "abc", "", null, "2026-1-5"]) assert.equal(calendarDay(value), "", String(value));
+});
+
+test("a day with a clock change is still one whole local day", () => {
+  const zone = process.env.TZ;
+  process.env.TZ = "America/New_York";
+  try {
+    // 8 March 2026 has 23 hours there, 1 November 2026 has 25.
+    assert.deepEqual(invoiceRange("2026-03-08", "2026-03-08"), { from: "2026-03-08T05:00:00.000Z", to: "2026-03-09T04:00:00.000Z" });
+    assert.deepEqual(invoiceRange("2026-11-01", "2026-11-01"), { from: "2026-11-01T04:00:00.000Z", to: "2026-11-02T05:00:00.000Z" });
+  } finally { process.env.TZ = zone; }
+});
+
+test("a list is shown only under the dates it was loaded for", () => {
+  const range = { from: "2026-11-08T21:00:00.000Z", to: "2026-11-15T21:00:00.000Z" };
+  assert.equal(isListOfRange(list(), range), true);
+  assert.equal(isListOfRange(list(), { ...range, to: "2026-11-16T21:00:00.000Z" }), false);
+  assert.equal(isListOfRange(null, range), false);
+  assert.equal(isListOfRange(list(), { error: "no", fields: [] }), false);
 });
 
 test("the default filter is the last 30 days with today", () => {
