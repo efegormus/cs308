@@ -36,12 +36,13 @@ export async function fetchInvoiceFile(url, orderId, { signal } = {}) {
 }
 
 /** What the manager reads when a PDF cannot be shown. Each screen passes its own words for what differs. */
-export function invoiceFileError(error, { missing, forbidden, blocked, unreadable }) {
+export function invoiceFileError(error, { missing, forbidden, blocked, unreadable, unprintable }) {
   const status = error?.status;
   if (status === 404) return missing;
   if (status === 401) return "Your session ended. Log in again to open the invoice.";
   if (status === 403) return forbidden;
   if (error?.kind === "popup-blocked") return blocked;
+  if (error?.kind === "print-blocked" && unprintable) return unprintable;
   if (error?.kind === "invalid-response") return unreadable;
   return normalizeRequestError(error).message;
 }

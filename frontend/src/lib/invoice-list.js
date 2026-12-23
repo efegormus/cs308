@@ -47,7 +47,8 @@ export function invoicePdfError(error, invoiceNumber) {
     missing: `The PDF of invoice ${invoiceNumber} was not found. Reload the page and try again.`,
     forbidden: "Only sales managers can open these invoices.",
     blocked: `Your browser blocked the new tab for invoice ${invoiceNumber}. Allow pop-ups for this site or use PDF.`,
-    unreadable: `The PDF of invoice ${invoiceNumber} could not be read. Please try again.`
+    unreadable: `The PDF of invoice ${invoiceNumber} could not be read. Please try again.`,
+    unprintable: `Your browser could not print invoice ${invoiceNumber}. Use Open and print it from there.`
   });
 }
 

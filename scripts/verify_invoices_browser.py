@@ -67,7 +67,7 @@ def verify(url, assembly, storage, change_one, executable=None):
     emails = {who: f"invoices-{who}-{suffix}@example.com" for who in ("buyer", "sales", "pm")}
 
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=True, **({"executable_path": executable} if executable else {}))
+        browser = playwright.chromium.launch(headless=True, **({"executable_path": executable} if executable else {"channel": "chromium"}))
         contexts = {who: browser.new_context(viewport={"width": 1280, "height": 900}, timezone_id="Europe/Istanbul",
                                              accept_downloads=True) for who in emails}
 
@@ -265,6 +265,32 @@ def verify(url, assembly, storage, change_one, executable=None):
             assert file.is_file() and without_issue_date(rebuilt) == without_issue_date(original), pdf_text(rebuilt)
             assert printed in pdf_text(rebuilt)
             print("PASS: after a 50% discount and a refund the PDF, stored or rebuilt, still shows the paid price and total")
+
+            # Print: the real PDF loads in one hidden frame under the server's own security policy. A headless browser has
+            # no print dialog, so only window.print is replaced, by a counter; the dialog itself was checked by hand.
+            printing = contexts["sales"].new_page()
+            printing.add_init_script("""
+                window.print = () => top.postMessage("printed", "*");
+                if (top === window) {
+                  window.prints = 0; window.kept = new Set();
+                  addEventListener("message", event => { if (event.data === "printed") prints += 1; });
+                  const create = URL.createObjectURL.bind(URL), revoke = URL.revokeObjectURL.bind(URL);
+                  URL.createObjectURL = blob => { const url = create(blob); kept.add(url); return url; };
+                  URL.revokeObjectURL = url => { kept.delete(url); revoke(url); };
+                }""")
+            watch(printing)
+            fetched = []
+            printing.on("request", lambda request: fetched.append(request.url) if request.url.endswith("?inline=true") else None)
+            printing.goto(address)
+            shows(printing, "last", "start")
+            for count, name in enumerate(("last", "start"), 1):
+                printing.get_by_role("button", name=f"Print invoice {invoices[name]['number']}", exact=True).dblclick()
+                printing.wait_for_function("count => prints === count", arg=count)
+                expect(printing.locator("iframe")).to_have_count(1)
+                assert len(fetched) == count and printing.evaluate("() => kept.size") == 1, "frames or blob addresses pile up"
+            expect(printing.get_by_role("alert")).to_have_count(0)
+            printing.close()
+            print("PASS: Print loads the real PDF in one frame; a double click prints once and the old blob address is revoked")
 
             # 5. Failures are explained on the row and no broken tab stays open.
             def fails(message):

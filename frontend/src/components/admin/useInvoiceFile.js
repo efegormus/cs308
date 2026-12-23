@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { printPdf } from "./printPdf.js";
 
 // A blob address is kept for a minute: long enough for the new tab or the download to read it.
 const KEEP_BLOB_MS = 60000;
@@ -35,10 +36,10 @@ function save({ blob, fileName }) {
   keepFor(url);
 }
 
-const actions = { view: showInTab, download: save };
+const actions = { view: showInTab, download: save, print: printPdf };
 
 /**
- * One row's invoice buttons (SCRUM-232, SCRUM-260): run("view") or run("download"), one at a time.
+ * One row's invoice buttons (SCRUM-232, SCRUM-260): run("view"), run("download") or run("print"), one at a time.
  * View opens the tab during the click (browsers block tabs opened later), then fills it once the PDF has arrived;
  * if the PDF cannot be loaded the tab is closed again and `problem` holds the reason. onError also lets the page end
  * an expired session.

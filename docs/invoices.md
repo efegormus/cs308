@@ -67,8 +67,8 @@ stored snapshots, so its content stays the same. The storage key is never sent t
 
 All answers are `application/pdf` with `Cache-Control: no-store`. They are sent as a download
 (`Content-Disposition: attachment`). The two staff endpoints also take `?inline=true`, which sends
-`Content-Disposition: inline` with the same file name, so the browser shows the PDF in a tab or in a
-hidden frame for printing (SCRUM-86).
+`Content-Disposition: inline` with the same file name, so the browser shows the PDF instead of saving it
+(SCRUM-86).
 
 ## Invoices on the Deliveries screen (SCRUM-232)
 
@@ -141,6 +141,12 @@ invoices and total disappear.
 `useInvoiceFile.js`). If that fails, the row says why and no broken tab stays open: 404 "was not
 found", 403 wrong role, 500 or 503 try again, a blocked pop-up "use PDF". A 401 opens the login page,
 which returns to the same dates.
+
+**Print** fetches the file the same way and prints it from a hidden frame with a `blob:` address, which
+the security policy allows with `frame-src 'self' blob:` (`components/admin/printPdf.js`). The API's own
+address cannot be framed (`frame-ancestors 'none'`). There is never more than one frame: a double click is
+ignored, and the frame and its blob address are removed when the dialog closes, when another invoice is
+printed, or after a minute. If the browser refuses, the row suggests Open.
 
 ## Library
 

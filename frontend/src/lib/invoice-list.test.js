@@ -110,6 +110,7 @@ test("a PDF that cannot be opened is explained with its invoice number", () => {
   assert.match(invoicePdfError({ status: 401 }, number), /session ended/);
   assert.match(invoicePdfError({ status: 403 }, number), /Only sales managers/);
   assert.match(invoicePdfError({ kind: "popup-blocked" }, number), /blocked the new tab for invoice INV-2026-000801/);
+  assert.match(invoicePdfError({ kind: "print-blocked" }, number), /could not print invoice INV-2026-000801. Use Open/);
   assert.match(invoicePdfError({ kind: "invalid-response" }, number), /could not be read/);
   assert.match(invoicePdfError({ status: 500 }, number), /could not be completed/);
 });
