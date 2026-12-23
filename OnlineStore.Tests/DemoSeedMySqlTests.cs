@@ -8,6 +8,7 @@ using OnlineStore.Invoicing;
 using OnlineStore.Models;
 using OnlineStore.Purchasing;
 using OnlineStore.Seeding;
+using OnlineStore.Support;
 
 namespace OnlineStore.Tests;
 
@@ -29,6 +30,10 @@ public class DemoSeedMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixtu
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions {
                 EnvironmentName = "Development", ContentRootPath = Path.Combine(root, "OnlineStore") });
             builder.Logging.ClearProviders();
+            var credentialFile = Path.Combine(root, "private-state", "demo-accounts.json");
+            builder.Configuration["Demo:AccountsFile"] = credentialFile;
+            var attachmentStorage = new FileChatAttachmentStorage(Path.Combine(root, "chat-files"), Path.Combine(root, "OnlineStore", "wwwroot"));
+            builder.Services.AddSingleton<IChatAttachmentStorage>(attachmentStorage);
             builder.Services.AddScoped<StoreDbContext>(_ => fixture.Create());
             builder.AddStoreAccounts();
             builder.Services.AddSingleton(TimeProvider.System);
@@ -95,7 +100,18 @@ public class DemoSeedMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixtu
                 Assert.Equal(1, requested.OrderItem.ReturnRequestedQuantity); Assert.Equal(0, requested.OrderItem.RefundedQuantity);
                 Assert.True(await db.Products.AnyAsync(p => p.StockQuantity == 0 && p.IsActive && p.Price > 0));
                 Assert.True(await db.Conversations.AnyAsync(c => c.Status == ConversationStatus.Waiting && c.ClaimedByUserId == null));
-                Assert.True(await db.ChatAttachments.AnyAsync());
+                var attachment = await db.ChatAttachments.SingleAsync();
+                Assert.DoesNotContain(Path.DirectorySeparatorChar.ToString(), attachment.ProtectedStorageKey);
+                var conversation = await db.ChatMessages.Where(m => m.Id == attachment.ChatMessageId).Select(m => m.ConversationId).SingleAsync();
+                var downloaded = await new ChatAttachmentService(db, new ChatService(db, TimeProvider.System), attachmentStorage, TimeProvider.System,
+                    Microsoft.Extensions.Logging.Abstractions.NullLogger<ChatAttachmentService>.Instance)
+                    .DownloadAsync(new ChatActor(demoCustomerId, null), conversation, attachment.Id, default);
+                Assert.NotNull(downloaded); await using var stream = downloaded.Content;
+                using var bytes = new MemoryStream(); await stream.CopyToAsync(bytes);
+                Assert.True(bytes.ToArray().AsSpan().StartsWith("%PDF"u8));
+                var bought = await db.OrderItems.Include(i => i.Order).SingleAsync(i => i.Order.OrderNumber == "DEMO-DELIVERED-001");
+                Assert.True(bought.UnitPrice < bought.ListUnitPrice);
+                Assert.True(await db.InvoiceEmailDeliveries.AnyAsync(e => e.Kind == "WishlistDiscount"));
                 var dates = await db.Orders.Select(o => o.PurchasedAt!.Value.Date).Distinct().ToListAsync();
                 Assert.True(dates.Count >= 4);
                 Assert.Equal(2, await db.Discounts.CountAsync()); Assert.Equal(3, await db.WishlistItems.CountAsync());
@@ -124,7 +140,7 @@ public class DemoSeedMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixtu
                     OrderItemId = live.Id, Body = "Customer-written during the live demo", ApprovalStatus = ApprovalStatus.Pending });
                 await db.SaveChangesAsync();
             }
-            var credentialFile = Path.Combine(root, ".local", "db-redesign", "demo-accounts.json");
+            Assert.False(File.Exists(Path.Combine(root, ".local", "db-redesign", "demo-accounts.json")));
             var originalCredentials = await File.ReadAllTextAsync(credentialFile);
             Assert.Equal(0, await DemoSeedCommand.RunAsync(app));
             Assert.Equal(originalCredentials, await File.ReadAllTextAsync(credentialFile));
