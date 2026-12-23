@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using OnlineStore.Hosting;
 
 namespace OnlineStore.Invoicing;
 
@@ -14,9 +15,9 @@ public sealed partial class FileInvoiceStorage : IInvoiceStorage
 {
     private readonly string root;
 
-    public FileInvoiceStorage(string root)
+    public FileInvoiceStorage(string root, string? webRoot = null)
     {
-        this.root = Path.GetFullPath(root);
+        this.root = PrivateStoragePaths.OutsideWebRoot(root, webRoot ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot"));
         Directory.CreateDirectory(this.root);
     }
 
