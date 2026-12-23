@@ -8,13 +8,17 @@ public static class ReactHosting
     public static void AddReactHosting(this IServiceCollection services) =>
         services.Configure<RouteOptions>(options => options.ConstraintMap["spa"] = typeof(SpaPathConstraint));
 
+    public static string DistRoot(IWebHostEnvironment environment, IConfiguration configuration)
+    {
+        var configured = configuration["Frontend:DistPath"];
+        var published = Path.Combine(environment.ContentRootPath, "wwwroot", "spa");
+        return Path.GetFullPath(!string.IsNullOrWhiteSpace(configured) ? configured
+            : Directory.Exists(published) ? published : Path.Combine(environment.ContentRootPath, "..", "frontend", "dist"));
+    }
+
     public static void UseReactHosting(this WebApplication app)
     {
-        var configured = app.Configuration["Frontend:DistPath"];
-        var published = Path.Combine(app.Environment.ContentRootPath, "wwwroot", "spa");
-        var root = Path.GetFullPath(!string.IsNullOrWhiteSpace(configured) ? configured
-            : Directory.Exists(published) ? published
-            : Path.Combine(app.Environment.ContentRootPath, "..", "frontend", "dist"));
+        var root = DistRoot(app.Environment, app.Configuration);
         if (Directory.Exists(root))
         {
             var files = new PhysicalFileProvider(root);

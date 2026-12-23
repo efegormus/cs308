@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using OnlineStore.Purchasing;
+using OnlineStore.Hosting;
 
 namespace OnlineStore.Support;
 
@@ -20,11 +21,7 @@ public sealed partial class FileChatAttachmentStorage : IChatAttachmentStorage
     private readonly string root;
     public FileChatAttachmentStorage(string directory, string publicDirectory)
     {
-        root = Path.GetFullPath(directory);
-        var publicRoot = Path.GetFullPath(publicDirectory).TrimEnd(Path.DirectorySeparatorChar);
-        if (root.Equals(publicRoot, StringComparison.OrdinalIgnoreCase)
-            || root.StartsWith(publicRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Chat attachments must be stored outside the public web directory.");
+        root = PrivateStoragePaths.OutsideWebRoot(directory, publicDirectory);
     }
 
     public async Task<StoredChatFile> SaveAsync(Stream source, string contentType, CancellationToken ct)

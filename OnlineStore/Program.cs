@@ -61,7 +61,9 @@ builder.Services.AddSignalR(options => { options.MaximumReceiveMessageSize = 819
 builder.Services.AddScoped<ChatService>();
 builder.Services.AddScoped<ChatAttachmentService>();
 builder.Services.AddSingleton<IChatAttachmentStorage>(new FileChatAttachmentStorage(
-    builder.Configuration["ChatAttachments:StoragePath"] ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "chat-attachments"),
+    PrivateStoragePaths.OutsideWebRoot(
+        builder.Configuration["ChatAttachments:StoragePath"] ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "chat-attachments"),
+        ReactHosting.DistRoot(builder.Environment, builder.Configuration)),
     builder.Environment.WebRootPath ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot")));
 builder.Services.AddScoped<ICheckoutPaymentGateway, MockPaymentGateway>();
 builder.Services.AddScoped<CheckoutService>();
@@ -78,8 +80,10 @@ builder.Services.AddScoped<PricingService>();
 builder.Services.AddScoped<CatalogManagementService>();
 // Invoice PDFs live outside wwwroot (SCRUM-74).
 var invoiceRoot = builder.Configuration["Invoices:StoragePath"];
-builder.Services.AddSingleton<IInvoiceStorage>(new FileInvoiceStorage(string.IsNullOrWhiteSpace(invoiceRoot)
-    ? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "invoices") : invoiceRoot));
+builder.Services.AddSingleton<IInvoiceStorage>(new FileInvoiceStorage(PrivateStoragePaths.OutsideWebRoot(string.IsNullOrWhiteSpace(invoiceRoot)
+    ? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "invoices") : invoiceRoot,
+    ReactHosting.DistRoot(builder.Environment, builder.Configuration)),
+    builder.Environment.WebRootPath ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot")));
 builder.Services.AddScoped<InvoiceService>();
 builder.Services.AddScoped<InvoiceListService>();
 builder.Services.AddScoped<InvoiceEmailOutbox>();
