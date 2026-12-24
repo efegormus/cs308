@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HubConnectionBuilder, LogLevel } from "@microsoft/signalr";
 import {
-  hubErrorNote, isSessionLoss, mergeMessages, nextCursor, parseChat, parseChats, parseContext, parseMessage
+  hubErrorNote, isClosed, isSessionLoss, mergeMessages, missedChats, nextCursor, noteMessageTime, parseChat, parseChats, parseContext, parseMessage
 } from "../lib/support-chat.js";
 
 const RETRY_DELAYS = [0, 2000, 5000, 10000, 20000, 30000];
@@ -26,6 +26,8 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
   const [notice, setNotice] = useState(null);
   const hub = useRef(null);
   const selected = useRef(null);
+  const seen = useRef(new Map()); // the newest message time known for each chat, to notice what a lost connection missed
+  const contextOf = useRef(null); // the chat whose customer is shown
   const lostRef = useRef(onSessionLost);
   lostRef.current = onSessionLost;
 
@@ -62,9 +64,13 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
         after = nextCursor(result);
       }
       setAssigned({ state: "ready", chats });
+      const missed = missedChats(seen.current, chats, selected.current);
+      if (missed.length > 0) setUnread(previous => new Set([...previous, ...missed]));
+      return chats;
     } catch (error) {
       if (isSessionLoss(error)) lostRef.current?.();
       setAssigned(previous => ({ ...previous, state: "error" }));
+      return [];
     }
   }, []);
 
@@ -74,6 +80,7 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
       const result = await hub.current.invoke("History", id, cursor);
       if (selected.current !== id) return; // another conversation was opened meanwhile
       const messages = (result?.messages ?? []).map(parseMessage).filter(Boolean);
+      for (const message of messages) noteMessageTime(seen.current, id, message.sentAt);
       setThread(previous => ({ state: "ready", messages: mergeMessages(previous.messages, messages) }));
       cursor = Number.isSafeInteger(result?.nextAfterId) ? result.nextAfterId : null;
     }
@@ -81,9 +88,12 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
 
   const loadContext = useCallback(async id => {
     setContext({ state: "loading", data: null });
+    contextOf.current = null;
     try {
       const data = parseContext(await hub.current.invoke("CustomerContext", id));
-      if (selected.current === id) setContext(data ? { state: "ready", data } : { state: "error", data: null });
+      if (selected.current !== id) return;
+      contextOf.current = data ? id : null;
+      setContext(data ? { state: "ready", data } : { state: "error", data: null });
     } catch (error) {
       if (selected.current !== id) return;
       if (isSessionLoss(error)) lostRef.current?.();
@@ -95,6 +105,7 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
     selected.current = id;
     setSelectedId(id);
     setThread({ state: id === null ? "idle" : "loading", messages: [] });
+    contextOf.current = null;
     setContext({ state: "idle", data: null }); // the previous customer's data is gone before the next one's arrives
     setNotice(null);
     if (id === null) return;
@@ -110,6 +121,25 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
     }
   }, [fail, loadContext, loadHistory]);
 
+  // Runs on every new connection: the server forgets the queue watch and all rooms with the old one. The agent joins every
+  // active chat, not only the open one, so a message in any of them shows the unread mark. The list is read again after
+  // joining, for a message that arrived between the first read and the join. Joining twice is harmless.
+  const subscribe = useCallback(async () => {
+    const connected = hub.current;
+    await connected.invoke("WatchQueue");
+    const [, chats] = await Promise.all([loadQueue(), loadAssigned()]);
+    const active = chats.filter(chat => !isClosed(chat));
+    if (active.length > 0) {
+      await Promise.allSettled(active.map(chat => connected.invoke("Join", chat.id)));
+      await loadAssigned();
+    }
+    const id = selected.current;
+    if (id === null) return;
+    await connected.invoke("Join", id);
+    await loadHistory(id, 0); // merging by server id removes the duplicates
+    if (selected.current === id && contextOf.current !== id) loadContext(id); // the chat was opened while offline
+  }, [loadAssigned, loadContext, loadHistory, loadQueue]);
+
   useEffect(() => {
     const connectionToHub = new HubConnectionBuilder().withUrl("/hubs/support")
       .withAutomaticReconnect(RETRY_DELAYS).configureLogging(LogLevel.None).build();
@@ -120,6 +150,7 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
     connectionToHub.on("Message", (conversationId, raw) => {
       const message = parseMessage(raw);
       if (!message) return;
+      noteMessageTime(seen.current, conversationId, message.sentAt);
       if (conversationId === selected.current) setThread(previous => ({ state: "ready", messages: mergeMessages(previous.messages, [message]) }));
       else if (message.sender !== "Agent") setUnread(previous => new Set(previous).add(conversationId));
     });
@@ -132,20 +163,11 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
     connectionToHub.on("Claimed", refresh);
     connectionToHub.on("Closed", refresh);
 
-    const watch = async () => {
-      await connectionToHub.invoke("WatchQueue");
-      await Promise.all([loadQueue(), loadAssigned()]);
-    };
     connectionToHub.onreconnecting(() => setConnection("reconnecting"));
     connectionToHub.onreconnected(async () => {
       setConnection("connected");
       try {
-        await watch();
-        const id = selected.current;
-        if (id !== null) {
-          await connectionToHub.invoke("Join", id); // the room membership is lost with the old connection
-          await loadHistory(id, 0); // History after a reconnect; merging by server id removes the duplicates
-        }
+        await subscribe();
       } catch (error) { fail(error, "Reconnecting"); }
     });
     connectionToHub.onclose(error => {
@@ -157,7 +179,7 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
     connectionToHub.start().then(async () => {
       if (disposed) return;
       setConnection("connected");
-      await watch();
+      await subscribe();
     }).catch(error => {
       if (disposed) return;
       setConnection("closed");
@@ -171,7 +193,7 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
       selected.current = null;
       connectionToHub.stop();
     };
-  }, [fail, loadAssigned, loadHistory, loadQueue]);
+  }, [fail, loadQueue, subscribe]);
 
   const claim = useCallback(async id => {
     setNotice(null);
@@ -193,6 +215,7 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
   const send = useCallback(async (id, body) => {
     try {
       const message = parseMessage(await hub.current.invoke("Send", id, body));
+      if (message) noteMessageTime(seen.current, id, message.sentAt);
       if (message && selected.current === id) setThread(previous => ({ state: "ready", messages: mergeMessages(previous.messages, [message]) }));
       return true;
     } catch (error) {
@@ -202,6 +225,7 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
   }, [fail]);
 
   const addMessage = useCallback((id, message) => {
+    noteMessageTime(seen.current, id, message.sentAt);
     if (selected.current === id) setThread(previous => ({ state: "ready", messages: mergeMessages(previous.messages, [message]) }));
   }, []);
 
@@ -223,16 +247,14 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
     try {
       await hub.current.start();
       setConnection("connected");
-      await hub.current.invoke("WatchQueue");
-      await Promise.all([loadQueue(), loadAssigned()]);
-      if (selected.current !== null) { await hub.current.invoke("Join", selected.current); await loadHistory(selected.current, 0); }
+      await subscribe();
       return true;
     } catch (error) {
       setConnection("closed");
       if (isSessionLoss(error)) fail(error, "Reconnecting");
       return false;
     }
-  }, [fail, loadAssigned, loadHistory, loadQueue]);
+  }, [fail, subscribe]);
 
   return {
     connection, queue, assigned, selectedId, thread, context, unread, notice, dismissNotice: () => setNotice(null),

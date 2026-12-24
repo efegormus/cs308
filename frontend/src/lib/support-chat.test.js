@@ -2,11 +2,26 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   attachmentKind, attachmentUrl, canSend, chatWho, formatFileSize, hubErrorNote, isSessionLoss, mergeMessages, messageDraftNote,
-  nextCursor, parseChat, parseChats, parseContext, parseHubError, parseMessage, senderLabel, validateAttachment
+  missedChats, nextCursor, noteMessageTime, parseChat, parseChats, parseContext, parseHubError, parseMessage, senderLabel, validateAttachment
 } from "./support-chat.js";
 import { UploadError, uploadAttachment, uploadErrorNote } from "./support-upload.js";
 
 const file = (name, type, size = 100) => ({ name, type, size });
+
+test("missedChats finds chats that got a message while this page was not listening", () => {
+  const seen = new Map();
+  const row = (id, lastMessageAt) => ({ id, lastMessageAt });
+  // The first list only sets the starting point, also for a chat without messages.
+  assert.deepEqual(missedChats(seen, [row(1, "2026-12-24T10:00:05.12Z"), row(2, null), row(3, "2026-12-24T10:00:05Z")], null), []);
+  // The live event and the list may write the same time with or without Z and trailing zeros.
+  assert.deepEqual(missedChats(seen, [row(1, "2026-12-24T10:00:05.120000"), row(2, null), row(3, "2026-12-24T10:00:05Z")], null), []);
+  // One microsecond later is a new message; the first message of an empty chat counts; the open chat (3) does not.
+  assert.deepEqual(missedChats(seen, [row(1, "2026-12-24T10:00:05.120001Z"), row(2, "2026-12-24T10:00:06Z"), row(3, "2026-12-24T10:00:07Z")], 3), [1, 2]);
+  assert.deepEqual(missedChats(seen, [row(1, "2026-12-24T10:00:05.120001Z")], null), []); // reported once
+  noteMessageTime(seen, 1, "2026-12-24T10:00:09Z"); // received live
+  noteMessageTime(seen, 1, "2026-12-24T10:00:01Z"); // an older one never moves the time back
+  assert.deepEqual(missedChats(seen, [row(1, "2026-12-24T10:00:09Z")], null), []);
+});
 
 test("validateAttachment mirrors the server's type, extension and size rules", () => {
   assert.equal(validateAttachment(file("a.pdf", "application/pdf")), null);
