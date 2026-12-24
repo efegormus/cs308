@@ -50,3 +50,8 @@ test("the hook handles the Closed event, forgets the stored conversation and doe
   const hook = read("../hooks/useSupportChat.js");
   assert.match(hook, /onClosed: conversation => \{[\s\S]*closedUpdate\(conversationId\.current, conversation\)[\s\S]*clearResume\(browserStorage\(\)\)/);
 });
+
+test("the footer keeps room for the floating launcher on a phone", () => {
+  const css = read("../styles/site-footer.css");
+  assert.match(css, /@media \(max-width: 480px\) \{\s*\.site-footer \{ padding-bottom: calc\(var\(--touch-target\) \+ 2 \* var\(--space-md\)\); \}/);
+});
