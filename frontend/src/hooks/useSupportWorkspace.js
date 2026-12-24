@@ -3,7 +3,7 @@
 // server's message id removes duplicates. Private data (messages, customer context) is dropped when another
 // conversation is opened and when the connection or the session ends.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { HubConnectionBuilder, LogLevel } from "@microsoft/signalr";
+import { HubConnectionBuilder, HubConnectionState, LogLevel } from "@microsoft/signalr";
 import {
   hubErrorNote, isClosed, isSessionLoss, mergeMessages, missedChats, nextCursor, noteMessageTime, parseChat, parseChats, parseContext, parseMessage
 } from "../lib/support-chat.js";
@@ -140,6 +140,19 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
     if (selected.current === id && contextOf.current !== id) loadContext(id); // the chat was opened while offline
   }, [loadAssigned, loadContext, loadHistory, loadQueue]);
 
+  // A connection that drops while subscribing is reported by onreconnecting or onclose; only other failures count here.
+  const trySubscribe = useCallback(async () => {
+    const connected = hub.current;
+    try {
+      await subscribe();
+    } catch (error) {
+      if (connected.state !== HubConnectionState.Connected) return;
+      setQueue(previous => ({ ...previous, state: "error" }));
+      setAssigned(previous => ({ ...previous, state: "error" }));
+      fail(error, "Loading your chats");
+    }
+  }, [fail, subscribe]);
+
   useEffect(() => {
     const connectionToHub = new HubConnectionBuilder().withUrl("/hubs/support")
       .withAutomaticReconnect(RETRY_DELAYS).configureLogging(LogLevel.None).build();
@@ -164,11 +177,9 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
     connectionToHub.on("Closed", refresh);
 
     connectionToHub.onreconnecting(() => setConnection("reconnecting"));
-    connectionToHub.onreconnected(async () => {
+    connectionToHub.onreconnected(() => {
       setConnection("connected");
-      try {
-        await subscribe();
-      } catch (error) { fail(error, "Reconnecting"); }
+      return trySubscribe();
     });
     connectionToHub.onclose(error => {
       if (disposed) return;
@@ -176,11 +187,11 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
       if (error && isSessionLoss(error)) lostRef.current?.();
     });
 
-    connectionToHub.start().then(async () => {
+    connectionToHub.start().then(() => {
       if (disposed) return;
       setConnection("connected");
-      await subscribe();
-    }).catch(error => {
+      trySubscribe();
+    }, error => {
       if (disposed) return;
       setConnection("closed");
       if (isSessionLoss(error)) lostRef.current?.();
@@ -193,7 +204,7 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
       selected.current = null;
       connectionToHub.stop();
     };
-  }, [fail, loadQueue, subscribe]);
+  }, [loadQueue, trySubscribe]);
 
   const claim = useCallback(async id => {
     setNotice(null);
@@ -246,15 +257,15 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
     setNotice(null);
     try {
       await hub.current.start();
-      setConnection("connected");
-      await subscribe();
-      return true;
     } catch (error) {
       setConnection("closed");
       if (isSessionLoss(error)) fail(error, "Reconnecting");
       return false;
     }
-  }, [fail, subscribe]);
+    setConnection("connected");
+    await trySubscribe();
+    return true;
+  }, [fail, trySubscribe]);
 
   return {
     connection, queue, assigned, selectedId, thread, context, unread, notice, dismissNotice: () => setNotice(null),
