@@ -4,14 +4,18 @@ import { chatWho } from "../../lib/support-chat.js";
 import { ErrorState, LoadingState } from "../RequestStates.js";
 import Button from "../ui/Button.jsx";
 
+// No count for a list that was never loaded: "0" would read as "nobody is waiting".
+const count = list => (list.state === "ready" || list.chats.length > 0) && <span className="support-count">{list.chats.length}</span>;
 const when = value => (value ? formatDateTime(value) : "");
 
-export default function SupportSidebar({ headingRef, queue, assigned, selectedId, unread, claimingId, onClaim, onSelect, onReloadQueue }) {
+export default function SupportSidebar({ headingRef, connected, queue, assigned, selectedId, unread, claimingId, onClaim, onSelect, onReloadQueue }) {
   return <aside className="support-sidebar" aria-label="Conversations">
     <section aria-labelledby="support-queue-title">
-      <h2 id="support-queue-title" ref={headingRef} tabIndex={-1}>Waiting <span className="support-count">{queue.chats.length}</span></h2>
+      <h2 id="support-queue-title" ref={headingRef} tabIndex={-1}>Waiting {count(queue)}</h2>
       {queue.state === "loading" && <LoadingState label="Loading the queue…" />}
-      {queue.state === "error" && <ErrorState error={{ status: 503 }} onRetry={onReloadQueue} message="The queue could not be loaded." />}
+      {/* Without a connection the banner's Reconnect is the only thing that helps, so there is no second retry here. */}
+      {queue.state === "error" && !connected && queue.chats.length === 0 && <p className="support-empty">The queue appears after you reconnect.</p>}
+      {queue.state === "error" && connected && <ErrorState error={{ status: 503 }} onRetry={onReloadQueue} message="The queue could not be loaded." />}
       {queue.state === "ready" && queue.chats.length === 0 && <p className="support-empty">No one is waiting.</p>}
       <ul className="support-list" aria-live="polite">
         {queue.chats.map(chat => <li key={chat.id} className="support-row">
@@ -26,9 +30,10 @@ export default function SupportSidebar({ headingRef, queue, assigned, selectedId
       </ul>
     </section>
     <section aria-labelledby="support-mine-title">
-      <h2 id="support-mine-title">My chats <span className="support-count">{assigned.chats.length}</span></h2>
+      <h2 id="support-mine-title">My chats {count(assigned)}</h2>
       {assigned.state === "loading" && <LoadingState label="Loading your chats…" />}
-      {assigned.state === "error" && <p role="alert" className="support-empty">Your chats could not be loaded.</p>}
+      {assigned.state === "error" && !connected && assigned.chats.length === 0 && <p className="support-empty">Your chats appear after you reconnect.</p>}
+      {assigned.state === "error" && connected && <p role="alert" className="support-empty">Your chats could not be loaded.</p>}
       {assigned.state === "ready" && assigned.chats.length === 0 && <p className="support-empty">You have no chats yet.</p>}
       <ul className="support-list">
         {assigned.chats.map(chat => <li key={chat.id}>

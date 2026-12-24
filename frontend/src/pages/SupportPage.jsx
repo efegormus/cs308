@@ -16,6 +16,7 @@ function Workspace() {
   const workspace = useSupportWorkspace({ onSessionLost: expireSession });
   const [claimingId, setClaimingId] = useState(null);
   const [failedClaims, setFailedClaims] = useState(0);
+  const [retrying, setRetrying] = useState(false);
   const queueHeading = useRef(null);
   const threadHeading = useRef(null);
   const chat = workspace.assigned.chats.find(item => item.id === workspace.selectedId) ?? null;
@@ -32,16 +33,26 @@ function Workspace() {
     if (failedClaims > 0 && document.activeElement === document.body) queueHeading.current?.focus();
   }, [failedClaims]);
 
+  async function reconnect() {
+    if (retrying) return;
+    setRetrying(true);
+    // The Reconnect button goes away on success, so the focus moves to the open chat or to the queue.
+    if (await workspace.reconnect()) (threadHeading.current ?? queueHeading.current)?.focus();
+    setRetrying(false);
+  }
+
   return <>
-    {workspace.connection !== "connected" && <p className="support-banner" role="status">
-      {workspace.connection === "connecting" && "Connecting to support chat…"}
-      {workspace.connection === "reconnecting" && "Connection lost. Reconnecting…"}
-      {workspace.connection === "closed" && <>Not connected. <Button variant="secondary" onClick={workspace.reconnect}>Reconnect</Button></>}
+    {(workspace.connection !== "connected" || retrying) && <p className="support-banner" role="status">
+      {["connecting", "connected"].includes(workspace.connection) && "Connecting to support chat…"}
+      {workspace.connection === "reconnecting" && "Connection lost. Reconnecting… New chats and messages will appear when it is back."}
+      {workspace.connection === "closed" && "No connection to support chat. New chats and messages will not arrive until you reconnect."}
+      {(workspace.connection === "closed" || retrying) &&
+        <Button variant="secondary" aria-disabled={retrying ? "true" : undefined} onClick={reconnect}>Reconnect</Button>}
     </p>}
     {workspace.notice && <p className="support-banner support-banner--error" role="alert">
       {workspace.notice} <button type="button" className="support-link-button" onClick={workspace.dismissNotice}>Dismiss</button></p>}
     <div className="support-layout">
-      <SupportSidebar headingRef={queueHeading} queue={workspace.queue} assigned={workspace.assigned} selectedId={workspace.selectedId} unread={workspace.unread}
+      <SupportSidebar headingRef={queueHeading} connected={workspace.connection === "connected"} queue={workspace.queue} assigned={workspace.assigned} selectedId={workspace.selectedId} unread={workspace.unread}
         claimingId={claimingId} onClaim={claim} onSelect={workspace.select} onReloadQueue={workspace.reloadQueue} />
       <div className="support-main">
         {chat ? <SupportThread key={chat.id} chat={chat} thread={workspace.thread} headingRef={threadHeading} onSend={workspace.send}

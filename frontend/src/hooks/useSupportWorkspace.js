@@ -150,8 +150,7 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
     });
     connectionToHub.onclose(error => {
       if (disposed) return;
-      setConnection("closed");
-      setNotice("The connection to support chat ended. Reload the connection to continue.");
+      setConnection("closed"); // the page says so next to the Reconnect button
       if (error && isSessionLoss(error)) lostRef.current?.();
     });
 
@@ -227,9 +226,11 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
       await hub.current.invoke("WatchQueue");
       await Promise.all([loadQueue(), loadAssigned()]);
       if (selected.current !== null) { await hub.current.invoke("Join", selected.current); await loadHistory(selected.current, 0); }
+      return true;
     } catch (error) {
       setConnection("closed");
-      fail(error, "Reconnecting");
+      if (isSessionLoss(error)) fail(error, "Reconnecting");
+      return false;
     }
   }, [fail, loadAssigned, loadHistory, loadQueue]);
 
