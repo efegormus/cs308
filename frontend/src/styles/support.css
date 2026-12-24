@@ -41,7 +41,10 @@
 .support-page .support-thread-head h2 { margin: 0 auto 0 0; }
 .support-page .support-confirm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); font: var(--type-body-sm); }
 .support-page .support-status { padding: var(--space-xxs) var(--space-sm); border-radius: var(--radius-full); font: var(--type-label); }
-.support-page .support-status--open { color: var(--ok-fg); background: var(--ok); }
+/* As the order badges (order-status.css): a tint of the tone and --fg text, readable in both themes. */
+.support-page .support-status--open {
+  color: var(--fg); background: color-mix(in srgb, var(--ok-fg) 16%, var(--surface)); border: 1px solid color-mix(in srgb, var(--ok-fg) 55%, transparent);
+}
 .support-page .support-status--closed { color: var(--muted); border: 1px solid var(--line); }
 
 .support-page .support-messages {
