@@ -27,7 +27,7 @@ import Button from "../components/ui/Button.jsx";
 import Input from "../components/ui/Input.jsx";
 import Table from "../components/ui/Table.js";
 import { fetchProductManagementDashboard, fetchSalesDashboard } from "../lib/admin-api.js";
-import { formatDateTime, formatDay, formatMoney, formatRate, formatShortDay, plural } from "../lib/admin-format.js";
+import { formatDateTime, formatDay, formatMoney, formatRate, plural } from "../lib/admin-format.js";
 import { resolveSection } from "../lib/admin-menu.js";
 import { CONFLICT_ERROR, failureOutcome } from "../lib/approval-row.js";
 import { decideComment, fetchComments } from "../lib/moderation-api.js";
@@ -37,7 +37,7 @@ import { discountTiming } from "../lib/discount-cards.js";
 import { groupInvoicesByDay, invoiceSummary } from "../lib/invoice-groups.js";
 import { calendarDay, defaultInvoiceDays, fetchInvoiceList, invoiceRange, isListOfRange, parsePage } from "../lib/invoice-list.js";
 import { fetchProfitReport, hasTrend } from "../lib/profit-report.js";
-import { DEFAULT_DAYS, OVERVIEW_PERIODS, overviewPeriods, parseDays, percentChange } from "../lib/sales-overview.js";
+import { DEFAULT_DAYS, OVERVIEW_PERIODS, overviewPeriod, overviewRange, percentChange, periodLabel, utcCalendarDay } from "../lib/sales-overview.js";
 import { useRequest } from "../lib/useRequest.js";
 import "../components/ui/Table.css";
 import "../styles/request-states.css";
@@ -314,49 +314,86 @@ function LowStockSection({ dashboard }) {
 
 const OVERVIEW_ICONS = { gross: <TrendUpIcon />, refunds: <RotateCcwIcon />, net: <WalletIcon />, profit: <CoinIcon /> };
 
-// The sales manager's Overview (SCRUM-172): period chips, four KPI cards with the change against the previous period
-// of the same length, the chart, then the latest invoices and the running discounts. The current dashboard comes from
-// the panel (it also serves Invoices); the previous period and both profit reports are loaded here. A failed request
-// for the previous period only hides the badges.
-function SalesOverview({ dashboard, days, periods, onDays }) {
+// The sales manager's Overview (SCRUM-172): period chips and two dates (SCRUM-249), four KPI cards with the change
+// against the previous period of the same length, the chart, then the latest invoices and the running discounts. The
+// current dashboard comes from the panel; the previous period and both profit reports are loaded here. A failed
+// request for the previous period only hides the badges.
+//
+// Cards, chart and table show one range: an answer for other dates, left from before or after a failed request, is never
+// shown under the new ones. Dates that are not valid are explained and nothing is requested. The invoices and discounts
+// below do not depend on the period, so they stay.
+function SalesOverview({ dashboard, period, onPeriod }) {
   const { data, error, loading, retry } = dashboard;
-  const loadPrevious = useCallback(({ signal }) => fetchSalesDashboard({ ...periods.previous, signal }), [periods]);
-  const loadProfit = useCallback(({ signal }) => fetchProfitReport({ ...periods.current, signal }), [periods]);
-  const loadPreviousProfit = useCallback(({ signal }) => fetchProfitReport({ ...periods.previous, signal }), [periods]);
-  const previous = useResource(loadPrevious);
-  const profit = useResource(loadProfit);
-  const previousProfit = useResource(loadPreviousProfit);
-  const report = profit.data;
+  const fetcher = (fetchRange, range) => range ? ({ signal }) => fetchRange({ ...range, signal }) : null;
+  const previous = useResource(useMemo(() => fetcher(fetchSalesDashboard, period.previous), [period]));
+  const profit = useResource(useMemo(() => fetcher(fetchProfitReport, period.current), [period]));
+  const previousProfit = useResource(useMemo(() => fetcher(fetchProfitReport, period.previous), [period]));
+  const answerFor = (resource, range) => range && isListOfRange(resource.data, range) ? resource.data : null;
+  const totals = answerFor(dashboard, period.current);
+  const totalsBefore = answerFor(previous, period.previous);
+  const report = answerFor(profit, period.current);
+  const reportBefore = answerFor(previousProfit, period.previous);
+
+  const [draft, setDraft] = useState({ from: utcCalendarDay(period.first), to: utcCalendarDay(period.last) });
+  const [refused, setRefused] = useState(null); // The dates of the last Show, when they were not valid.
+  const wrong = refused ?? (period.error ? period : null);
+  const resetDates = useCallback(() => {
+    setDraft({ from: utcCalendarDay(period.first), to: utcCalendarDay(period.last) });
+    setRefused(null);
+  }, [period]);
+  useEffect(resetDates, [resetDates]);
+  const fields = useRef(null);
+  const apply = event => {
+    event.preventDefault();
+    const checked = overviewRange(draft.from, draft.to);
+    setRefused(checked.error ? checked : null);
+    if (checked.error) fields.current.elements[checked.fields[0]].focus();
+    else if (draft.from !== period.first || draft.to !== period.last) onPeriod(draft);
+  };
+  const field = name => ({
+    type: "date", name, value: draft[name], invalid: !!wrong?.fields.includes(name),
+    "aria-describedby": wrong ? "overview-dates-error overview-dates-note" : "overview-dates-note",
+    onChange: event => { const { value } = event.target; setDraft(current => ({ ...current, [name]: value })); }
+  });
   // A sparkline of one or two days with sales is a spike, so the cards draw one only from MIN_TREND_DAYS days up.
   const trendOf = key => report && hasTrend(report.days) ? report.days.map(item => item[key]) : undefined;
   const change = (now, before) => now === undefined || before === undefined ? null : percentChange(now, before);
-  const first = formatShortDay(periods.current.from, "UTC");
-  const last = formatShortDay(new Date(Date.parse(periods.current.to) - 1), "UTC");
+  const days = period.days;
+  const label = wrong ? null : periodLabel(period);
 
   return <div className="admin-overview">
     <header className="admin-section-head admin-overview-head">
       <div>
         <h1 tabIndex={-1}>Overview</h1>
-        <p className="admin-lead">The last {days} days, {first} to {last} (UTC).</p>
+        <p className="admin-lead" aria-live="polite">{label ? `${label} (UTC).` : "Choose the dates to report on."}</p>
       </div>
-      <div className="admin-chips" role="group" aria-label="Period">
-        {OVERVIEW_PERIODS.map(option => <button key={option} type="button" className="admin-chip" aria-pressed={option === days}
-          onClick={() => onDays(option)}>{option} days</button>)}
+      <div className="admin-overview-period">
+        <div className="admin-chips" role="group" aria-label="Period">
+          {OVERVIEW_PERIODS.map(option => <button key={option} type="button" className="admin-chip" aria-pressed={option === period.preset}
+            onClick={() => { resetDates(); onPeriod({ days: option }); }}>{option} days</button>)}
+        </div>
+        <form ref={fields} className="admin-overview-dates" onSubmit={apply} aria-label="Report dates" noValidate>
+          <Input label="From" max={draft.to || undefined} {...field("from")} />
+          <Input label="To" min={draft.from || undefined} {...field("to")} />
+          <Button type="submit" variant="secondary">Show</Button>
+          {wrong && <p id="overview-dates-error" className="ui-field-error" role="alert">{wrong.error}</p>}
+          <p id="overview-dates-note" className="ui-field-hint">Whole UTC days, both included. Invoices uses your local days.</p>
+        </form>
       </div>
     </header>
     <ErrorState error={error} onRetry={retry} retrying={loading} />
-    {data && <div className="admin-kpis">
-      <KpiCard index={0} kind="money" label="Gross revenue" value={data.grossRevenue} icon={OVERVIEW_ICONS.gross} days={days}
-        change={change(data.grossRevenue, previous.data?.grossRevenue)} />
-      <KpiCard index={1} kind="money" label="Refunds" value={data.refunds} icon={OVERVIEW_ICONS.refunds} color="danger" days={days}
-        change={change(data.refunds, previous.data?.refunds)} higherIsBad />
-      <KpiCard index={2} kind="money" label="Net revenue" value={data.netRevenue} icon={OVERVIEW_ICONS.net} days={days} hero
-        change={change(data.netRevenue, previous.data?.netRevenue)} trend={trendOf("revenue")} />
+    {data && !wrong && <div className="admin-kpis">
+      <KpiCard index={0} kind="money" label="Gross revenue" value={totals?.grossRevenue ?? null} icon={OVERVIEW_ICONS.gross} days={days}
+        change={change(totals?.grossRevenue, totalsBefore?.grossRevenue)} />
+      <KpiCard index={1} kind="money" label="Refunds" value={totals?.refunds ?? null} icon={OVERVIEW_ICONS.refunds} color="danger" days={days}
+        change={change(totals?.refunds, totalsBefore?.refunds)} higherIsBad />
+      <KpiCard index={2} kind="money" label="Net revenue" value={totals?.netRevenue ?? null} icon={OVERVIEW_ICONS.net} days={days} hero
+        change={change(totals?.netRevenue, totalsBefore?.netRevenue)} trend={trendOf("revenue")} />
       <KpiCard index={3} kind="money" label="Profit" value={report ? report.profit : null} icon={OVERVIEW_ICONS.profit} color="ok-fg"
-        days={days} change={change(report?.profit, previousProfit.data?.profit)} trend={trendOf("profit")} />
+        days={days} change={change(report?.profit, reportBefore?.profit)} trend={trendOf("profit")} />
     </div>}
-    <ProfitChart report={report} loading={profit.loading} error={profit.error} onRetry={profit.retry} days={days} />
-    <div className="admin-overview-row">
+    {!wrong && <ProfitChart report={report} loading={profit.loading} error={profit.error} onRetry={profit.retry} period={label} />}
+    {(data || !wrong) && <div className="admin-overview-row">
       <section className="admin-card admin-overview-panel" aria-labelledby="sm-invoices">
         <div className="admin-panel-head"><h2 id="sm-invoices">Recent invoices</h2><Link to="/manage/invoices">See all</Link></div>
         {loading && !data && <Table columns={invoiceSkeleton} loading loadingLabel="Loading invoices…" skeletonRows={3} />}
@@ -382,7 +419,7 @@ function SalesOverview({ dashboard, days, periods, onDays }) {
           </li>)}
         </ul>}
       </section>
-    </div>
+    </div>}
   </div>;
 }
 
@@ -501,20 +538,21 @@ function ProductManagerPanel({ account, section }) {
 }
 
 function SalesManagerPanel({ account, section }) {
-  // The Overview's period lives in the URL (?days=7; the default 30 is left out). Invoices loads its own list for the
-  // chosen dates (SCRUM-86).
+  // The Overview's period lives in the URL: ?days=7 (the default 30 is left out) or ?from=2026-11-01&to=2026-11-30
+  // (SCRUM-249). Invoices has its own ?from= and ?to=, which are local days, and loads its own list (SCRUM-86).
   const [params, setParams] = useSearchParams();
-  const days = section.id === "overview" ? parseDays(params.get("days")) : DEFAULT_DAYS;
-  const periods = useMemo(() => overviewPeriods(new Date(), days), [days]);
-  const load = useCallback(({ signal }) => fetchSalesDashboard({ ...periods.current, signal }), [periods]);
+  const [days, from, to] = ["days", "from", "to"].map(name => section.id === "overview" ? params.get(name) : null);
+  const period = useMemo(() => overviewPeriod({ days, from, to }), [days, from, to]);
+  const load = useMemo(() => period.error ? null : ({ signal }) => fetchSalesDashboard({ ...period.current, signal }), [period]);
   const dashboard = useResource(load);
-  const chooseDays = useCallback(next => setParams(next === DEFAULT_DAYS ? {} : { days: String(next) }, { replace: true }), [setParams]);
+  const choosePeriod = useCallback(next => setParams(next.days === DEFAULT_DAYS ? {}
+    : next.days ? { days: String(next.days) } : { from: next.from, to: next.to }, { replace: true }), [setParams]);
   return <AdminShell account={account} section={section}>
     {section.id === "invoices" ? <InvoicesSection />
       : section.id === "pricing" ? <SalesPricing />
       : section.id === "discounts" ? <SalesDiscounts />
       : section.id === "returns" ? <SalesReturns />
-      : <SalesOverview dashboard={dashboard} days={days} periods={periods} onDays={chooseDays} />}
+      : <SalesOverview dashboard={dashboard} period={period} onPeriod={choosePeriod} />}
   </AdminShell>;
 }
 
