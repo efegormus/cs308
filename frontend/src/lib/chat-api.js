@@ -37,9 +37,9 @@ export async function startConversation(csrfToken, { signal } = {}) {
 
 /**
  * The live connection. build is only replaced in tests. The handlers are called with parsed data:
- * onMessage(conversationId, message), onClaimed(conversation), onState("connecting"|"connected"|"reconnecting"|"failed").
+ * onMessage(conversationId, message), onClaimed(conversation), onClosed(conversation), onState("connecting"|"connected"|"reconnecting"|"failed").
  */
-export function createChatClient({ onMessage, onClaimed, onState, build = defaultBuild } = {}) {
+export function createChatClient({ onMessage, onClaimed, onClosed, onState, build = defaultBuild } = {}) {
   const connection = build();
   connection.on("Message", (conversationId, raw) => {
     const message = parseMessage(raw);
@@ -48,6 +48,11 @@ export function createChatClient({ onMessage, onClaimed, onState, build = defaul
   connection.on("Claimed", raw => {
     const conversation = parseConversation(raw);
     if (conversation) onClaimed?.(conversation);
+  });
+  // The agent closed the conversation: the server sends the ChatView to everyone in the room (SCRUM-231, SCRUM-241).
+  connection.on("Closed", raw => {
+    const conversation = parseConversation(raw);
+    if (conversation) onClosed?.(conversation);
   });
   connection.onreconnecting(() => onState?.("reconnecting"));
   connection.onreconnected(() => onState?.("connected"));

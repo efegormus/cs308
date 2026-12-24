@@ -76,6 +76,16 @@ export function canSend({ status, connection, draft, sending, hasFile = false })
     && (status === CHAT_STATUS.waiting || status === CHAT_STATUS.active || status === CHAT_STATUS.open) && textOk;
 }
 
+/**
+ * What the screen changes to when the server says a conversation was closed: the closed state, for this conversation only.
+ * Null when the event is for another conversation or does not say "closed".
+ */
+export function closedUpdate(currentId, conversation) {
+  return currentId != null && conversation?.id === currentId && conversation.status === CHAT_STATUS.closed
+    ? { status: CHAT_STATUS.closed, error: null }
+    : null;
+}
+
 /** True when the server says the conversation is over for this customer: closed (409) or no longer theirs (404). */
 export function conversationEnded(error) {
   const status = typeof error === "number" ? error : error?.status ?? hubErrorStatus(error);

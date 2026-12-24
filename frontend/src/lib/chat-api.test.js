@@ -101,3 +101,14 @@ test("history follows the cursor until the server has no next page", async () =>
   await client.history(5, 3);
   assert.deepEqual(fake.calls[0], ["History", 5, 3]);
 });
+
+test("a Closed event reaches the handler as a closed conversation, and a broken one is ignored", () => {
+  const closed = [];
+  const fake = fakeConnection();
+  createChatClient({ onClosed: c => closed.push([c.id, c.status]), build: () => fake });
+  fake.handlers.Closed({ id: 5, status: "Closed", agentId: 3, createdAt: "t", closedAt: "t" });
+  fake.handlers.Closed({ id: "x", status: "Closed" });
+  fake.handlers.Closed({ id: 5, status: "Gone" });
+  fake.handlers.Closed(null);
+  assert.deepEqual(closed, [[5, "closed"]]);
+});

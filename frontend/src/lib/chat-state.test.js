@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  CHAT_STATUS, CONNECTION, MAX_MESSAGE_LENGTH, canSend, chatAvailableFor, chatErrorMessage, conversationEnded, draftToSend, hubErrorStatus,
+  CHAT_STATUS, CONNECTION, MAX_MESSAGE_LENGTH, canSend, chatAvailableFor, chatErrorMessage, closedUpdate, conversationEnded, draftToSend, hubErrorStatus,
   isOwnMessage, mergeMessages, messageTime, parseConversation, parseMessage, senderLabel, statusLine
 } from "./chat-state.js";
 
@@ -124,4 +124,12 @@ test("a conversation has ended for the customer when it is closed (409) or no lo
   assert.equal(conversationEnded(new Error("HubException: 409: Conversation is closed.")), true);
   assert.equal(conversationEnded({ status: 429 }), false);
   assert.equal(conversationEnded(new Error("Connection closed")), false);
+});
+
+test("a Closed event for this conversation turns the screen to the closed state, and nothing else does", () => {
+  assert.deepEqual(closedUpdate(5, { id: 5, status: CHAT_STATUS.closed }), { status: CHAT_STATUS.closed, error: null });
+  assert.equal(closedUpdate(5, { id: 6, status: CHAT_STATUS.closed }), null);
+  assert.equal(closedUpdate(5, { id: 5, status: CHAT_STATUS.active }), null);
+  assert.equal(closedUpdate(null, { id: 5, status: CHAT_STATUS.closed }), null);
+  assert.equal(closedUpdate(5, null), null);
 });

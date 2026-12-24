@@ -5,7 +5,7 @@ import { useAuth } from "../auth/AuthProvider.jsx";
 import { createChatClient, startConversation } from "../lib/chat-api.js";
 import { uploadAttachment, uploadErrorMessage } from "../lib/chat-attachments.js";
 import { browserStorage, chatIdentity, clearResume, loadResume, saveResume } from "../lib/chat-resume.js";
-import { CHAT_STATUS, CONNECTION, canSend, chatErrorMessage, conversationEnded, draftToSend, mergeMessages } from "../lib/chat-state.js";
+import { CHAT_STATUS, CONNECTION, canSend, chatErrorMessage, closedUpdate, conversationEnded, draftToSend, mergeMessages } from "../lib/chat-state.js";
 
 const INITIAL = { conversationId: null, status: CHAT_STATUS.none, connection: CONNECTION.idle, messages: [], starting: false, sending: false, progress: null, error: null };
 
@@ -56,6 +56,10 @@ export default function useSupportChat() {
     const live = createChatClient({
       onMessage: (conversation, message) => { if (conversation === conversationId.current) addMessages([message]); },
       onClaimed: conversation => { if (conversation.id === conversationId.current) patch({ status: conversation.status }); },
+      onClosed: conversation => {
+        const update = closedUpdate(conversationId.current, conversation);
+        if (update) { clearResume(browserStorage()); patch(update); }
+      },
       onState: connection => {
         patch({ connection });
         if (connection === CONNECTION.connected && conversationId.current != null && client.current === live) recover();
