@@ -278,6 +278,9 @@ export default function CatalogManagement() {
           onChange={set(setProductForm, "description")} />
         <Input label="Price (TRY)" inputMode="decimal" autoComplete="off" value={productForm.price} error={productErrors.price}
           hint="For example 1999.90. Enter 0 to let the sales manager set the price; customers see the product once it is priced." onChange={set(setProductForm, "price")} />
+        {!editingProduct && <Input label="Cost (TRY, optional)" inputMode="decimal" autoComplete="off" value={productForm.cost} error={productErrors.cost}
+          hint="What one unit costs the store, for the profit report. Leave it empty to use 50% of the sale price; 0 means it costs nothing. Customers never see it."
+          onChange={set(setProductForm, "cost")} />}
         {editingProduct
           ? <p className="ui-field-hint">In stock: {editingProduct.stockQuantity}. Change the count on the <Link to="/manage/stock">Stock screen</Link>.</p>
           : <Input label="Stock quantity" inputMode="numeric" autoComplete="off" value={productForm.stockQuantity}

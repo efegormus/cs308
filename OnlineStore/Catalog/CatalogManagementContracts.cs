@@ -40,15 +40,18 @@ public static class CategoryRules
 
 // The fields every product has (Course Project requirement 3). The stock count is set when a product is created and
 // is managed on its own afterwards (SCRUM-78), so the edit shape below does not carry it.
+// Cost (SCRUM-249, requirement 11) is optional: null means the profit report uses 50% of the price paid; 0 is a real cost.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ProductCreate(long? CategoryId, long? BrandId, string? Sku, string? Name, string? Model,
     string? SerialNumber, string? Description, decimal? Price, int? StockQuantity, string? WarrantyStatus,
-    string? DistributorName, string? DistributorContact)
+    string? DistributorName, string? DistributorContact, decimal? Cost = null)
 {
     public Dictionary<string, string[]> Validate()
     {
         var errors = ProductRules.Validate(CategoryId, BrandId, Sku, Name, Model, SerialNumber, Description, Price,
             WarrantyStatus, DistributorName, DistributorContact);
+        if (Cost is { } cost && !ProductRules.IsAmount(cost))
+            errors["cost"] = [$"Use a cost from 0 to {ProductRules.MaxPrice} with at most 2 decimals, or leave it out."];
         if (StockQuantity is null || StockQuantity < 0 || StockQuantity > ProductRules.MaxStock)
             errors["stockQuantity"] = [$"Use a whole stock count from 0 to {ProductRules.MaxStock}."];
         return errors;
@@ -93,10 +96,12 @@ public static class ProductRules
         Text(errors, "distributorContact", distributorContact, MaxDistributorContact);
         if (sku is not null && sku.Trim().Any(char.IsWhiteSpace))
             errors["sku"] = ["The SKU cannot contain spaces."];
-        if (price is null || price < 0 || price > MaxPrice || decimal.Round(price.Value, 2) != price.Value)
+        if (price is null || !IsAmount(price.Value))
             errors["price"] = [$"Use a price from 0 to {MaxPrice} with at most 2 decimals."];
         return errors;
     }
+
+    public static bool IsAmount(decimal value) => value >= 0 && value <= MaxPrice && decimal.Round(value, 2) == value;
 
     private static void Text(Dictionary<string, string[]> errors, string field, string? value, int max)
     {

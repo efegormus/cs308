@@ -29,7 +29,7 @@ public class RequiredProductFieldsTests
     {
         var dto=ProductDetailDto.FromProduct.Compile()(Product());
         var names=typeof(ProductDetailDto).GetProperties().Select(p=>p.Name).ToArray();
-        Assert.DoesNotContain("Sku",names);Assert.DoesNotContain("UnitCost",names);Assert.DoesNotContain("RowVersion",names);
+        Assert.DoesNotContain("Sku",names);Assert.DoesNotContain(names,name=>name.Contains("Cost"));Assert.DoesNotContain("RowVersion",names);
         Assert.DoesNotContain("INTERNAL-SKU",JsonSerializer.Serialize(dto));
     }
     [Fact] public void DiscountMappingPreservesRequiredProductDetails()

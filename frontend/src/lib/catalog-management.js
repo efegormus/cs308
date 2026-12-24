@@ -8,7 +8,7 @@ export const LIMITS = Object.freeze({
 });
 
 export const EMPTY_PRODUCT_FORM = Object.freeze({
-  categoryId: "", brandId: null, sku: "", name: "", model: "", serialNumber: "", description: "", price: "",
+  categoryId: "", brandId: null, sku: "", name: "", model: "", serialNumber: "", description: "", price: "", cost: "",
   stockQuantity: "", warrantyStatus: "", distributorName: "", distributorContact: ""
 });
 
@@ -61,6 +61,7 @@ const REQUIRED_TEXT = [
 /**
  * Turns the form into the request body, or the errors to show under the fields. The stock count is sent when a product
  * is created and never when it is edited (the server has no such field there; stock has its own screen, SCRUM-78).
+ * So is the optional cost (SCRUM-249): an empty field is left out, so the 50% default applies, while 0 is a real cost.
  */
 export function buildProductRequest(form, { editing = false, isActive = true } = {}) {
   const errors = {};
@@ -83,6 +84,11 @@ export function buildProductRequest(form, { editing = false, isActive = true } =
     const stock = parseStock(form.stockQuantity);
     if (stock === null) errors.stockQuantity = `Use a whole number from 0 to ${LIMITS.maxStock}.`;
     else body.stockQuantity = stock;
+    if (String(form.cost ?? "").trim() !== "") {
+      const cost = parsePrice(form.cost);
+      if (cost === null) errors.cost = "Use a cost from 0 with at most 2 decimals, or leave it empty.";
+      else body.cost = cost;
+    }
   }
   return Object.keys(errors).length === 0 ? { ok: true, request: body } : { ok: false, errors };
 }

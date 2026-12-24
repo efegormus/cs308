@@ -1063,10 +1063,12 @@ four screens were redesigned in SCRUM-172: Overview, Invoices, Pricing and Disco
   1px `--field-line` inset ring) with the same timings: a 44px `--muted` circle with a `--surface` cross and
   `aria-label` "Review rejected". Only the chosen button stays visible while the row waits.
 
-- **Sales Overview (SCRUM-172).** A title with the period under it ("The last 30 days, Nov 5 to Dec 4 (UTC)")
+- **Sales Overview (SCRUM-172).** A title with the period under it ("The last 30 days, 05.11.2026 to 04.12.2026 (UTC).")
   and three period chips, 7 / 30 / 90 days, in a `role="group"` named "Period"; the chosen chip has
   `aria-pressed="true"`. The period is in the URL as `?days=7` or `?days=90`; 30 is the default and leaves the
-  URL as `/manage`. Then four KPI cards: Gross revenue, Refunds, Net revenue and Profit. Each has an icon in a
+  URL as `/manage`. Next to the chips are From, To and Show (SCRUM-249) with a note that the days are UTC; picked dates
+  go in the URL as `?from=…&to=…` and no chip is pressed. Dates that are not valid get the field error style and hide the
+  cards and the chart. A card shows "—" while its period loads or after it failed. Then four KPI cards: Gross revenue, Refunds, Net revenue and Profit. Each has an icon in a
   36px tinted box, a badge against the previous period of the same length ("▲ 12% vs prev. 30 days", words
   for screen readers) and, for Net revenue and Profit, a sparkline of the daily values. A rise is `--ok-fg`
   and a fall `--danger`, except for Refunds, where a rise is bad. A previous value of 0 shows "New" when the

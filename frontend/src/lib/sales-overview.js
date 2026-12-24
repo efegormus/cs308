@@ -1,4 +1,5 @@
 // Logic of the sales manager's Overview (SCRUM-172). Pure, so Node can test it.
+import { dayKey, formatDay, plural } from "./admin-format.js";
 import { monotonePath, profitPeriod } from "./profit-report.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -22,6 +23,66 @@ export function overviewPeriods(now = new Date(), days = DEFAULT_DAYS) {
   const current = profitPeriod(now, days);
   const from = Date.parse(current.from);
   return { current, previous: { from: new Date(from - days * DAY_MS).toISOString(), to: current.from } };
+}
+
+/** The longest range the dashboard and the profit report accept. */
+export const MAXIMUM_RANGE_DAYS = 366;
+
+// A "2026-11-28" day as its UTC midnight in milliseconds, or null when it is not a real calendar day.
+function utcMidnight(day) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day ?? "")) return null;
+  const value = Date.parse(`${day}T00:00:00Z`);
+  // "2026-02-30" may parse as 2 March, so the day must survive the round trip.
+  return Number.isFinite(value) && new Date(value).toISOString().slice(0, 10) === day ? value : null;
+}
+
+/** The day itself, or "" when it is not a real calendar day, so a date field never gets a value it cannot show. */
+export function utcCalendarDay(day) {
+  return utcMidnight(day) === null ? "" : day;
+}
+
+/**
+ * Two picked UTC days, both included, as { from, to, days }: the half-open range [first day 00:00Z, the day after the
+ * last day 00:00Z). Or { error, fields } with the fields ("from", "to") to correct. The report's days are UTC days, so
+ * unlike the invoice list (invoice-list.js) the browser's time zone plays no part here.
+ */
+export function overviewRange(fromDay, toDay) {
+  const first = utcMidnight(fromDay);
+  const last = utcMidnight(toDay);
+  if (first === null || last === null) {
+    return { error: "Choose a start and an end date.", fields: [first === null && "from", last === null && "to"].filter(Boolean) };
+  }
+  if (last < first) return { error: "The end date must be on or after the start date.", fields: ["from", "to"] };
+  const days = (last - first) / DAY_MS + 1;
+  if (days > MAXIMUM_RANGE_DAYS) return { error: `Choose at most ${MAXIMUM_RANGE_DAYS} days.`, fields: ["from", "to"] };
+  return { from: new Date(first).toISOString(), to: new Date(last + DAY_MS).toISOString(), days };
+}
+
+/**
+ * The Overview's period from the address. ?from=2026-11-01&to=2026-11-30 is a range the manager picked; otherwise ?days=
+ * is one of the chips. { preset, first, last, days, current, previous }: `preset` is the chip or null, `first` and `last`
+ * the two UTC days, `previous` the range of the same length just before. A picked range that is not valid is
+ * { preset: null, first, last, error, fields } and has nothing to request.
+ */
+export function overviewPeriod({ from = null, to = null, days = null } = {}, now = new Date()) {
+  if (from === null && to === null) {
+    const preset = parseDays(days);
+    const periods = overviewPeriods(now, preset);
+    return { preset, days: preset, ...periods, first: periods.current.from.slice(0, 10), last: dayKey(Date.parse(periods.current.to) - 1, "UTC") };
+  }
+  const picked = { preset: null, first: from ?? "", last: to ?? "" };
+  const range = overviewRange(from, to);
+  if (range.error) return { ...picked, ...range };
+  const current = { from: range.from, to: range.to };
+  return { ...picked, days: range.days, current,
+    previous: { from: new Date(Date.parse(range.from) - range.days * DAY_MS).toISOString(), to: range.from } };
+}
+
+/** "The last 30 days, 05.11.2026 to 04.12.2026", "12 days, 20.12.2025 to 31.12.2025" or "1 day, 04.12.2026". */
+export function periodLabel({ preset, days, first, last }) {
+  const start = formatDay(`${first}T00:00:00Z`, "UTC");
+  const end = formatDay(`${last}T00:00:00Z`, "UTC");
+  return `${preset ? `The last ${plural(days, "day")}` : plural(days, "day")}, ${first === last ? start : `${start} to ${end}`}`;
 }
 
 /**
@@ -56,16 +117,17 @@ export function changeText(change) {
 
 /** The small text after the badge: "vs prev. 30 days". Empty when the previous period had no data ("No earlier data" says it). */
 export function changeNote(change, days) {
-  return !change || change.kind === "new" ? "" : `vs prev. ${days} days`;
+  return !change || change.kind === "new" ? "" : `vs prev. ${plural(days, "day")}`;
 }
 
 /** What a screen reader hears for the badge: "up 12% on the previous 30 days". */
 export function changeSpeech(change, days) {
   if (!change) return "";
-  const against = `on the previous ${days} days`;
+  const period = `the previous ${plural(days, "day")}`;
+  const against = `on ${period}`;
   if (change.kind === "new") return change.sparse
-    ? `no comparable earlier data: the previous ${days} days are too sparse for a percentage`
-    : `no earlier data: nothing in the previous ${days} days`;
+    ? `no comparable earlier data: sales in ${period} are too sparse for a percentage`
+    : `no earlier data: nothing in ${period}`;
   if (change.kind === "flat") return `no change ${against}`;
   return `${change.kind} ${change.percent}% ${against}`;
 }

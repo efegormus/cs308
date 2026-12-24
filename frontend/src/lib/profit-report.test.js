@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  CHART_GAP, HALO_RADIUS, chartFrame, chartScales, chartSummary, fetchProfitReport, isProfitReport, labelHidden, labelledDays,
+  CHART_GAP, HALO_RADIUS, chartFrame, chartScales, chartSummary, dayLabels, fetchProfitReport, isProfitReport, labelHidden, labelledDays,
   MIN_TREND_DAYS, hasTrend, monotonePath, monotoneSegments, nearestDayIndex, niceTicks, pillTop, profitHighlights, profitPeriod,
   salesDayCount, stackedPaths, tooltipPosition
 } from "./profit-report.js";
@@ -185,6 +185,19 @@ test("labelledDays keeps the first and last day and at most the limit", () => {
   assert.equal(many[0], 0);
   assert.equal(many[many.length - 1], 29);
   assert.ok(many.length <= 7);
+});
+
+test("a label that would touch the last day is left out", () => {
+  assert.deepEqual(labelledDays(4, 3), [0, 3]);
+  assert.deepEqual(labelledDays(30, 5), [0, 8, 16, 24, 29]);
+  assert.deepEqual(labelledDays(366, 5), [0, 92, 184, 276, 365]);
+});
+
+test("days carry the year only when the report runs over a new year (SCRUM-249)", () => {
+  const days = [day("2025-12-31", 10, 5), day("2026-01-01", 0, 0)];
+  assert.equal(dayLabels(days)("2026-01-01"), "01.01.2026");
+  assert.equal(dayLabels(report.days)("2026-11-09"), "09.11");
+  assert.match(chartSummary({ ...report, days }), /from 31\.12\.2025 to 01\.01\.2026/);
 });
 
 test("a trend needs at least three days with sales; one or two days are one spike (SCRUM-191)", () => {

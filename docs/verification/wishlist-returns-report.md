@@ -7,7 +7,8 @@ so it must never be pointed at the demonstration database.
 
 ```sh
 python3 scripts/verify_returns_browser.py --url http://127.0.0.1:5200 \
-  --operator-assembly /path/to/published/OnlineStore.dll --smtp-api-url http://127.0.0.1:8025
+  --operator-assembly /path/to/published/OnlineStore.dll --smtp-api-url http://127.0.0.1:8025 \
+  --mysql-container <throwaway-container>
 ```
 
 ## What one run checks
@@ -21,6 +22,8 @@ python3 scripts/verify_returns_browser.py --url http://127.0.0.1:5200 \
 | Refund email | One email arrives, states the discounted amount that was paid, and stays one after the next dispatcher cycle. |
 | Cancellation | A Processing order is cancelled and restocked; an InTransit order cannot be cancelled (409). |
 | Report | Revenue grows by exactly the net amount (two units minus the refunded unit, plus the kept order; the cancelled order nets to zero), profit equals revenue minus cost, and reading the report again changes nothing. |
+| Product cost (SCRUM-249) | The ProductManager adds one product with a cost and one without on the Catalog screen; a negative, too large or three-decimal cost is not sent, and the edit form has no cost. After buying the product, no customer-facing answer or page carries the cost. |
+| Report for any two dates (SCRUM-249) | Own payments and refunds are moved with SQL to four UTC days of an old, empty year, to the first and last microsecond, with one sale just outside each end. Sale, discount, 50% default, entered cost, cancellation and a partial refund after the discount: the API, cards, legend, tooltip and table equal numbers worked out by hand, in a browser ten hours behind UTC. One day, an empty range, 366 days, bad dates, a failed request, and keyboard use at 375 and 1280px. |
 
 ## Covered elsewhere (not repeated in the browser)
 
@@ -29,7 +32,8 @@ python3 scripts/verify_returns_browser.py --url http://127.0.0.1:5200 \
   so the browser run cannot make it fail.
 - The 30-day return window, partial quantities and concurrent requests: `ReturnPolicyTests`, `ReturnRequestMySqlTests`.
   A purchase older than 30 days cannot be created through the HTTP API, so an expired return is not part of the browser run.
-- Refund and cancellation cost handling in the report: `ProfitReportServiceTests`.
+- Pending and failed refunds, and older orders without a cost snapshot: `ProfitReportServiceTests`.
+- Roles and date limits of the report API: `DashboardApiTests`.
 
 ## Not covered yet
 
