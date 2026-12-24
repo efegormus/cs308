@@ -183,9 +183,11 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
         setQueue(previous => ({ ...previous, chats: previous.chats.filter(item => item.id !== id) }));
         await Promise.all([select(id), loadAssigned()]); // the list adds the customer's name to the new row
       }
+      return Boolean(chat);
     } catch (error) {
       fail(error, "Claiming");
-      loadQueue(); // the loser of a race sees the real queue straight away
+      await loadQueue(); // the loser of a race sees the real queue straight away
+      return false;
     }
   }, [fail, loadAssigned, loadQueue, select]);
 

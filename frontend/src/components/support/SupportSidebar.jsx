@@ -6,10 +6,10 @@ import Button from "../ui/Button.jsx";
 
 const when = value => (value ? formatDateTime(value) : "");
 
-export default function SupportSidebar({ queue, assigned, selectedId, unread, claimingId, onClaim, onSelect, onReloadQueue }) {
+export default function SupportSidebar({ headingRef, queue, assigned, selectedId, unread, claimingId, onClaim, onSelect, onReloadQueue }) {
   return <aside className="support-sidebar" aria-label="Conversations">
     <section aria-labelledby="support-queue-title">
-      <h2 id="support-queue-title">Waiting <span className="support-count">{queue.chats.length}</span></h2>
+      <h2 id="support-queue-title" ref={headingRef} tabIndex={-1}>Waiting <span className="support-count">{queue.chats.length}</span></h2>
       {queue.state === "loading" && <LoadingState label="Loading the queue…" />}
       {queue.state === "error" && <ErrorState error={{ status: 503 }} onRetry={onReloadQueue} message="The queue could not be loaded." />}
       {queue.state === "ready" && queue.chats.length === 0 && <p className="support-empty">No one is waiting.</p>}
@@ -19,7 +19,8 @@ export default function SupportSidebar({ queue, assigned, selectedId, unread, cl
             <strong>Conversation {chat.id}</strong>
             <span className="support-meta">Waiting since {when(chat.createdAt)}</span>
           </div>
-          <Button variant="secondary" disabled={claimingId === chat.id} onClick={() => onClaim(chat.id)}
+          {/* aria-disabled, not disabled: the button keeps the focus when the claim fails. */}
+          <Button variant="secondary" aria-disabled={claimingId === chat.id ? "true" : undefined} onClick={() => onClaim(chat.id)}
             aria-label={`Claim conversation ${chat.id}`}>{claimingId === chat.id ? "Claiming…" : "Claim"}</Button>
         </li>)}
       </ul>
