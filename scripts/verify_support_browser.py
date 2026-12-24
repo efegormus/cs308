@@ -580,6 +580,26 @@ def verify(url, assembly, executable=None):
             mobile.keyboard.press("Escape")
             expect(mobile.get_by_role("dialog", name="Customer support")).to_have_count(0)
             expect(mobile.locator(".chat-launcher")).to_be_focused()  # closing returns the focus to the launcher
+
+            # SCRUM-254: at the end of the page the launcher covers nothing; the phone can choose a file; and the chat
+            # opened again on another page still shows what was said before.
+            mobile.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+            launcher_box = mobile.locator(".chat-launcher").bounding_box()
+            for part in mobile.locator(".site-footer a, .site-footer p").all():
+                covered = part.bounding_box()
+                assert (launcher_box["x"] + launcher_box["width"] <= covered["x"] or covered["x"] + covered["width"] <= launcher_box["x"]
+                        or launcher_box["y"] + launcher_box["height"] <= covered["y"] or covered["y"] + covered["height"] <= launcher_box["y"]), \
+                    "The chat launcher covers footer content at 375px."
+            mobile.locator(".site-footer a", has_text="Products").click()
+            expect(mobile).to_have_url(url + "/products")
+            mobile.locator(".chat-launcher").click()
+            expect(mobile.locator(".chat-body", has_text="M1 typed with the keyboard")).to_be_visible(timeout=20000)
+            mobile.locator(".chat-file-input").set_input_files(files=[{"name": "phone.png", "mimeType": "image/png", "buffer": PNG}])
+            expect(mobile.locator(".chat-file-name")).to_contain_text("phone.png")
+            expect(mobile.locator(".chat-form button[type=submit]")).to_be_enabled()  # a file alone can be sent (not sent here: the agent screen below counts the messages)
+            assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            mobile.keyboard.press("Escape")
+            expect(mobile.locator(".chat-launcher")).to_be_focused()
             agent_phone = browser.new_context(viewport={"width": 375, "height": 812})
             agent_phone.add_init_script(HUB_CLIENT)
             token = agent_phone.request.get(url + "/api/auth/csrf").json()["token"]
