@@ -30,6 +30,9 @@
 .support-page .support-unread { width: 10px; height: 10px; flex: none; border-radius: var(--radius-full); background: var(--link); }
 .support-page :is(.support-chat-button, .support-link-button, .support-messages, h2):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
+/* Room for the ring when the focus scrolls the page, so it is never cut off at the edge of the screen. */
+.support-page :is(button, textarea, .support-messages, h2) { scroll-margin-block: var(--space-sm); }
+
 .support-page .support-banner {
   margin: 0 0 var(--space-md); padding: var(--space-xs) var(--space-md); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm);
   background: color-mix(in srgb, var(--warn) 14%, transparent); border: 1px solid var(--warn); border-radius: var(--radius-field); font: var(--type-body-sm);
