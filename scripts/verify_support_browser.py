@@ -533,12 +533,10 @@ def verify(url, assembly, executable=None):
             win_page.get_by_role("button", name="Close conversation").click()
             win_page.get_by_role("button", name="Yes, close").click()
             expect(win_page.get_by_text("This conversation is closed.")).to_be_visible(timeout=20000)
-            # Known gap (SCRUM-241): the customer screen ignores the Closed event, so it learns about the close
-            # from the refused send. This check pins that behaviour; update it when the event is handled.
-            buyer_page.locator(".chat-form textarea").fill("C5 after the close")
-            buyer_page.locator(".chat-form textarea").press("Enter")
+            # SCRUM-241: the customer screen shows the close from the Closed event, before anything is sent.
             expect(buyer_page.locator(".chat-status")).to_contain_text("closed", timeout=20000)
             expect(buyer_page.get_by_role("button", name="Start a new conversation")).to_be_visible()
+            expect(buyer_page.locator(".chat-form textarea")).to_have_count(0)
             assert "409" in hub(buyer_page, "Send", buyer_chat, "after close").get("error", "")
             token = contexts["buyer"].request.get(url + "/api/auth/csrf").json()["token"]
             late = contexts["buyer"].request.post(url + f"/api/chat/conversations/{buyer_chat}/attachments", headers={"X-CSRF-TOKEN": token},

@@ -148,6 +148,9 @@ every route; staff accounts do not. Opening the panel gets a fresh CSRF token, P
   read, stored or sent. After a transport reconnect the hook calls `Join` again and reads `History` after the last message
   it has, as this document requires. A change of account clears the chat.
 - Errors are shown with frontend-owned sentences; the server's text is never displayed. A `409` on `Send` marks the chat closed.
+- A `Closed` event for the open conversation switches the panel to the closed state at once ("This conversation is closed." and
+  "Start a new conversation") and forgets the stored conversation number (SCRUM-241). After a reload the status is unknown, so
+  a closed chat is still discovered from the 409 on `Send`.
 - The agent side is SCRUM-229. A conversation can only be closed once the backend has a close operation (SCRUM-231); the
   screen already handles the closed state.
 

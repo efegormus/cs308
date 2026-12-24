@@ -45,3 +45,8 @@ test("the file picker offers exactly the types the server accepts and a file inp
   assert.match(launcher, /type="file" accept=\{ACCEPT\}/);
   assert.match(launcher, /className="chat-file-input" tabIndex=\{-1\}/);
 });
+
+test("the hook handles the Closed event, forgets the stored conversation and does not wait for a refused send", () => {
+  const hook = read("../hooks/useSupportChat.js");
+  assert.match(hook, /onClosed: conversation => \{[\s\S]*closedUpdate\(conversationId\.current, conversation\)[\s\S]*clearResume\(browserStorage\(\)\)/);
+});
