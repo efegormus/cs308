@@ -68,7 +68,7 @@ idempotent on repeated seeding.
    review form, moderation, wishlist discount and original-price partial return/refund/report.
 4. Start guest and signed-in customer support chats. Claim in the agent panel, exchange text/PDF/image/video, show customer
    context, download, then reload both sides. Known customer Closed/focus defects remain SCRUM-241/242 until their fixes merge.
-5. Capture the tested commit and real outcomes. Use SCRUM-253/264 for the complete 1-18 checklist and individual explanations.
+5. Capture the tested commit and real outcomes. Use SCRUM-253/264 for the complete 1-18 checklist and individual explanations ([evidence matrix](evidence.md)).
 
 Fixture dates are relative to initial creation and preserved thereafter. After 30 days, an old restored purchase is no longer
 a valid return example. Use fresh isolated fixtures, not SQL edits to purchase history. Final demo date is TBA in the PDF;
