@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Exercise wishlist discounts, partial returns and refund-aware reporting against a disposable local server.
 
-The check registers its own accounts, buys real seeded stock and reads the disposable Mailpit inbox. Never run it
-against the demonstration database.
+The check registers its own accounts, buys real seeded stock and reads the disposable Mailpit inbox. For the sales
+Overview (SCRUM-249) it also adds two products through the product manager's screen, one with a cost and one without,
+and moves the dates of its OWN payments and refunds to an old, empty range with SQL: a sale cannot be made one
+microsecond before midnight on demand. Nothing else is written with SQL. Never run it against the demonstration database.
 """
 import argparse
 from datetime import datetime, timedelta, timezone
@@ -10,6 +12,8 @@ from decimal import Decimal, ROUND_HALF_UP
 import json
 import os
 from pathlib import Path
+import random
+import re
 import secrets
 import subprocess
 import time
@@ -18,6 +22,8 @@ from urllib.request import urlopen
 import uuid
 
 from playwright.sync_api import expect, sync_playwright
+
+from verify_invoices_browser import lira, open_database
 
 WISHLIST_SUBJECT = "A product on your wishlist is on sale"
 REFUND_SUBJECT = "Your return was approved"
@@ -49,7 +55,14 @@ def message_text(smtp_url, message):
         return json.load(response)["Text"]
 
 
-def verify(url, assembly, executable=None, smtp_url=None):
+def keys_of(value):
+    """Every key in a JSON answer, at any depth."""
+    if isinstance(value, dict):
+        return set(value) | {key for item in value.values() for key in keys_of(item)}
+    return {key for item in value for key in keys_of(item)} if isinstance(value, list) else set()
+
+
+def verify(url, assembly, change_one, executable=None, smtp_url=None):
     if urlparse(url).hostname not in ("localhost", "127.0.0.1"):
         raise ValueError("Returns verification is restricted to a disposable local server.")
     if not smtp_url or urlparse(smtp_url).hostname not in ("localhost", "127.0.0.1"):
@@ -250,10 +263,239 @@ def verify(url, assembly, executable=None, smtp_url=None):
             assert profit == revenue - cost, "Profit must equal revenue minus cost."
             assert cost > before[1], "Cost must grow with the goods that stayed sold."
             assert report() == (revenue, cost, profit), "A repeated read changed the report."
-            assert not errors, errors
             print("PASS: revenue and profit subtract the completed refund and the cancelled order exactly once")
+            verify_overview(browser, contexts, url, suffix, change_one, post, get, buy, advance, errors)
+            assert not errors, errors
         finally:
             browser.close()
+
+
+def verify_overview(browser, contexts, url, suffix, change_one, post, get, buy, advance, errors):
+    """SCRUM-249: any two dates, with numbers worked out by hand and compared with the API and everything on screen."""
+    def watch(page):
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        return page
+
+    # 7. The product manager adds two products on the Catalog screen: one costs 640.50, the other has no cost.
+    catalog = watch(contexts["pm"].new_page())
+    sent = []
+    catalog.on("request", lambda request: sent.append(request.post_data_json)
+               if request.method == "POST" and request.url.endswith("/api/product-management/products") else None)
+    catalog.goto(url + "/manage/catalog")
+    form = catalog.locator("#catalog-product-form")
+    category = form.get_by_label("Category", exact=True)
+    option = category.locator("option", has_text="Smartphones")
+    expect(option).to_have_count(1)
+    cost = form.get_by_label("Cost (TRY, optional)", exact=True)
+    add = form.get_by_role("button", name="Add product", exact=True)
+    products = {}
+    for name, price, own_cost in [("costed", "1000.00", "640.50"), ("default", "499.90", "")]:
+        title = f"Profit {name} {suffix}"
+        category.select_option(label=option.inner_text())
+        for label, value in {"Name": title, "Model": "PR-1", "SKU": f"{name}-{suffix}", "Serial number": f"SN-{name}-{suffix}",
+                             "Description": "A product of the profit check.", "Price (TRY)": price, "Stock quantity": "20", "Warranty": "2 years",
+                             "Distributor": f"Profit Distribution {suffix}", "Distributor contact": "profit@example.com"}.items():
+            form.get_by_label(label, exact=True).fill(value)
+        if own_cost:
+            for bad in ("-1", "10000000", "1.234"):
+                cost.fill(bad)
+                add.click()
+                expect(cost).to_have_attribute("aria-invalid", "true")
+            assert not sent, "an invalid cost was sent"
+        cost.fill(own_cost)
+        add.click()
+        expect(catalog.get_by_role("status").filter(has_text=f"Product created: {title}.")).to_have_count(1)
+        products[name] = next(p for p in get("buyer", "/api/products").json() if p["name"] == title)
+    assert sent[0]["cost"] == 640.5 and "cost" not in sent[1], sent
+    catalog.get_by_placeholder("Search name, model or SKU").fill(f"costed-{suffix}")
+    catalog.get_by_role("button", name=f"Edit product Profit costed {suffix}", exact=True).click()
+    expect(form.get_by_label("Name", exact=True)).to_have_value(f"Profit costed {suffix}")
+    expect(cost).to_have_count(0)
+    catalog.close()
+    a, b = products["costed"], products["default"]
+    print("PASS: the product manager's screen refuses a bad cost, stores a given one, allows none, and does not edit it")
+
+    # 8. Six orders; two of them at 20% off. The discount is over before anything is refunded.
+    now = datetime.now(timezone.utc)
+    discount = post("sales", "/api/sales/discounts", {
+        "name": f"Profit check {suffix}", "rate": 0.2, "startsAt": (now - timedelta(minutes=2)).isoformat(),
+        "endsAt": (now + timedelta(days=1)).isoformat(), "productIds": [a["id"], b["id"]]})
+    assert discount.status == 201, discount.text()
+    orders = {"discounted": buy(a, 3)[0], "discounted default": buy(b, 2)[0]}
+    assert post("sales", f'/api/sales/discounts/{discount.json()["id"]}/cancel').status == 200
+    assert money(get("buyer", f'/api/products/{a["id"]}').json()["price"]) == Decimal("1000.00"), "The discount still runs."
+    orders.update({"full default": buy(b, 1)[0], "cancelled": buy(a, 1)[0], "day before": buy(b, 1)[0], "day after": buy(b, 1)[0]})
+    assert post("buyer", f'/api/customer/orders/{orders["cancelled"]}/cancel').status == 200
+    advance(orders["discounted"], "InTransit")
+    advance(orders["discounted"], "Delivered")
+    asked = post("buyer", f'/api/customer/orders/{orders["discounted"]}/returns', {"productId": a["id"], "quantity": 1, "reason": "Check"})
+    assert asked.status == 201 and money(asked.json()["refundAmount"]) == Decimal("800.00"), asked.text()
+    assert post("sales", f'/api/sales/returns/{asked.json()["id"]}/approve').status == 200
+
+    # No customer answer or page has the cost, after everything a customer can do with the product.
+    assert post("buyer", "/api/cart/items", {"productId": a["id"], "quantity": 1}).status == 200
+    assert post("buyer", f'/api/customer/wishlist/{a["id"]}').status == 204
+    for path in ("/api/products", f'/api/products/{a["id"]}', "/api/catalog", "/api/cart", "/api/customer/checkout", "/api/customer/wishlist",
+                 "/api/customer/orders", "/api/customer/dashboard", f'/api/customer/orders/{orders["discounted"]}/invoice/details'):
+        answer = get("buyer", path)
+        assert answer.status == 200, (path, answer.status)
+        leaked = [key for key in keys_of(answer.json()) if "cost" in key.lower()]
+        assert not leaked and "640.5" not in answer.text(), (path, leaked)
+    shop = watch(contexts["buyer"].new_page())
+    for path in (f'/product?id={a["id"]}', "/cart", "/checkout", "/orders", "/wishlist"):
+        shop.goto(url + path)
+        expect(shop.get_by_text(a["name"], exact=False).first).to_be_visible()
+        assert "640,50" not in shop.content() and "640.5" not in shop.content(), path
+    shop.close()
+    print("PASS: no customer-facing answer or page carries the cost")
+
+    # The events go to four UTC days of an old year, to the first and the last microsecond, with one sale just outside each end.
+    first = datetime(random.randint(2012, 2015), 1, 10, tzinfo=timezone.utc) + timedelta(days=random.randint(0, 330))
+    day, tick = timedelta(days=1), timedelta(microseconds=1)
+    iso = lambda moment: moment.strftime("%Y-%m-%d")
+    days = [iso(first + day * index) for index in range(4)]
+    sales = contexts["sales"]
+    query = lambda start, end: f"from={start}T00:00:00.000Z&to={end}T00:00:00.000Z"
+    empty = get("sales", f"/api/sales/reports/profit?{query(iso(first - day * 9), iso(first + day * 9))}").json()
+    assert (empty["revenue"], empty["cost"], len(empty["days"])) == (0, 0, 18), "The chosen old days are not empty; run the check again."
+    sql = lambda moment: moment.strftime("%Y-%m-%d %H:%M:%S.%f")
+    for name, moment in [("day before", first - tick), ("discounted", first), ("discounted default", first + day - tick),
+                         ("full default", first + day), ("cancelled", first + day + timedelta(hours=12)), ("day after", first + day * 4)]:
+        change_one(f"UPDATE Payments SET ConfirmedAt = '{sql(moment)}' WHERE OrderId = {int(orders[name])}")
+    for name, moment in [("cancelled", first + day * 2 + timedelta(hours=1)), ("discounted", first + day * 4 - tick)]:
+        change_one(f"UPDATE Refunds SET CompletedAt = '{sql(moment)}' WHERE OrderId = {int(orders[name])}")
+
+    # Worked out by hand, not with the code under test: (revenue, cost, profit).
+    expected = [
+        ("3199.84", "2321.42", "878.42"),    # 3 x 800.00 and 2 x 399.92 paid; cost 3 x 640.50 and 2 x 199.96 (half of the price paid)
+        ("1499.90", "890.45", "609.45"),     # 499.90 and 1000.00 paid; cost 249.95 and 640.50
+        ("-1000.00", "-640.50", "-359.50"),  # the 1000.00 order is cancelled
+        ("-800.00", "-640.50", "-159.50")]   # one of the three comes back after the discount: 800.00 was paid, not 1000.00
+    expected = [tuple(map(Decimal, row)) for row in expected]
+    total = tuple(map(Decimal, ("2899.74", "1930.87", "968.87")))
+    gross, refunds = Decimal("4699.74"), Decimal("1800.00")
+    data = get("sales", f"/api/sales/reports/profit?{query(days[0], iso(first + day * 4))}").json()
+    amounts = lambda row: tuple(money(row[key]) for key in ("revenue", "cost", "profit"))
+    assert [row["date"] for row in data["days"]] == days and [amounts(row) for row in data["days"]] == expected, data
+    assert amounts(data) == total, data
+    print("PASS: the API's four days equal the numbers worked out by hand: discount, 50% default, own cost, cancellation, late refund")
+
+    # 9. The screen shows the same range and numbers everywhere, also for a browser ten hours behind UTC.
+    page = watch(browser.new_context(storage_state=sales.storage_state(), timezone_id="Pacific/Honolulu", reduced_motion="reduce",
+                                     viewport={"width": 1280, "height": 900}).new_page())
+    requests = []
+    page.on("request", lambda request: requests.append(request.url)
+            if re.search(r"/api/sales/(dashboard|reports/profit)\?", request.url) else None)
+    cards = page.locator(".admin-kpi-value .admin-sr")
+    written = lambda value: re.compile("^" + re.escape(lira(value) if value >= 0 else "-" + lira(-value)).replace(" ", r"\s") + "$")
+    human = lambda value: datetime.strptime(value, "%Y-%m-%d").strftime("%d.%m.%Y")
+
+    def shows(start, end, gross_, refunds_, sums, rows):
+        count = (datetime.strptime(end, "%Y-%m-%d") - datetime.strptime(start, "%Y-%m-%d")).days + 1
+        label = f"{count} day{'' if count == 1 else 's'}, {human(start)}{'' if count == 1 else ' to ' + human(end)} (UTC)."
+        expect(page.locator(".admin-overview-head .admin-lead")).to_have_text(label)
+        expect(page.locator(".admin-chart-lead")).to_contain_text(label)
+        expect(cards).to_have_text([written(value) for value in (gross_, refunds_, sums[0], sums[2])])
+        expect(page.locator(".admin-chart-legend b")).to_have_text([written(value) for value in sums])
+        table = page.locator(".admin-chart-table")
+        if not table.evaluate("element => element.open"):
+            table.locator("summary").click()
+        expect(table.locator("tbody tr")).to_have_count(len(rows))
+        for index, row in enumerate(rows):
+            expect(table.locator("tbody tr").nth(index).locator("td")).to_have_text([written(value) for value in row])
+
+    def address(start, end):
+        return f"{url}/manage?from={start}&to={end}"
+
+    page.goto(address(days[0], days[3]))
+    shows(days[0], days[3], gross, refunds, total, expected)
+    assert any(query(days[0], iso(first + day * 4)) in request.replace("%3A", ":") for request in requests), requests
+    # The four days before hold one sale of 499.90: net revenue went up by 2399.84 / 499.90 = 480%.
+    expect(page.locator(".admin-kpi-change").nth(2)).to_contain_text("up 480% on the previous 4 days")
+    chart = page.locator(".admin-chart-plot svg")
+    chart.focus()
+    for value, row in zip(days, expected):
+        page.keyboard.press("ArrowRight")
+        spoken = f"{human(value)}: revenue {{}}, cost {{}}, profit {{}}"
+        texts = [re.sub(r"^\^|\$$", "", written(amount).pattern) for amount in row]
+        expect(page.locator(".admin-chart-plot [role=status]")).to_have_text(re.compile("^" + spoken.format(*texts) + "$"))
+        expect(page.locator(".admin-chart-tip b")).to_have_text([written(amount) for amount in row])
+    page.reload()
+    shows(days[0], days[3], gross, refunds, total, expected)
+    page.goto(address(days[3], days[3]))
+    shows(days[3], days[3], Decimal(0), Decimal("800.00"), expected[3], expected[3:])
+    expect(page.locator(".admin-chart-sparse")).to_contain_text("A trend needs at least 3 days.")
+    nothing = (Decimal(0),) * 3
+    page.goto(address(iso(first + day * 5), iso(first + day * 8)))
+    shows(iso(first + day * 5), iso(first + day * 8), Decimal(0), Decimal(0), nothing, [nothing] * 4)
+    expect(page.locator(".admin-chart-note")).to_have_text("No sales in this period.")
+    print("PASS: cards, legend, tooltip, table and API agree for four days, one day and an empty range; days are UTC")
+
+    # 10. Bad dates in the address ask for nothing; a failed request never leaves the old numbers under new dates.
+    for bad, message, invalid in [
+            (f"from={days[1]}&to={days[0]}", "on or after the start date", ("From", "To")), (f"from={days[0]}", "Choose a start and an end date", ("To",)),
+            ("from=2025-02-30&to=2025-03-01", "Choose a start and an end date", ("From",)), ("from=2025-01-01&to=2026-01-02", "at most 366 days", ("From", "To"))]:
+        requests.clear()
+        page.goto(f"{url}/manage?{bad}")
+        expect(page.get_by_role("alert")).to_contain_text(message)
+        for label in ("From", "To"):
+            expect(page.get_by_label(label, exact=True)).to_have_attribute("aria-invalid", "true") if label in invalid \
+                else expect(page.get_by_label(label, exact=True)).not_to_have_attribute("aria-invalid", "true")
+        expect(page.locator(".admin-kpi, .admin-chart")).to_have_count(0)
+        assert not requests, (bad, requests)
+    page.goto(address("2025-01-01", "2026-01-01"))
+    expect(page.locator(".admin-overview-head .admin-lead")).to_have_text("366 days, 01.01.2025 to 01.01.2026 (UTC).")
+    expect(page.locator(".admin-chart-legend")).to_be_visible()
+    expect(page.get_by_role("alert")).to_have_count(0)
+
+    page.goto(address(days[0], days[3]))
+    shows(days[0], days[3], gross, refunds, total, expected)
+    down = re.compile(r"/api/sales/(dashboard|reports/profit)\?")
+    page.route(down, lambda route: route.fulfill(status=503, body="{}"))
+    page.get_by_label("To", exact=True).fill(days[1])
+    page.get_by_role("button", name="Show", exact=True).click()
+    expect(page.get_by_role("alert").first).to_be_visible()
+    expect(cards).to_have_text(["—"] * 4)
+    expect(page.locator(".admin-chart-legend, .admin-chart-table")).to_have_count(0)
+    page.unroute(down)
+    print("PASS: bad dates explain themselves and request nothing; 366 days work; a failure shows no old numbers")
+
+    # 11. Keyboard only, on a phone and a desktop: correct reversed dates, then go back to a chip.
+    first_two = tuple(sum(column) for column in zip(*expected[:2]))
+    for width in (375, 1280):
+        page.set_viewport_size({"width": width, "height": 800})
+        page.goto(address(days[0], days[3]))
+        page.get_by_label("To", exact=True).fill(iso(first - day))
+        page.get_by_label("From", exact=True).focus()
+        show = page.get_by_role("button", name="Show", exact=True)
+
+        def tab_to_show():
+            for _ in range(12):  # A date field has several stops of its own (day, month, year, calendar).
+                page.keyboard.press("Tab")
+                if show.evaluate("element => element === document.activeElement"):
+                    return
+            raise AssertionError("Show was not reached with Tab.")
+        tab_to_show()
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("alert")).to_contain_text("on or after the start date")
+        expect(page.get_by_label("From", exact=True)).to_be_focused()
+        page.get_by_label("To", exact=True).fill(days[1])
+        tab_to_show()
+        page.keyboard.press("Enter")
+        expect(page).to_have_url(address(days[0], days[1]))
+        shows(days[0], days[1], gross, Decimal(0), first_two, expected[:2])
+        expect(show).to_be_focused()
+        outline, height = show.evaluate("e => [getComputedStyle(e).outlineStyle, e.getBoundingClientRect().height]")
+        assert outline != "none" and height >= 44, (width, outline, height)
+        assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth"), f"sideways scroll at {width}px"
+        chip = page.get_by_role("button", name="7 days", exact=True)
+        chip.focus()
+        page.keyboard.press("Enter")
+        expect(page).to_have_url(url + "/manage?days=7")
+        expect(chip).to_have_attribute("aria-pressed", "true")
+        expect(page.get_by_label("To", exact=True)).to_have_value(iso(datetime.now(timezone.utc)))
+    page.context.close()
+    print("PASS: at 375 and 1280px the keyboard corrects the dates, applies them and returns to a chip")
 
 
 def main():
@@ -262,8 +504,10 @@ def main():
     parser.add_argument("--operator-assembly", required=True)
     parser.add_argument("--browser-executable")
     parser.add_argument("--smtp-api-url", required=True, help="disposable Mailpit API")
+    parser.add_argument("--mysql-container", required=True, help="the throwaway MySQL container of the server under test")
+    parser.add_argument("--database", default="onlinestore")
     args = parser.parse_args()
-    verify(args.url, args.operator_assembly, args.browser_executable, args.smtp_api_url)
+    verify(args.url, args.operator_assembly, open_database(args.mysql_container, args.database), args.browser_executable, args.smtp_api_url)
 
 
 if __name__ == "__main__":
