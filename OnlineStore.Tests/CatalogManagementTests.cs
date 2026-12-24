@@ -65,6 +65,34 @@ public class CatalogManagementTests
     public void ProductCreate_AllowsAZeroPriceAndZeroStock() =>
         Assert.Empty((NewProduct(1) with { Price = 0m, StockQuantity = 0 }).Validate());
 
+    [Theory]
+    [InlineData(-0.01)]
+    [InlineData(10000000)]
+    [InlineData(1.234)]
+    public void ProductCreate_RejectsABadCost(double cost) =>
+        Assert.Equal(["cost"], (NewProduct(1) with { Cost = (decimal)cost }).Validate().Keys);
+
+    // SCRUM-249: an empty cost stays null, so the 50% default applies; 0 is a cost of its own.
+    [Theory]
+    [InlineData(null, 999.95)]
+    [InlineData(0.0, 0.0)]
+    [InlineData(749.50, 749.50)]
+    [InlineData(9999999.99, 9999999.99)]
+    public async Task CreateProduct_StoresTheOptionalCostAndAnEditKeepsIt(double? cost, double effective)
+    {
+        await using var db = NewDb();
+        var manager = await AddUserAsync(db, UserRole.ProductManager);
+        var service = Service(db);
+        var category = await service.CreateCategoryAsync(manager.Id, new("Phones", null, null), default);
+
+        var created = await service.CreateProductAsync(manager.Id, NewProduct(category.Id) with { Cost = (decimal?)cost }, default);
+        await service.EditProductAsync(manager.Id, created.Id, EditOf(created), default);
+
+        var stored = await db.Products.AsNoTracking().SingleAsync();
+        Assert.Equal((decimal?)cost, stored.Cost);
+        Assert.Equal((decimal)effective, OrderItem.Snapshot(stored, 1).UnitCost);
+    }
+
     [Fact]
     public void ProductCreate_RequiresEveryField()
     {

@@ -36,6 +36,20 @@ test("a complete form becomes a create request with the stock count and without 
   assert.equal("isActive" in built.request, false);
 });
 
+test("the optional cost is sent only when it is filled in, and 0 is a real cost (SCRUM-249)", () => {
+  for (const empty of ["", "   ", undefined]) {
+    const built = buildProductRequest({ ...filled, cost: empty });
+    assert.equal(built.ok, true);
+    assert.equal("cost" in built.request, false, String(empty));
+  }
+  assert.equal(buildProductRequest({ ...filled, cost: "0" }).request.cost, 0);
+  assert.equal(buildProductRequest({ ...filled, cost: "749,50" }).request.cost, 749.5);
+  assert.equal(buildProductRequest({ ...filled, cost: "9999999.99" }).request.cost, 9999999.99);
+  for (const bad of ["-1", "1.234", "10000000", "abc"]) assert.deepEqual(Object.keys(buildProductRequest({ ...filled, cost: bad }).errors), ["cost"], bad);
+  // The edit form has no cost field and the server refuses one there.
+  assert.equal("cost" in buildProductRequest({ ...filled, cost: "5" }, { editing: true }).request, false);
+});
+
 test("an edit request carries isActive and the brand, and never the stock count", () => {
   const built = buildProductRequest({ ...filled, brandId: 7 }, { editing: true, isActive: false });
   assert.equal(built.ok, true);

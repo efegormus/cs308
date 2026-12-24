@@ -93,7 +93,7 @@ public sealed class CatalogManagementService(StoreDbContext db, TimeProvider clo
         {
             Sku = sku, Name = input.Name!.Trim(), CategoryId = input.CategoryId!.Value, BrandId = input.BrandId,
             Model = input.Model!.Trim(), SerialNumber = input.SerialNumber!.Trim(), Description = input.Description!.Trim(),
-            Price = input.Price!.Value, StockQuantity = input.StockQuantity!.Value,
+            Price = input.Price!.Value, Cost = input.Cost, StockQuantity = input.StockQuantity!.Value,
             WarrantyStatus = input.WarrantyStatus!.Trim(), IsActive = true, CreatedAt = now, UpdatedAt = now, RowVersion = now,
             Distributor = await DistributorAsync(input.DistributorName!, input.DistributorContact!, ct)
         };
