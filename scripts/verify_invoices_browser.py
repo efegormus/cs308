@@ -223,7 +223,9 @@ def verify(url, assembly, storage, change_one, executable=None):
                     page.keyboard.press("Tab")
                     button = row.get_by_role("button", name=re.compile(f"^{name} invoice {paid['number']}"))
                     expect(button).to_be_focused()
-                    outline, height = button.evaluate("e => [getComputedStyle(e).outlineStyle, e.getBoundingClientRect().height]")
+                    # offsetHeight is the layout height in whole pixels. getBoundingClientRect().height can come out a hair
+                    # under 44 (43.99997 was seen in CI) on a button that is 44px high, which failed this check at random.
+                    outline, height = button.evaluate("e => [getComputedStyle(e).outlineStyle, e.offsetHeight]")
                     assert outline != "none" and height >= 44, (width, name, outline, height)
                     if name == "Open":
                         open_pdf(lambda: page.keyboard.press("Enter"))
