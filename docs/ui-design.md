@@ -9,8 +9,7 @@ same look. The login page (SCRUM-68) is the first page built with it. The source
 In the React frontend every token (colors, shadows, the type scale, spacing and corner
 radii) is a custom property on `:root` in `frontend/src/styles/design-system.css`, which
 `main.jsx` loads before every other stylesheet. Edit the value there and nothing else. A
-dark value appears twice, once in the `prefers-color-scheme: dark` block and once in the
-`[data-theme="dark"]` block, so change both. Never write a color directly in a rule.
+dark value lives in the `[data-theme="dark"]` block. Never write a color directly in a rule.
 The target values and their reasons are in [DESIGN.md](../DESIGN.md).
 
 ## Add a new page
@@ -72,7 +71,10 @@ Give the page its wrapper class, as described in [Shared rules](#shared-rules).
 Motion tokens (SCRUM-164): `--ease-standard` `cubic-bezier(0.4, 0, 0.2, 1)`, `--dur-fast` 200ms and
 `--dur-base` 320ms. The header uses them; see [Header motion](#header-motion).
 
-Dark values follow the visitor's system setting. The login and register pages
+Since SCRUM-255 every page opens with the light theme, for guests and every role, even when
+the visitor's system is set to dark. The dark values only apply when `<html>` has
+`data-theme="dark"`; nothing sets it yet, so the dark theme is kept for a later switch. In that
+theme the login and register pages
 (`.auth-page`), the home page, the cart page and, since SCRUM-123, the catalog pages
 (`products.css`: product list, product page, wishlist) use the dark background; the
 purchase pages (`purchases.css`) have no dark theme yet.
