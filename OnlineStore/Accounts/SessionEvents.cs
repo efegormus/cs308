@@ -12,17 +12,14 @@ public sealed class SessionEvents(StoreDbContext db) : CookieAuthenticationEvent
 
     public override async Task ValidatePrincipal(CookieValidatePrincipalContext context)
     {
-        if (!long.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
+        if (!long.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out _))
         {
             context.RejectPrincipal();
             return;
         }
         try
         {
-            var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Id == id, context.HttpContext.RequestAborted);
-            if (user is not null && user.IsActive && !string.IsNullOrEmpty(user.SecurityStamp)
-                && context.Principal!.FindFirstValue(StampClaim) == user.SecurityStamp
-                && context.Principal.FindFirstValue(ClaimTypes.Role) == user.Role.ToString()) return;
+            if (await IsCurrentAsync(db, context.Principal!, context.HttpContext.RequestAborted)) return;
             context.RejectPrincipal();
             await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         }
@@ -31,6 +28,16 @@ public sealed class SessionEvents(StoreDbContext db) : CookieAuthenticationEvent
             // A database outage must never authorize stale staff privileges.
             context.RejectPrincipal();
         }
+    }
+
+    // True while the account behind these claims is active and unchanged since the login.
+    public static async Task<bool> IsCurrentAsync(StoreDbContext db, ClaimsPrincipal principal, CancellationToken ct)
+    {
+        if (!long.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return false;
+        var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Id == id, ct);
+        return user is not null && user.IsActive && !string.IsNullOrEmpty(user.SecurityStamp)
+            && principal.FindFirstValue(StampClaim) == user.SecurityStamp
+            && principal.FindFirstValue(ClaimTypes.Role) == user.Role.ToString();
     }
 
     public override Task RedirectToLogin(RedirectContext<CookieAuthenticationOptions> context)

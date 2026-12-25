@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.SignalR;
 using OnlineStore.Support;
 using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
@@ -57,7 +58,9 @@ builder.Services.AddDbContext<StoreDbContext>(options =>
     options.UseMySql(connectionOptions.ConnectionString, new MySqlServerVersion(serverVersion)));
 builder.AddStoreAccounts();
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSignalR(options => { options.MaximumReceiveMessageSize = 8192; options.EnableDetailedErrors = false; });
+builder.Services.AddSignalR(options => { options.MaximumReceiveMessageSize = 8192; options.EnableDetailedErrors = false; })
+    .AddHubOptions<SupportChatHub>(options => options.AddFilter<SupportSessionFilter>());
+builder.Services.AddSingleton<SupportSessionFilter>();
 builder.Services.AddScoped<ChatService>();
 builder.Services.AddScoped<ChatAttachmentService>();
 builder.Services.AddSingleton<IChatAttachmentStorage>(new FileChatAttachmentStorage(
