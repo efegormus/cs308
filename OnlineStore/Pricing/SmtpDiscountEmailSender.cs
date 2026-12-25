@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Mail;
+using OnlineStore.Invoicing;
 
 namespace OnlineStore.Pricing;
 
@@ -13,11 +14,11 @@ public sealed class SmtpDiscountEmailSender(IConfiguration config) : IDiscountEm
             || !string.Equals(recipient.Address, message.Recipient, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("The recipient is not a valid email address.");
         if (!MailAddress.TryCreate(config["Email:From"], out var from))
-            throw new InvalidOperationException("Email:From is not configured.");
+            throw new InvoiceEmailConfigurationException();
         var host = config["Email:Smtp:Host"];
         var port = config.GetValue("Email:Smtp:Port", 587);
         if (string.IsNullOrWhiteSpace(host) || port is < 1 or > 65535)
-            throw new InvalidOperationException("Email:Smtp is not configured.");
+            throw new InvoiceEmailConfigurationException();
         var username = config["Email:Smtp:Username"];
         using var client = new SmtpClient(host, port)
         {

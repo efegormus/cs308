@@ -6,6 +6,14 @@ namespace OnlineStore.Invoicing;
 public sealed class InvoiceEmailDispatcher(StoreDbContext db, InvoiceService invoices, IInvoiceEmailSender sender,
     TimeProvider clock, ILogger<InvoiceEmailDispatcher> log)
 {
+    // SCRUM-251: a mail that keeps failing stops after this many attempts, a little over six hours in total.
+    public const int MaxAttempts = 12;
+
+    // The state a task gets after a failed attempt: wait and try again, or give up with a safe code.
+    public static (string Status, string Code) AfterFailure(InvoiceEmailFailure failure, int attemptCount) =>
+        !failure.Retryable ? ("Failed", failure.Code)
+        : attemptCount < MaxAttempts ? ("Pending", failure.Code) : ("Failed", "retries_exhausted");
+
     public static TimeSpan RetryDelay(int attempts) => TimeSpan.FromMinutes(Math.Min(60, Math.Pow(2, Math.Min(10, Math.Max(0, attempts - 1)))));
 
     public async Task<bool> DispatchOneAsync(CancellationToken ct)
@@ -44,13 +52,13 @@ public sealed class InvoiceEmailDispatcher(StoreDbContext db, InvoiceService inv
         {
             // Never persist exception messages or log exception objects (SMTP may include addresses).
             var failure = InvoiceEmailFailure.Classify(e);
-            var stopped = failure.Retryable ? (DateTime?)null : clock.GetUtcNow().UtcDateTime;
+            var (status, code) = AfterFailure(failure, delivery.AttemptCount);
             var next = clock.GetUtcNow().UtcDateTime.Add(RetryDelay(delivery.AttemptCount));
             await db.InvoiceEmailDeliveries.Where(x => x.Id == id && x.LeaseToken == token)
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.NextAttemptAt, next).SetProperty(x => x.LeaseUntil, (DateTime?)null)
-                    .SetProperty(x => x.LeaseToken, (string?)null).SetProperty(x => x.LastErrorCode, failure.Code)
-                    .SetProperty(x => x.Status, failure.Retryable ? "Pending" : "Failed"), ct);
-            log.LogWarning("Invoice email order {OrderId} attempt {Attempt}: {ErrorCode}", id, delivery.AttemptCount, failure.Code);
+                    .SetProperty(x => x.LeaseToken, (string?)null).SetProperty(x => x.LastErrorCode, code)
+                    .SetProperty(x => x.Status, status), ct);
+            log.LogWarning("Invoice email order {OrderId} attempt {Attempt}: {ErrorCode}", orderId, delivery.AttemptCount, code);
             await transaction.CommitAsync(ct);
             return true;
         }
