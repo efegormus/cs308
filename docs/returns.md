@@ -61,6 +61,9 @@ The order, the order line and the return request are locked in that order (the s
 cancellation), so two managers, or a double click, can never approve twice. Repeating the same decision answers
 `alreadyDecided: true` and changes nothing; the opposite decision answers 409.
 
+Before those locks the approval share-locks the customer row (SCRUM-244, see
+[verification/concurrency.md](verification/concurrency.md)).
+
 **Approve**, in one transaction:
 
 - the request becomes `Approved` with `ReviewedByUserId`, `ReviewedAt` and `ReceivedAt` (approving confirms the

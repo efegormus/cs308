@@ -43,16 +43,21 @@ public sealed class ReturnDecisionService(StoreDbContext db, TimeProvider clock,
         return decision;
     }
 
-    // Locks in the same order as checkout, cancellation and new return requests: the order, then the order line, then
-    // the return request. A second manager (or a double click) waits and then sees the decision that was already made.
+    // Locks the customer (shared), then in the same order as cancellation and new return requests: the order, the order
+    // line, the return request. A second manager (or a double click) waits and then sees the decision that was already made.
     private async Task<(ReturnDecision Decision, DiscountEmailMessage? Email)> DecideAsync(long managerId, long returnId,
         bool approve, string? note, CancellationToken ct)
     {
         var target = await db.ReturnRequests.AsNoTracking().Where(request => request.Id == returnId)
-            .Select(request => new { request.OrderItemId, request.OrderItem.OrderId }).SingleOrDefaultAsync(ct)
+            .Select(request => new { request.OrderItemId, request.OrderItem.OrderId, request.OrderItem.Order.UserId }).SingleOrDefaultAsync(ct)
             ?? throw new PurchaseException(404, "Return request not found.");
 
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+        // SCRUM-244: the notification and the email below reference the customer, so the database share-locks that row.
+        // Checkout holds it exclusively while it waits for the product this approval restocks. Taking the share lock
+        // first makes the two wait for each other in turn instead of deadlocking.
+        await db.Users.FromSqlInterpolated($"SELECT * FROM Users WHERE Id = {target.UserId} FOR SHARE")
+            .AsNoTracking().ToListAsync(ct);
         var order = (await db.Orders.FromSqlInterpolated(
             $"SELECT * FROM Orders WHERE Id = {target.OrderId} FOR UPDATE").ToListAsync(ct)).Single();
         var line = (await db.OrderItems.FromSqlInterpolated(
