@@ -17,7 +17,7 @@ import time
 from urllib.parse import parse_qs, urlparse
 import uuid
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import Error as PlaywrightError, expect, sync_playwright
 
 PM_MENU = ["Overview", "Deliveries", "Reviews", "Stock", "Catalog"]
 SM_MENU = ["Overview", "Invoices", "Pricing", "Discounts", "Returns"]
@@ -279,11 +279,17 @@ def verify(url, assembly, executable=None):
                 route.fulfill(status=200, json={**review, "status": status, "moderatedAt": "2026-11-20T10:00:00Z"})
 
             def dashboard_from_queue(route):
-                data = route.fetch().json()
-                data["commentsWaitingForApproval"] = [
-                    {key: review[key] for key in ("id", "productId", "productName", "body", "createdAt")}
-                    for review in sorted(queue.values(), key=lambda review: review["id"])]
-                route.fulfill(status=200, json=data)
+                try:
+                    data = route.fetch().json()
+                    data["commentsWaitingForApproval"] = [
+                        {key: review[key] for key in ("id", "productId", "productName", "body", "createdAt")}
+                        for review in sorted(queue.values(), key=lambda review: review["id"])]
+                    route.fulfill(status=200, json=data)
+                except PlaywrightError as error:
+                    # The route is removed and the next page opens while this answer is still in flight; the
+                    # late answer is for a page that is gone. Any other browser error still fails the check.
+                    if "already handled" not in str(error):
+                        raise
 
             page.route(LIST_ROUTE, list_comments)
             page.route(DECISION_ROUTE, decide_comment)
