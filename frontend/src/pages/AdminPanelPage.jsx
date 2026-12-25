@@ -112,17 +112,17 @@ function ProductOverview({ dashboard }) {
     <div className="admin-panels">
       <section aria-labelledby="pm-low-stock">
         <div className="admin-panel-head"><h2 id="pm-low-stock">Low stock</h2><Link to="/manage/low-stock">See all</Link></div>
-        <Table columns={lowStockColumns} rows={data?.lowStockProducts.slice(0, 5) ?? []} loading={loading && !data}
+        <Table columns={lowStockColumns} rows={data?.lowStockProducts.slice(0, 5) ?? []} loading={loading && !data} failed={!!error}
           loadingLabel="Loading low-stock products…" emptyText="No product is low on stock." caption="Lowest stock first" />
       </section>
       <section aria-labelledby="pm-pending">
         <div className="admin-panel-head"><h2 id="pm-pending">Pending deliveries</h2><Link to="/manage/deliveries">See all</Link></div>
-        <Table columns={pendingColumns} rows={data?.pendingDeliveries.slice(0, 5) ?? []} loading={loading && !data}
+        <Table columns={pendingColumns} rows={data?.pendingDeliveries.slice(0, 5) ?? []} loading={loading && !data} failed={!!error}
           loadingLabel="Loading pending deliveries…" emptyText="No delivery is waiting." caption="Processing and in transit, newest first" />
       </section>
       <section aria-labelledby="pm-reviews">
         <div className="admin-panel-head"><h2 id="pm-reviews">Reviews to approve</h2><Link to="/manage/reviews">Open reviews</Link></div>
-        <Table columns={reviewColumns} rows={data?.commentsWaitingForApproval.slice(0, 5) ?? []} loading={loading && !data}
+        <Table columns={reviewColumns} rows={data?.commentsWaitingForApproval.slice(0, 5) ?? []} loading={loading && !data} failed={!!error}
           loadingLabel="Loading reviews…" emptyText="No review is waiting for approval." caption="Oldest first" />
       </section>
     </div>
@@ -201,7 +201,7 @@ function DeliveriesSection() {
     {invoice && !invoice.error && <p role="status" className="product-invoice-status">{invoice.message}</p>}
     <div className="product-table-tools"><p>Original purchase details · advance confirmed deliveries · view or download each invoice</p>
       <Button variant="secondary" disabled={loading || mutation.status === "loading"} onClick={() => load(0)}>Refresh deliveries</Button></div>
-    <Table columns={columns} rows={items ?? []} loading={loading && !items} caption="Deliveries"
+    <Table columns={columns} rows={items ?? []} loading={loading && !items} failed={!!read.error} caption="Deliveries"
       loadingLabel="Loading deliveries…" emptyText="No deliveries yet." />
     {cursor !== null && items && <Button className="admin-more" disabled={disabled} onClick={() => load(cursor)}>Load more deliveries</Button>}
   </>;
@@ -306,7 +306,7 @@ function LowStockSection({ dashboard }) {
   return <>
     <SectionHead title="Low stock">Active products with 5 or fewer in stock, lowest first.</SectionHead>
     <ErrorState error={error} onRetry={retry} retrying={loading} />
-    <Table columns={lowStockColumns} rows={data?.lowStockProducts ?? []} loading={loading && !data} caption="Low-stock products"
+    <Table columns={lowStockColumns} rows={data?.lowStockProducts ?? []} loading={loading && !data} failed={!!error} caption="Low-stock products"
       loadingLabel="Loading low-stock products…" emptyText="No product is low on stock." />
   </>;
 }

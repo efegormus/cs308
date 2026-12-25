@@ -222,7 +222,7 @@ export default function SalesPricing() {
         <Button onClick={openSheet}><PercentIcon size={18} /> Create discount</Button>
       </div>}
       <ErrorState error={productsRead.error} onRetry={() => loadProducts(0)} retrying={loading} />
-      <Table columns={productColumns} rows={visible} loading={loading && !products} className="admin-pricing-table"
+      <Table columns={productColumns} rows={visible} loading={loading && !products} failed={!!productsRead.error} className="admin-pricing-table"
         caption={view === "unpriced" ? "Products without a price" : "All products"} loadingLabel="Loading products…"
         emptyText={view === "unpriced" ? "Every loaded product has a price." : "No product matches."} />
       {productCursor !== null && products && <Button variant="secondary" className="admin-more" disabled={loading}

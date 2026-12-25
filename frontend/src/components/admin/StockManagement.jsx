@@ -120,7 +120,7 @@ export default function StockManagement() {
           onChange={event => setSearch(event.target.value)} />
       </div>
       <ErrorState error={read.error} onRetry={() => load(0)} retrying={loading} />
-      <Table columns={columns} rows={visible} loading={loading && !products} caption="Stock by product, lowest first"
+      <Table columns={columns} rows={visible} loading={loading && !products} failed={!!read.error} caption="Stock by product, lowest first"
         loadingLabel="Loading products…" emptyText={lowOnly ? "No product is low on stock." : "No product matches."} />
       {listNote && <p className="ui-field-hint">{listNote}</p>}
       {cursor !== null && products && <Button variant="secondary" className="admin-more" disabled={loading}

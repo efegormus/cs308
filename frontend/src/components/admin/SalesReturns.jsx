@@ -105,7 +105,7 @@ export default function SalesReturns() {
     {notice && <p role="status">{notice}</p>}
     {message && !rejecting && !approving && <p role="alert" className="order-cancel-error">{message}</p>}
     <Table caption={filter === "Requested" ? "Returns waiting for a decision, newest first" : "All returns, newest first"}
-      columns={columns} rows={items ?? []} loading={read.status === "loading" && !items}
+      columns={columns} rows={items ?? []} loading={read.status === "loading" && !items} failed={!!read.error}
       loadingLabel="Loading returns…" emptyText={filter === "Requested" ? "No return is waiting for a decision." : "No returns yet."} />
     {cursor !== null && items && <Button className="admin-more" disabled={disabled} onClick={() => load(cursor)}>Load more returns</Button>}
     <Modal open={rejecting !== null} onClose={() => { if (mutation.status !== "loading") setRejecting(null); }}

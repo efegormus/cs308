@@ -49,7 +49,7 @@ export default function CommentModeration({ onChanged }) {
     <ErrorState error={read.error} onRetry={() => load()} /><ErrorState error={mutation.error} onRetry={() => load()} />
     {notice && <p role="status">{notice}</p>}
     <Button onClick={() => load()} disabled={read.status === "loading" || mutation.status === "loading"}>Refresh comments</Button>
-    <Table caption="Pending comments" columns={columns} rows={items} loading={read.status === "loading" && items.length === 0}
+    <Table caption="Pending comments" columns={columns} rows={items} loading={read.status === "loading" && items.length === 0} failed={!!read.error}
       loadingLabel="Loading pending comments…" emptyText="No comment is waiting for approval." />
     {cursor !== null && <Button disabled={disabled} onClick={() => load(cursor)}>More pending comments</Button>}
   </>;
