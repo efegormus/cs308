@@ -203,6 +203,9 @@ configuration failures and unexpected non-retryable errors set `Status = 'Failed
 lease without recording an ordinary failure. No exception text,
 recipient, credentials, content or PDF bytes are logged by delivery code.
 
+A retryable failure is tried at most 12 times, then the task stops with `retries_exhausted`
+(SCRUM-251, [verification/customer-email.md](verification/customer-email.md)).
+
 SMTP cannot offer exactly-once delivery: a crash or connection loss after the server accepts
 mail but before success is recorded can cause a retry. Stable Message-ID helps downstream
 deduplication but does not guarantee it. Recorded success is never automatically reset.
