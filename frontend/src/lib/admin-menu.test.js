@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { adminSections, resolveSection } from "./admin-menu.js";
+import { adminSections, resolveSection, sectionOwner } from "./admin-menu.js";
 import { canAccess } from "./role-routes.js";
 
 test("the product manager's menu is Overview, Deliveries, Reviews, Stock and Catalog, in that order", () => {
@@ -55,4 +55,14 @@ test("only the sales manager has the Pricing section", () => {
 test("only the sales manager has the Returns section", () => {
   assert.equal(resolveSection("SalesManager", "returns").id, "returns");
   assert.equal(resolveSection("ProductManager", "returns"), null);
+});
+
+// SCRUM-243: the other manager's section shows "No access" instead of the overview.
+test("sectionOwner names the manager whose menu has the section", () => {
+  for (const id of ["deliveries", "reviews", "stock", "catalog", "low-stock", "Catalog"]) assert.equal(sectionOwner(id), "ProductManager", id);
+  for (const id of ["invoices", "pricing", "discounts", "returns"]) assert.equal(sectionOwner(id), "SalesManager", id);
+  for (const id of [undefined, null, "", "overview", "nope"]) assert.equal(sectionOwner(id), null, String(id));
+  for (const role of ["ProductManager", "SalesManager"]) {
+    for (const item of adminSections(role)) if (item.id !== "overview") assert.equal(sectionOwner(item.id), role, item.id);
+  }
 });

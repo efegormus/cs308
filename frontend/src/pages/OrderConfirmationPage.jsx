@@ -61,7 +61,7 @@ export default function OrderConfirmationPage() {
     <main id="main-content" className="purchase-layout">
       <CheckoutSteps current="confirmation" />
       <h1 id="order-heading">Order details</h1>
-      <PurchaseAccess role="Customer">{account => id
+      <PurchaseAccess role="Customer" heading="h2">{account => id
         ? <Receipt key={`${account.id}:${id}`} orderId={id} />
         : <p role="alert">Enter a valid order ID.</p>}
       </PurchaseAccess>

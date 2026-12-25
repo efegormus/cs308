@@ -39,3 +39,14 @@ export function resolveSection(role, segment) {
   if (role === "ProductManager" && id === LOW_STOCK.id) return LOW_STOCK;
   return sections.find(section => section.id === id && section.id !== OVERVIEW.id) ?? null;
 }
+
+/**
+ * SCRUM-243: the manager role whose menu has this section (null for the overview, low stock or an unknown segment).
+ * The panel shows "No access" for the other manager's section instead of silently sending the visitor to the overview.
+ */
+export function sectionOwner(segment) {
+  const id = String(segment ?? "").toLowerCase();
+  if (!id || id === OVERVIEW.id) return null;
+  if (id === LOW_STOCK.id) return "ProductManager";
+  return Object.keys(SECTIONS).find(role => SECTIONS[role].some(section => section.id === id)) ?? null;
+}

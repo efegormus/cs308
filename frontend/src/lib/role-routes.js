@@ -70,6 +70,24 @@ export function accountLabel(role) {
   return ACCOUNT_LABEL[role] ?? null;
 }
 
+// SCRUM-243: how the "No access" page names a role.
+const ROLE_NAME = {
+  Customer: "customer",
+  ProductManager: "product manager",
+  SalesManager: "sales manager",
+  SupportAgent: "support agent"
+};
+
+/** The role in words, such as "sales manager"; an unknown role is shown as it is. */
+export function roleName(role) {
+  return ROLE_NAME[role] ?? String(role ?? "");
+}
+
+/** "a customer", "a sales manager or a product manager": the roles a page needs, in words. */
+export function rolesInWords(roles) {
+  return [].concat(roles).map(role => `a ${roleName(role)}`).join(" or ");
+}
+
 /** True for a page that anyone, signed in or not, may open. */
 export function isPublicPath(url) {
   return rulesFor(url) === null;

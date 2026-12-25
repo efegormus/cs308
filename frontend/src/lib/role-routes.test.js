@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { accountLabel, accountMenuLinks, accountPath, canAccess, canUseCart, canUseWishlist, footerLinks, headerLinks, isPublicPath, landingLabel, landingPath, postLoginPath, roleLinks } from "./role-routes.js";
+import { accountLabel, accountMenuLinks, roleName, rolesInWords, accountPath, canAccess, canUseCart, canUseWishlist, footerLinks, headerLinks, isPublicPath, landingLabel, landingPath, postLoginPath, roleLinks } from "./role-routes.js";
 
 const customer = { id: 1, role: "Customer" };
 const productManager = { id: 2, role: "ProductManager" };
@@ -157,4 +157,12 @@ test("the header's wishlist link is for guests and customers, like the cart", ()
   assert.equal(canUseWishlist(null), true);
   assert.equal(canUseWishlist("Customer"), true);
   for (const role of ["ProductManager", "SalesManager", "SupportAgent"]) assert.equal(canUseWishlist(role), false, role);
+});
+
+// SCRUM-243: the "No access" page names the roles in words.
+test("roleName and rolesInWords name every role in words", () => {
+  assert.deepEqual(["Customer", "ProductManager", "SalesManager", "SupportAgent"].map(roleName),
+    ["customer", "product manager", "sales manager", "support agent"]);
+  assert.equal(rolesInWords("Customer"), "a customer");
+  assert.equal(rolesInWords(["ProductManager", "SalesManager"]), "a product manager or a sales manager");
 });

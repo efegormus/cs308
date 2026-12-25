@@ -21,6 +21,7 @@ import SalesDiscounts from "../components/admin/SalesDiscounts.jsx";
 import SalesPricing from "../components/admin/SalesPricing.jsx";
 import SalesReturns from "../components/admin/SalesReturns.jsx";
 import StockManagement from "../components/admin/StockManagement.jsx";
+import NoAccess from "../components/NoAccess.jsx";
 import PurchaseAccess from "../components/PurchaseAccess.jsx";
 import { ErrorState } from "../components/RequestStates.js";
 import Button from "../components/ui/Button.jsx";
@@ -28,7 +29,7 @@ import Input from "../components/ui/Input.jsx";
 import Table from "../components/ui/Table.js";
 import { fetchProductManagementDashboard, fetchSalesDashboard } from "../lib/admin-api.js";
 import { formatDateTime, formatDay, formatMoney, formatRate, plural } from "../lib/admin-format.js";
-import { resolveSection } from "../lib/admin-menu.js";
+import { resolveSection, sectionOwner } from "../lib/admin-menu.js";
 import { CONFLICT_ERROR, failureOutcome } from "../lib/approval-row.js";
 import { decideComment, fetchComments } from "../lib/moderation-api.js";
 import { fetchDeliveries, transitionDelivery } from "../lib/purchase-api.js";
@@ -559,6 +560,9 @@ function SalesManagerPanel({ account, section }) {
 function Panel({ account }) {
   const { section: segment } = useParams();
   const section = resolveSection(account.role, segment);
+  // SCRUM-243: the other manager's section says so; an unknown section still goes back to the overview.
+  const owner = section ? null : sectionOwner(segment);
+  if (owner) return <NoAccess roles={[owner]} role={account.role} />;
   if (!section) return <Navigate replace to="/manage" />;
   return account.role === "SalesManager"
     ? <SalesManagerPanel account={account} section={section} />
