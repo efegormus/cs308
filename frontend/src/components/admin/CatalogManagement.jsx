@@ -231,7 +231,7 @@ export default function CatalogManagement() {
     <section aria-labelledby="catalog-categories">
       <div className="admin-panel-head"><h2 id="catalog-categories">Categories</h2></div>
       <ErrorState error={categoriesRead.error} onRetry={loadCategories} retrying={categoriesLoading} />
-      <Table columns={categoryColumns} rows={categories ?? []} loading={categoriesLoading && !categories} caption="Categories"
+      <Table columns={categoryColumns} rows={categories ?? []} loading={categoriesLoading && !categories} failed={!!categoriesRead.error} caption="Categories"
         loadingLabel="Loading categories…" emptyText="No category yet. Add the first one below." />
       <form id="catalog-category-form" className="admin-pricing-form" onSubmit={submitCategory} noValidate>
         <h3>{editingCategory ? `Edit category: ${editingCategory.name}` : "Add a category"}</h3>
@@ -257,7 +257,7 @@ export default function CatalogManagement() {
         <Input label="Search products" hideLabel type="search" placeholder="Search name, model or SKU" value={search}
           onChange={event => setSearch(event.target.value)} />
       </div>
-      <Table columns={productColumns} rows={shownProducts} loading={productsLoading && !products} caption="All products"
+      <Table columns={productColumns} rows={shownProducts} loading={productsLoading && !products} failed={!!productsRead.error} caption="All products"
         loadingLabel="Loading products…" emptyText={searching ? "No product matches." : "No product yet. Add the first one below."} />
       {partialListNote(cursor, searching) && <p className="ui-field-hint">{partialListNote(cursor, searching)}</p>}
       {cursor !== null && products && <Button variant="secondary" className="admin-more" disabled={productsLoading}

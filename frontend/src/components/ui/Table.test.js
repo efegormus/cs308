@@ -32,6 +32,12 @@ test("an empty table says so in a role=status box", () => {
   assert.doesNotMatch(html, /<table/);
 });
 
+test("a failed read with no rows shows no empty state, rows still show (SCRUM-245)", () => {
+  assert.equal(render({ columns, rows: [], failed: true, emptyText: "No deliveries yet." }), "");
+  assert.match(render({ columns, rows, failed: true }), /Pixel 9/);
+  assert.match(render({ columns, rows: [], failed: true, loading: true }), /role="status"/);
+});
+
 test("a filled table has column headers with scope=col, row headers with scope=row and escaped cells", () => {
   const html = render({ columns, rows, caption: "Low-stock products" });
   assert.match(html, /<caption class="ui-table-caption">Low-stock products<\/caption>/);
