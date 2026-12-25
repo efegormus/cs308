@@ -92,6 +92,32 @@ export function mergeMessages(current, incoming) {
   return [...byId.values()].sort((a, b) => a.id - b.id);
 }
 
+// The hub writes times in UTC with up to seven decimals and drops trailing zeros ("...:05.12Z"), so two texts are compared
+// after padding. Date would round to milliseconds.
+const comparableTime = value => {
+  const [whole, fraction = ""] = String(value ?? "").replace(/Z$/, "").split(".");
+  return whole && `${whole}.${fraction.padEnd(7, "0")}`;
+};
+
+/** Remembers the newest message time this page knows of for a chat (seen: Map of id to time). */
+export function noteMessageTime(seen, id, sentAt) {
+  const time = comparableTime(sentAt);
+  if (!seen.has(id) || time > seen.get(id)) seen.set(id, time);
+}
+
+/**
+ * Ids of chats that got a message this page has not received, such as while the connection was down: the list's
+ * lastMessageAt is newer than the newest time in seen. A chat seen for the first time only sets its starting point, and
+ * the open chat is skipped because its History is loaded again. Updates seen.
+ */
+export function missedChats(seen, chats, openId) {
+  return chats.filter(chat => {
+    const before = seen.get(chat.id);
+    noteMessageTime(seen, chat.id, chat.lastMessageAt);
+    return before !== undefined && chat.id !== openId && seen.get(chat.id) > before;
+  }).map(chat => chat.id);
+}
+
 /**
  * The customer context for the side panel (SCRUM-237), as CustomerContext sends it (SCRUM-231): customerId, name, email,
  * cart, orders (with deliveryStatus) and wishlist. Only these parts are kept. A guest has customerId null and no data.

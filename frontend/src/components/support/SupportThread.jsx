@@ -13,7 +13,7 @@ import { ErrorState, LoadingState } from "../RequestStates.js";
 import Button from "../ui/Button.jsx";
 import SupportAttachments from "./SupportAttachments.jsx";
 
-export default function SupportThread({ chat, thread, onSend, onAddMessage, onClose, onSessionLost, onReload }) {
+export default function SupportThread({ chat, thread, headingRef, onSend, onAddMessage, onClose, onSessionLost, onReload }) {
   const { csrfToken, refreshCsrf } = useAuth();
   const inputId = useId();
   const [text, setText] = useState("");
@@ -23,6 +23,11 @@ export default function SupportThread({ chat, thread, onSend, onAddMessage, onCl
   const [busy, setBusy] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const log = useRef(null);
+  const section = useRef(null);
+  const reply = useRef(null);
+  const closeButton = useRef(null);
+  const keepButton = useRef(null);
+  const nextFocus = useRef(null); // the control that takes the focus when the close buttons change places
   const fileInput = useRef(null);
   const open = !isClosed(chat);
   const draftNote = messageDraftNote(text);
@@ -32,6 +37,20 @@ export default function SupportThread({ chat, thread, onSend, onAddMessage, onCl
     setText(""); setFile(null); setFileNote(null); setProgress(null); setBusy(false); setConfirmClose(false);
   }, [chat.id]);
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [thread.messages.length]);
+
+  // Opening a chat (Claim, or one of the agent's own) moves the focus to its heading, because the Claim button is gone by
+  // then. The columns are stacked on a narrow screen, so the chat is scrolled into view there too.
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 900px)").matches) section.current?.scrollIntoView({ block: "start" });
+    headingRef.current?.focus({ preventScroll: true });
+  }, [chat.id, headingRef]);
+  // Close, Keep open and Yes, close each remove the button that was pressed, so the focus goes to the next one.
+  useEffect(() => { nextFocus.current?.current?.focus(); nextFocus.current = null; }, [confirmClose]);
+
+  function askToClose(ask, focus) {
+    nextFocus.current = focus;
+    setConfirmClose(ask);
+  }
 
   function chooseFile(event) {
     const chosen = event.target.files?.[0] ?? null;
@@ -59,26 +78,29 @@ export default function SupportThread({ chat, thread, onSend, onAddMessage, onCl
       setProgress(null);
     } else if (await onSend(chat.id, body)) setText("");
     setBusy(false);
+    // Ready for the next line, unless the agent moved on to something else during a long upload.
+    const active = document.activeElement;
+    if (active === document.body || reply.current?.form.contains(active)) reply.current?.focus();
   }
 
   function onKeyDown(event) {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form.requestSubmit(); }
   }
 
-  return <section className="support-thread" aria-label={`Conversation ${chat.id}`}>
+  return <section ref={section} className="support-thread" aria-label={`Conversation ${chat.id}`}>
     <header className="support-thread-head">
-      <h2>{chatWho(chat)} <span className="support-meta">Conversation {chat.id}</span></h2>
+      <h2 ref={headingRef} tabIndex={-1}>{chatWho(chat)} <span className="support-meta">Conversation {chat.id}</span></h2>
       <span className={`support-status support-status--${open ? "open" : "closed"}`}>{open ? "Active" : "Closed"}</span>
-      {open && !confirmClose && <Button variant="secondary" onClick={() => setConfirmClose(true)}>Close conversation</Button>}
+      {open && !confirmClose && <Button ref={closeButton} variant="secondary" onClick={() => askToClose(true, keepButton)}>Close conversation</Button>}
       {open && confirmClose && <span className="support-confirm" role="group" aria-label="Confirm closing">
         <span>Close for everyone?</span>
-        <Button onClick={async () => { await onClose(chat.id); setConfirmClose(false); }}>Yes, close</Button>
-        <Button variant="secondary" onClick={() => setConfirmClose(false)}>Keep open</Button>
+        <Button onClick={async () => askToClose(false, await onClose(chat.id) ? headingRef : closeButton)}>Yes, close</Button>
+        <Button ref={keepButton} variant="secondary" onClick={() => askToClose(false, closeButton)}>Keep open</Button>
       </span>}
     </header>
 
     {thread.state === "loading" && <LoadingState label="Loading messages…" />}
-    {thread.state === "error" && <ErrorState error={{ status: 503 }} onRetry={onReload} message="The messages could not be loaded." />}
+    {thread.state === "error" && <ErrorState error={{ status: 503 }} onRetry={() => { headingRef.current?.focus(); onReload(); }} message="The messages could not be loaded." />}
     {thread.state === "ready" && thread.messages.length === 0 && <p className="support-empty">No messages yet. Say hello.</p>}
     <ol className="support-messages" ref={log} role="log" aria-live="polite" aria-label="Messages" tabIndex={0}>
       {thread.messages.map(message => <li key={message.id} className={`support-message support-message--${message.sender === "Agent" ? "mine" : "theirs"}`}>
@@ -90,8 +112,9 @@ export default function SupportThread({ chat, thread, onSend, onAddMessage, onCl
 
     {open ? <form className="support-composer" onSubmit={submit}>
       <label htmlFor={inputId}>Reply</label>
-      <textarea id={inputId} value={text} rows={3} onChange={event => setText(event.target.value)} onKeyDown={onKeyDown}
-        aria-describedby={`${inputId}-help`} aria-invalid={draftNote ? "true" : undefined} disabled={busy} />
+      {/* readOnly while a message is on its way: a disabled field would drop the focus. */}
+      <textarea ref={reply} id={inputId} value={text} rows={3} onChange={event => setText(event.target.value)} onKeyDown={onKeyDown}
+        aria-describedby={`${inputId}-help`} aria-invalid={draftNote ? "true" : undefined} readOnly={busy} />
       <p id={`${inputId}-help`} className="support-meta">
         {draftNote ?? `Enter sends, Shift+Enter adds a line. ${text.trim().length}/${MAX_MESSAGE_LENGTH}`}
       </p>

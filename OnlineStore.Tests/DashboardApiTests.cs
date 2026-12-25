@@ -17,6 +17,7 @@ using OnlineStore.Dashboards;
 using OnlineStore.Data;
 using OnlineStore.Models;
 using OnlineStore.Purchasing;
+using OnlineStore.Reporting;
 
 namespace OnlineStore.Tests;
 
@@ -45,6 +46,8 @@ public class DashboardApiTests
         {
             (Path: "/api/customer/dashboard", AllowedRoles: new[] { RolePolicies.Customer }),
             (Path: "/api/sales/dashboard?from=2026-11-01T00:00:00Z&to=2026-11-11T00:00:00Z",
+                AllowedRoles: new[] { RolePolicies.SalesManager }),
+            (Path: "/api/sales/reports/profit?from=2026-11-01T00:00:00Z&to=2026-11-11T00:00:00Z",
                 AllowedRoles: new[] { RolePolicies.SalesManager }),
             (Path: "/api/product-management/dashboard", AllowedRoles: new[] { RolePolicies.ProductManager }),
             (Path: "/api/management/users", AllowedRoles: new[] { RolePolicies.SalesManager, RolePolicies.ProductManager })
@@ -497,21 +500,29 @@ public class DashboardApiTests
     [InlineData("/api/sales/dashboard?from=2026-11-09T00:00:00Z&to=2026-11-09T00:00:00Z")]
     [InlineData("/api/sales/dashboard?from=2026-11-09T00:00:00&to=2026-11-10T00:00:00")]
     [InlineData("/api/sales/dashboard?from=2025-11-01T00:00:00Z&to=2026-11-10T00:00:00Z")]
-    public async Task SalesDashboard_RejectsMissingOrInvalidDateRanges(string path)
+    public async Task SalesDashboardAndProfitReport_RejectMissingOrInvalidDateRanges(string path)
     {
         await using var server = await DashboardTestServer.CreateAsync();
-        using var response = await server.GetAsync(path, RolePolicies.SalesManager, server.CustomerId);
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        foreach (var route in new[] { path, path.Replace("/dashboard", "/reports/profit") })
+        {
+            using var response = await server.GetAsync(route, RolePolicies.SalesManager, server.CustomerId);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
     }
 
     [Fact]
-    public async Task SalesDashboard_AcceptsTheMaximumDateRange()
+    public async Task SalesDashboardAndProfitReport_AcceptTheMaximumDateRange()
     {
         await using var server = await DashboardTestServer.CreateAsync();
-        using var response = await server.GetAsync(
-            "/api/sales/dashboard?from=2025-11-09T00:00:00Z&to=2026-11-10T00:00:00Z",
-            RolePolicies.SalesManager, server.CustomerId);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        foreach (var route in new[] { "dashboard", "reports/profit" })
+        {
+            using var response = await server.GetAsync(
+                $"/api/sales/{route}?from=2025-11-09T00:00:00Z&to=2026-11-10T00:00:00Z",
+                RolePolicies.SalesManager, server.CustomerId);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            if (route == "reports/profit")
+                Assert.Equal(366, (await response.Content.ReadFromJsonAsync<ProfitReportResponse>())!.Days.Count);
+        }
     }
 
     [Theory]
@@ -617,6 +628,7 @@ public class DashboardApiTests
                 builder.Services.AddScoped<IDashboardService>(_ => new FailingDashboardService());
             else
                 builder.Services.AddScoped<IDashboardService, DashboardService>();
+            builder.Services.AddScoped<ProfitReportService>();
             builder.Services.AddAuthentication("dashboard-test")
                 .AddScheme<AuthenticationSchemeOptions, DashboardTestAuthenticationHandler>("dashboard-test", _ => { });
             builder.Services.AddAuthorization(RolePolicies.Configure);
@@ -627,6 +639,7 @@ public class DashboardApiTests
             app.UseAuthentication();
             app.UseAuthorization();
             app.MapDashboardEndpoints();
+            app.MapProfitReportEndpoints();
             var customer = NewUser("ada@example.com", "Ada Customer");
             await using (var scope = app.Services.CreateAsyncScope())
             {

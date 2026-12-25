@@ -30,15 +30,20 @@ the stock route below (SCRUM-78, screen `/manage/stock`). Everything is under `/
 * `GET /products?afterId=0` lists all products, also those off sale, by ascending ID, 50 per page. Use `nextAfterId` until
   it is null. Each product is `{id, categoryId, categoryName, brandId, sku, name, model, serialNumber, description, price,
   stockQuantity, warrantyStatus, distributorName, distributorContact, isActive}`. A negative cursor is 400.
-* `POST /products` returns 201 and the product. Body (all required except `brandId`):
+* `POST /products` returns 201 and the product. Body (all required except `brandId` and `cost`):
   `{categoryId, brandId?, sku, name, model, serialNumber, description, price, stockQuantity, warrantyStatus,
-  distributorName, distributorContact}`.
+  distributorName, distributorContact, cost?}`.
 * `PUT /products/{id}` returns 200. Same fields without `stockQuantity`, and with `isActive` (true or false) required.
   Send `isActive: true` to put a removed product back on sale. Send the current `brandId` to keep it, because an edit
   sets exactly what it is given.
 * `DELETE /products/{id}` takes the product off sale and returns 200 with the product (`isActive: false`). Repeating it
   is safe. The row is kept, because past orders, ratings and comments point to it. The shop stops showing it (the
   public product detail is 404) and it cannot be added to a cart.
+
+**Cost (SCRUM-249, requirement 11).** `cost` is what one unit costs the store and is only used by the profit report
+(docs/profit-report-api.md). It can only be given when the product is created; `PUT` refuses it as an unknown field and
+leaves the stored cost alone. Left out or null, the report uses 50% of the price the customer paid. `0` is a real cost, not
+an empty one. It has the same limits as `price`. No answer of this API and no customer-facing API or page carries it.
 
 Validation: `price` is 0 to 9,999,999.99 with at most 2 decimals. `stockQuantity` is a whole number from 0 to 1,000,000.
 The SKU is 1 to 64 characters without spaces and unique (409 when used). `name` up to 200, `model`, `serialNumber` and

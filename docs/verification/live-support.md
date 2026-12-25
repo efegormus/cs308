@@ -1,12 +1,13 @@
-# Live support with a guest, a customer and two agents (SCRUM-240)
+# Live support with a guest, a customer and two agents (SCRUM-240, SCRUM-248)
 
 Requirements 13 and 18. `scripts/verify_support_browser.py` runs in the CI job `Browser end-to-end`, after the returns check,
 against the isolated MySQL of that job and a temporary private attachment folder. It registers its own accounts (two
-customers and two support agents, the roles set through the operator command), writes real conversations and files, and
-must never be pointed at the demonstration database.
+customers and two support agents, the roles set through the operator command), writes real conversations and files,
+closes every waiting chat to reach an empty queue, and must never be pointed at the demonstration database.
+`--disposable-database` confirms that. It needs the waiting chat of `--seed-demo`, so seed again before a second run.
 
 ```sh
-python3 scripts/verify_support_browser.py --url http://127.0.0.1:5200 --operator-assembly /path/to/published/OnlineStore.dll
+python3 scripts/verify_support_browser.py --url http://127.0.0.1:5200 --operator-assembly /path/to/published/OnlineStore.dll --disposable-database
 ```
 
 The agent pages and the customer widgets are driven through the real screens. Calls that the screens do not offer (a lost
@@ -25,6 +26,11 @@ race, a forbidden read) use a small SignalR client in the same browser page, so 
 | Closing | The agent closes the chat. The agent can still read the history and the context. Sending, uploading (409) and claiming are refused and nothing is stored after the close. |
 | Sign-out | After the customer signs out the old conversation cannot be read, and a new chat starts empty. |
 | Phone and keyboard | At 375 px the chat opens from the launcher with Enter, sends with Enter and closes with Escape, the panel stays inside the screen and neither the page nor the agent workspace scrolls sideways. |
+| Agent by keyboard | At 1280 and 375 px: Claim, Enter and the Send button, Close conversation, Keep open and Yes, close. After each step the focus is on the expected control, its ring is inside the screen and nothing covers it. The same after a claim that another agent won. |
+| Badges and message | The Active and Closed badges and the connection message have at least 4.5:1 contrast in the light and the dark theme. |
+| Unread marks | With three active chats, after a reload: a message in a chat that is not open shows the mark. After a lost connection the old mark is still there, a chat that got a message meanwhile is marked too, and every message shows once. No request is answered with 429. |
+| Lost connection | At 1280 and 375 px: one message and one Reconnect button, also when the first connection fails. A failed Reconnect keeps the focus; a successful one moves it to the open chat. A drop while the lists load is still retried. |
+| Empty queue | Both widths show "No one is waiting." live. |
 
 ## Defects found
 
@@ -41,6 +47,7 @@ revoked accounts, Range requests and rejected file types.
 
 ## Not covered
 
+- Messages that arrived before the agent page was loaded are not marked as unread: the server does not store what an agent has read.
 - A login that expires on its own while a socket is open. The server closes the socket on expiry (`CloseOnAuthenticationExpiration`),
   but expiry cannot be forced through the HTTP API; sign-out is checked instead.
 - Mobile checks beyond one 375 px width, and screen reader use.

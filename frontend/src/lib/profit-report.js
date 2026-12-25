@@ -1,7 +1,7 @@
 // Client and chart geometry for the revenue / cost / profit chart (SCRUM-87, redrawn as a stacked area chart in
 // SCRUM-172; API: docs/profit-report-api.md, SCRUM-152). Pure, so Node can test it. Responses are checked before they
 // are drawn; nothing from an error body is forwarded.
-import { formatMoney, formatShortDay, utcDay } from "./admin-format.js";
+import { formatDay, formatMoney, formatShortDay, utcDay } from "./admin-format.js";
 const text = value => typeof value === "string";
 const amount = value => Number.isFinite(value);
 const instant = value => text(value) && Number.isFinite(Date.parse(value));
@@ -184,15 +184,22 @@ export function labelHidden(labelX, crosshairX, reach = 55) {
   return crosshairX !== null && Math.abs(labelX - crosshairX) < reach;
 }
 
+/** Writes a report day: "28.11", or "28.11.2026" when the report runs over a new year and the year is not clear (SCRUM-249). */
+export function dayLabels(days) {
+  const format = days.length && days[0].date.slice(0, 4) !== days[days.length - 1].date.slice(0, 4) ? formatDay : formatShortDay;
+  return date => format(utcDay(date), "UTC");
+}
+
 /** The chart's text alternative: the period, the totals and the best day. */
 export function chartSummary(report) {
   const days = report.days;
-  const first = formatShortDay(utcDay(days[0].date), "UTC");
-  const last = formatShortDay(utcDay(days[days.length - 1].date), "UTC");
+  const label = dayLabels(days);
+  const first = label(days[0].date);
+  const last = label(days[days.length - 1].date);
   const best = profitHighlights(days);
   return `Stacked area chart of net revenue per day from ${first} to ${last}, split into cost and profit. `
     + `Net revenue ${formatMoney(report.revenue)}, cost ${formatMoney(report.cost)}, profit ${formatMoney(report.profit)}.`
-    + (best ? ` Best day ${formatShortDay(utcDay(best.best.date), "UTC")}.` : " No sales in this period.")
+    + (best ? ` Best day ${label(best.best.date)}.` : " No sales in this period.")
     + " Use the left and right arrow keys to read a day; the same numbers are in the table below.";
 }
 
@@ -203,12 +210,13 @@ export function nearestDayIndex(days, pointerX, scales) {
   return Math.min(days.length - 1, Math.max(0, raw));
 }
 
-/** Which days get an x-axis label, at most `limit`, always the first and last. */
+/** Which days get an x-axis label, at most `limit`, always the first and last; one that would touch the last is left out. */
 export function labelledDays(count, limit = 6) {
   if (count <= limit) return Array.from({ length: count }, (_, index) => index);
   const step = Math.ceil((count - 1) / (limit - 1));
   const indexes = [];
   for (let index = 0; index < count - 1; index += step) indexes.push(index);
+  if (count - 1 - indexes[indexes.length - 1] <= step / 2) indexes.pop();
   indexes.push(count - 1);
   return indexes;
 }

@@ -85,6 +85,12 @@
 .admin-page .admin-kpi-spark { flex: 1 1 48px; min-width: 48px; max-width: 96px; height: 30px; color: var(--kpi-c); overflow: visible; }
 
 .admin-page .admin-overview-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-md); }
+.admin-page .admin-overview-period { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-sm) var(--space-md); }
+.admin-page .admin-overview-dates { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-xs) var(--space-sm); max-width: 27rem; margin: 0; }
+.admin-page .admin-overview-dates .ui-field { flex: 1 1 8.5rem; }
+.admin-page .admin-overview-dates > p { flex-basis: 100%; margin: 0; }
+/* From here the chips and the dates share a row; the chips drop by the height of the field labels to line up. */
+@media (min-width: 1024px) { .admin-page .admin-overview-period .admin-chips { margin-top: 27px; } }
 .admin-page .admin-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .admin-page .admin-chip {
   min-height: var(--touch-target); padding: 0 var(--space-md); border: 1px solid var(--line); border-radius: var(--radius-full);

@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { changeNote, changeSpeech, changeText, changeTone, overviewPeriods, parseDays, percentChange, sparklinePath } from "./sales-overview.js";
+import {
+  changeNote, changeSpeech, changeText, changeTone, overviewPeriod, overviewPeriods, overviewRange, parseDays, percentChange, periodLabel,
+  sparklinePath, utcCalendarDay
+} from "./sales-overview.js";
 
 test("the period comes from ?days= and falls back to 30", () => {
   assert.equal(parseDays("7"), 7);
@@ -20,6 +23,50 @@ test("the current period is whole UTC days with a Z offset; the previous one has
   assert.equal(thirty.previous.to, thirty.current.from);
   const ninety = overviewPeriods(new Date("2026-12-04T10:15:00Z"), 90);
   assert.equal((Date.parse(ninety.previous.to) - Date.parse(ninety.previous.from)) / 86400000, 90);
+});
+
+// SCRUM-249: any two dates. The browser's time zone must not move a day, so these run in two zones far from UTC.
+for (const zone of ["Pacific/Auckland", "America/Los_Angeles"]) {
+  test(`two picked days are whole UTC days, both included, also in ${zone}`, () => {
+    const before = process.env.TZ;
+    process.env.TZ = zone;
+    try {
+      assert.deepEqual(overviewRange("2026-11-09", "2026-11-11"), { from: "2026-11-09T00:00:00.000Z", to: "2026-11-12T00:00:00.000Z", days: 3 });
+      assert.deepEqual(overviewRange("2026-11-09", "2026-11-09"), { from: "2026-11-09T00:00:00.000Z", to: "2026-11-10T00:00:00.000Z", days: 1 });
+      const period = overviewPeriod({ from: "2026-11-09", to: "2026-11-11" });
+      assert.deepEqual(period, { preset: null, first: "2026-11-09", last: "2026-11-11", days: 3,
+        current: { from: "2026-11-09T00:00:00.000Z", to: "2026-11-12T00:00:00.000Z" },
+        previous: { from: "2026-11-06T00:00:00.000Z", to: "2026-11-09T00:00:00.000Z" } });
+      assert.equal(periodLabel(period), "3 days, 09.11.2026 to 11.11.2026");
+      const now = overviewPeriod({}, new Date("2026-12-04T23:30:00Z"));
+      assert.deepEqual([now.preset, now.first, now.last], [30, "2026-11-05", "2026-12-04"]);
+      assert.equal(periodLabel(now), "The last 30 days, 05.11.2026 to 04.12.2026");
+    } finally { if (before === undefined) delete process.env.TZ; else process.env.TZ = before; }
+  });
+}
+
+test("a missing, impossible, reversed or too long range names what to correct and gives nothing to request", () => {
+  for (const [from, to, error, fields] of [
+    ["", "2026-11-15", /start and an end/, ["from"]], ["2026-11-15", null, /start and an end/, ["to"]],
+    ["2026-02-30", "2026-3-1", /start and an end/, ["from", "to"]], ["2026-11-15", "2026-11-09", /on or after/, ["from", "to"]],
+    ["2025-01-01", "2026-01-02", /at most 366 days/, ["from", "to"]]]) {
+    const period = overviewPeriod({ from, to });
+    assert.match(period.error, error);
+    assert.deepEqual(period.fields, fields);
+    assert.equal(period.current, undefined);
+  }
+  assert.equal(overviewRange("2025-01-01", "2026-01-01").days, 366);
+  assert.equal(utcCalendarDay("2024-02-29"), "2024-02-29");
+  for (const bad of ["2026-02-29", "abc", "", null]) assert.equal(utcCalendarDay(bad), "");
+});
+
+test("the dates in the address win over ?days=, and one day is written as one day", () => {
+  const period = overviewPeriod({ from: "2026-11-09", to: "2026-11-09", days: "7" });
+  assert.equal(period.preset, null);
+  assert.equal(periodLabel(period), "1 day, 09.11.2026");
+  assert.equal(overviewPeriod({ days: "7" }).preset, 7);
+  assert.equal(changeNote({ kind: "up", percent: 12 }, 1), "vs prev. 1 day");
+  assert.equal(changeSpeech({ kind: "up", percent: 12 }, 1), "up 12% on the previous 1 day");
 });
 
 test("percent change is whole, never divides by zero, and skips negative bases", () => {

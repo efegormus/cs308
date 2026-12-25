@@ -1,8 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { formatAxis, formatMoney, formatShortDay, formatWeekdayDay, utcDay } from "../../lib/admin-format.js";
+import { formatAxis, formatMoney, formatWeekdayDay, utcDay } from "../../lib/admin-format.js";
 import { MOTION, reducedMotion, startTween } from "../../lib/motion.js";
 import {
-  chartFrame, chartScales, chartSummary, hasTrend, labelHidden, labelledDays, nearestDayIndex, pillTop, profitHighlights,
+  chartFrame, chartScales, chartSummary, dayLabels, hasTrend, labelHidden, labelledDays, MIN_TREND_DAYS, nearestDayIndex, pillTop, profitHighlights,
   salesDayCount, SERIES, stackedPaths, tooltipPosition
 } from "../../lib/profit-report.js";
 import { formatPrice } from "../../lib/product-display.js";
@@ -15,7 +15,6 @@ const ROWS = [
   { key: "cost", label: "Cost", swatch: "cost" },
   { key: "profit", label: "Profit", swatch: "profit-band" }
 ];
-const dayLabel = date => formatShortDay(utcDay(date), "UTC");
 
 // Measures the chart's own width, so the SVG is drawn in real pixels: text keeps its size and the hover box is
 // placed exactly. Below 448px the chart switches to its compact frame (chartFrame).
@@ -38,7 +37,7 @@ function useWidth(ref) {
 // soft red band is cost, the green band on it is profit, and their top edge is net revenue. The Overview loads the
 // report and passes it in. Hover, touch or the arrow keys pick a day: the crosshair, the two points and the numbers
 // glide there in 260ms (at once with reduced motion). Every day is also in the table under the chart.
-export default function ProfitChart({ report, loading, error, onRetry, days }) {
+export default function ProfitChart({ report, loading, error, onRetry, period }) {
   const body = useRef(null);
   const tip = useRef(null);
   const svg = useRef(null);
@@ -51,13 +50,15 @@ export default function ProfitChart({ report, loading, error, onRetry, days }) {
   const cancelTween = useRef(() => {});
 
   const series = report?.days ?? [];
+  const dayLabel = dayLabels(series);
   const scales = useMemo(() => series.length ? chartScales(series, { ...frame, target: 6, factors: TICK_FACTORS }) : null,
     [report, frame.width, frame.compact]);
   const paths = useMemo(() => scales ? stackedPaths(series, scales) : null, [scales]);
   const highlights = useMemo(() => profitHighlights(series), [report]);
-  // One or two days with sales draw one sharp spike, not a trend: say so and show the table instead (SCRUM-191).
+  // One or two days, or days with sales, draw one sharp spike, not a trend: say so and show the table instead (SCRUM-191).
   const salesDays = salesDayCount(series);
-  const sparse = salesDays > 0 && !hasTrend(series);
+  const short = series.length > 0 && series.length < MIN_TREND_DAYS;
+  const sparse = short || (salesDays > 0 && !hasTrend(series));
   const plotBottom = frame.height - frame.bottom;
   const pill = pillTop(plotBottom);
 
@@ -122,7 +123,7 @@ export default function ProfitChart({ report, loading, error, onRetry, days }) {
   return <section className="admin-card admin-chart" aria-labelledby="profit-heading">
     <div className="admin-chart-head">
       <h2 id="profit-heading">Revenue, cost and profit</h2>
-      <p className="admin-chart-lead">Per day for the last {days} days (UTC). Cost is 50% of the price unless the product has its own cost.</p>
+      <p className="admin-chart-lead">{period} (UTC). Cost is 50% of the price unless the product has its own cost.</p>
     </div>
     <div ref={body} className="admin-chart-body">
     <ErrorState error={error} onRetry={onRetry} retrying={loading} />
@@ -134,12 +135,13 @@ export default function ProfitChart({ report, loading, error, onRetry, days }) {
         <li><i className="admin-chart-swatch admin-chart-swatch--profit-band" aria-hidden="true" />Profit <b>{formatMoney(report.profit)}</b></li>
       </ul>
       {highlights && highlights.best.date === highlights.worst.date
-        ? <p className="admin-chart-note">Sales on {dayLabel(highlights.best.date)} only ({formatMoney(highlights.best.profit)} profit).</p>
+        ? <p className="admin-chart-note">Sales or refunds on {dayLabel(highlights.best.date)} only ({formatMoney(highlights.best.profit)} profit).</p>
         : highlights ? <p className="admin-chart-note">Best day {dayLabel(highlights.best.date)} ({formatMoney(highlights.best.profit)} profit);
         weakest day {dayLabel(highlights.worst.date)} ({formatMoney(highlights.worst.profit)}).</p>
-        : <p className="admin-chart-note" role="status">No sales in this period yet.</p>}
+        : <p className="admin-chart-note" role="status">No sales in this period.</p>}
       {sparse && <p className="admin-chart-sparse" role="status">
-        Not enough data yet to draw a trend: only {salesDays} {salesDays === 1 ? "day" : "days"} with sales in this period. The numbers are in the table below.
+        {short ? `A trend needs at least ${MIN_TREND_DAYS} days.`
+          : `Not enough data to draw a trend: only ${salesDays} ${salesDays === 1 ? "day" : "days"} with sales in this period.`} The numbers are in the table below.
       </p>}
       {/* Compact: the numbers sit in a fixed row above the plot, so they never cover the title or the legend. */}
       {!sparse && frame.compact && <p className="admin-chart-row" aria-hidden="true">
@@ -160,7 +162,7 @@ export default function ProfitChart({ report, loading, error, onRetry, days }) {
               <stop offset="1" stopColor="currentColor" stopOpacity="0" />
             </radialGradient>
             <clipPath id={`${ids}-reveal`}>
-              <rect key={`${report.from}-${frame.width}`} className="admin-chart-reveal" x="0" y="0" width={frame.width} height={frame.height} />
+              <rect key={`${report.from}-${report.to}-${frame.width}`} className="admin-chart-reveal" x="0" y="0" width={frame.width} height={frame.height} />
             </clipPath>
             <clipPath id={`${ids}-above`}><path d={paths.aboveCost} /></clipPath>
           </defs>

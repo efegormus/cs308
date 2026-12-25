@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Exercise live support (guest, customer and two agents) against a disposable local server.
 
-The check registers its own accounts and writes real conversations, messages and private attachment files, so it must never
-be pointed at the demonstration database. SignalR calls that the screens do not expose (a lost race, a forbidden read) are
+The check registers its own accounts and writes real conversations, messages and private attachment files. It also closes
+every waiting chat to reach an empty queue, so it must never be pointed at the demonstration database. SignalR calls that the screens do not expose (a lost race, a forbidden read) are
 made from the browser page with a small WebSocket client, so they use the same cookies and origin as the real screens.
 """
 import argparse
@@ -10,6 +10,7 @@ from datetime import datetime
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import subprocess
 import tempfile
@@ -51,9 +52,263 @@ window.hubCall = (target, args) => new Promise(async resolve => {
 });
 """
 
+# What a sighted keyboard user sees: the focused element has a ring, both are on the screen and nothing covers it.
+FOCUS_STATE = """() => {
+  const e = document.activeElement, r = e.getBoundingClientRect(), s = getComputedStyle(e);
+  const ring = parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset);
+  const top = document.elementFromPoint(r.left + Math.min(r.width / 2, 40), r.top + Math.min(r.height / 2, 12));
+  return { ring: e.matches(':focus-visible') && s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) >= 2,
+    onScreen: r.top - ring >= 0 && r.bottom + ring <= innerHeight, uncovered: Boolean(top) && (e.contains(top) || top.contains(e)) };
+}"""
+
+# Contrast of an element's text on what is really painted behind it (color-mix and see-through fills included).
+CONTRAST = """(e, theme) => {
+  document.documentElement.dataset.theme = theme;
+  const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  paint.fillStyle = '#fff'; paint.fillRect(0, 0, 1, 1); // the browser's own page color, under everything
+  const light = color => {
+    paint.fillStyle = color; paint.fillRect(0, 0, 1, 1);
+    const [r, g, b] = [...paint.getImageData(0, 0, 1, 1).data].map(v => v / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const chain = []; for (let n = e; n; n = n.parentElement) chain.unshift(n);
+  let back = 1; for (const n of chain) back = light(getComputedStyle(n).backgroundColor);
+  const text = light(getComputedStyle(e).color);
+  return (Math.max(back, text) + 0.05) / (Math.min(back, text) + 0.05);
+}"""
+
 PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
 PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c63f8cfc0f01f00050001ff89993d1d0000000049454e44ae426082")
 MP4 = bytes.fromhex("0000001866747970" "6d70343200000000" "6d70343269736f6d") + b"\x00" * 64
+
+
+def verify_agent_screen(url, context, agent_hub, customers, lose_claim, errors):
+    """SCRUM-248: the agent workspace by keyboard at 1280 and 375 px, unread marks, a lost connection and an empty queue.
+
+    customers maps three conversation ids to a function that sends text as that customer. The first is already claimed by
+    this agent; the other two are waiting. lose_claim makes the other agent claim a conversation.
+    """
+    claimed, first, second = customers
+    refused = []
+
+    def open_screen(width, height, blocked=False):
+        page = context.new_page()
+        page.set_viewport_size({"width": width, "height": height})
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("response", lambda response: refused.append(response.url) if response.status == 429 else None)
+        page.clock.install()
+        # The test can cut the socket, also at the moment the page calls drop_at, refuse new sockets, and hide
+        # QueueChanged to make a lost claim repeatable.
+        net = {"blocked": blocked, "mute": False, "drop_at": None, "sockets": []}
+
+        def socket(client):
+            server = client.connect_to_server()
+            server.on_message(lambda data: None if net["mute"] and "QueueChanged" in str(data) else client.send(data))
+
+            def from_page(data):
+                if net["drop_at"] and f'"target":"{net["drop_at"]}"' in str(data):
+                    net.update(drop_at=None, blocked=True)
+                    client.close(code=1011, reason="cut by the check")
+                else:
+                    server.send(data)
+
+            client.on_message(from_page)
+            net["sockets"].append(client)
+
+        page.route("**/hubs/support/negotiate**", lambda route: route.abort() if net["blocked"] else route.continue_())
+        page.route_web_socket("**/hubs/support**", socket)
+        page.goto(url + "/support")
+        return page, net
+
+    def banner(page):
+        return page.locator(".support-banner[role=status]")
+
+    def heading(page):
+        return page.locator(".support-thread h2")
+
+    def reply(page):
+        return page.locator(".support-composer textarea")
+
+    def button(page, name):
+        return page.get_by_role("button", name=name, exact=True)
+
+    def own(page, chat):
+        return page.locator(".support-chat-button", has_text=f"Conversation {chat} ")
+
+    def message(page, text):
+        return page.locator(".support-message-body", has_text=re.compile(f"^{re.escape(text)}$"))
+
+    def cut(page, net):
+        net["blocked"] = True
+        net["sockets"][-1].close(code=1011, reason="cut by the check")
+        expect(banner(page)).to_contain_text("Connection lost. Reconnecting", timeout=20000)
+
+    def focus_shown(page, locator, step):
+        expect(locator, f"The focus is not where it should be after: {step}").to_be_focused(timeout=20000)
+        state = page.evaluate(FOCUS_STATE)
+        assert all(state.values()), f"The focus cannot be seen after {step}: {state}"
+
+    def tab_to(page, locator, step, key="Tab"):
+        locator.wait_for()
+        for _ in range(60):
+            page.keyboard.press(key)
+            if locator.evaluate("e => e === document.activeElement"):
+                return focus_shown(page, locator, step)
+        raise AssertionError(f"Could not reach with {key}: {step}")
+
+    def fits(page, step):
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"The page scrolls sideways: {step}"
+
+    def readable(locator, what):
+        for theme in ("light", "dark"):
+            ratio = locator.evaluate(CONTRAST, theme)
+            assert ratio >= 4.5, f"{what} has a contrast of {ratio:.2f}:1 in the {theme} theme."
+        locator.evaluate("() => { delete document.documentElement.dataset.theme; }")
+
+    desk, desk_net = open_screen(1280, 900)
+    phone, _ = open_screen(375, 812)
+    for page, width, chat in ((desk, 1280, first), (phone, 375, second)):
+        # Claim, Send, Close and Keep open with the keyboard only; the focus stays visible after every step.
+        tab_to(page, button(page, f"Claim conversation {chat}"), f"Tab to Claim at {width}px")
+        page.keyboard.press("Enter")
+        focus_shown(page, heading(page), f"Claim at {width}px")
+        expect(heading(page)).to_contain_text(f"Conversation {chat}")
+        fits(page, f"claimed chat at {width}px")
+        tab_to(page, reply(page), f"Tab to Reply at {width}px")
+        for text in (f"K1 {width}", f"K2 {width}"):  # the second one is typed without touching anything in between
+            page.keyboard.type(text)
+            page.keyboard.press("Enter")
+            expect(message(page, text)).to_be_visible(timeout=20000)
+            expect(reply(page)).to_have_value("")
+            focus_shown(page, reply(page), f"Enter sends at {width}px")
+        page.keyboard.type(f"K3 {width}")
+        tab_to(page, button(page, "Send"), f"Tab to Send at {width}px")
+        page.keyboard.press("Enter")
+        expect(message(page, f"K3 {width}")).to_be_visible(timeout=20000)
+        focus_shown(page, reply(page), f"the Send button at {width}px")
+        tab_to(page, button(page, "Close conversation"), f"Shift+Tab to Close at {width}px", "Shift+Tab")
+        page.keyboard.press("Enter")
+        focus_shown(page, button(page, "Keep open"), f"Close conversation at {width}px")
+        page.keyboard.press("Enter")
+        focus_shown(page, button(page, "Close conversation"), f"Keep open at {width}px")
+        readable(page.locator(".support-status--open"), "The Active badge")
+    print("PASS: the agent claims, sends and cancels a close by keyboard at 1280 and 375px with the focus always visible; the Active badge is readable in both themes")
+
+    # Three active chats: after a reload the agent hears all of them, not only the open one.
+    desk.reload()
+    own(desk, second).click()
+    expect(message(desk, "K3 375")).to_be_visible(timeout=20000)
+    customers[claimed]("U1 before the cut")
+    expect(own(desk, claimed).locator(".support-unread")).to_be_visible(timeout=20000)
+    expect(desk.locator(".support-unread")).to_have_count(1)
+    # Every chat gets a message while the connection is down. The old mark stays, the missed chat gets one, the open one none.
+    cut(desk, desk_net)
+    for chat, send in customers.items():
+        send(f"U2 during the cut {chat}")
+    desk_net["blocked"] = False
+    desk.clock.fast_forward(31000)
+    expect(banner(desk)).to_have_count(0, timeout=20000)
+    expect(message(desk, f"U2 during the cut {second}")).to_be_visible(timeout=20000)
+    for chat in (claimed, first):
+        expect(own(desk, chat).locator(".support-unread")).to_be_visible(timeout=20000)
+    expect(desk.locator(".support-unread")).to_have_count(2)
+    for chat, send in customers.items():
+        send(f"U3 after the cut {chat}")  # the open chat was joined twice by now: still delivered once
+    expect(message(desk, f"U3 after the cut {second}")).to_be_visible(timeout=20000)
+    for left, chat in ((1, claimed), (0, first), (0, second)):
+        own(desk, chat).click()
+        expect(message(desk, f"U3 after the cut {chat}")).to_be_visible(timeout=20000)
+        expect(desk.locator(".support-unread")).to_have_count(left)
+        shown = desk.locator(".support-message-body").all_inner_texts()
+        assert len(shown) == len(set(shown)) and f"U2 during the cut {chat}" in shown, shown
+    expect(desk.locator(".support-banner--error")).to_have_count(0)
+    print("PASS: with three active chats, unread marks survive a reconnect, missed messages are marked, and every message shows once")
+
+    # The connection stays away: one clear message, one Reconnect button, and the focus is kept.
+    for width in (1280, 375):
+        page, net = open_screen(width, 900)
+        own(page, second).click()
+        expect(reply(page)).to_be_visible(timeout=20000)
+        expect(page.locator(".support-context")).to_contain_text("Guest", timeout=20000)
+        cut(page, net)
+        readable(banner(page), "The connection message")
+        for _ in range(12):
+            page.clock.fast_forward(31000)
+            page.wait_for_timeout(200)
+            if button(page, "Reconnect").count():
+                break
+        expect(banner(page)).to_contain_text("No connection to support chat. New chats and messages will not arrive until you reconnect.")
+        expect(page.locator(".support-banner")).to_have_count(1)
+        fits(page, f"connection lost at {width}px")
+        tab_to(page, button(page, "Reconnect"), f"Shift+Tab to Reconnect at {width}px", "Shift+Tab")
+        page.keyboard.press("Enter")
+        expect(button(page, "Reconnect")).not_to_have_attribute("aria-disabled", "true", timeout=20000)
+        focus_shown(page, button(page, "Reconnect"), f"a failed Reconnect at {width}px")
+        net["blocked"] = False
+        page.keyboard.press("Enter")
+        expect(page.locator(".support-banner")).to_have_count(0, timeout=20000)
+        focus_shown(page, heading(page), f"Reconnect at {width}px")
+        page.close()
+        page, net = open_screen(width, 900, blocked=True)
+        expect(banner(page)).to_contain_text("No connection to support chat.", timeout=20000)
+        expect(page.locator(".support-sidebar")).to_contain_text("The queue appears after you reconnect.")
+        expect(button(page, "Try again")).to_have_count(0)
+        expect(page.locator(".support-count")).to_have_count(0)  # no "Waiting 0" for a queue that was never read
+        net["blocked"] = False
+        button(page, "Reconnect").click()
+        expect(own(page, second)).to_be_visible(timeout=20000)
+        # A connection that drops while the lists load is still retried, so the page must not say that it gave up.
+        net["drop_at"] = "WatchQueue"
+        page.reload()
+        expect(banner(page)).to_contain_text("Connection lost. Reconnecting", timeout=20000)
+        expect(button(page, "Reconnect")).to_have_count(0)
+        net["blocked"] = False
+        page.clock.fast_forward(31000)
+        expect(own(page, second)).to_be_visible(timeout=20000)
+        expect(page.locator(".support-banner")).to_have_count(0)
+        page.close()
+    print("PASS: a lost connection shows one clear message with Reconnect at 1280 and 375px, and the screen recovers")
+
+    # A claim lost to the other agent: the row goes away and the focus moves to the queue's heading.
+    waiting = agent_hub("Queue", 0)["result"]
+    assert waiting, "The check needs one more waiting chat; seed the database with --seed-demo."
+    lost = waiting[0]["id"]
+    tab_to(desk, button(desk, f"Claim conversation {lost}"), "Shift+Tab to a claim that will be lost", "Shift+Tab")
+    desk_net["mute"] = True
+    lose_claim(lost)
+    desk.keyboard.press("Enter")
+    expect(desk.get_by_role("alert")).to_contain_text("Another agent already claimed this conversation.", timeout=20000)
+    focus_shown(desk, desk.locator("#support-queue-title"), "a lost Claim")
+    desk_net["mute"] = False
+
+    # Yes, close by keyboard at both widths.
+    phone.reload()
+    for page, width, chat in ((desk, 1280, first), (phone, 375, second)):
+        own(page, chat).focus()
+        page.keyboard.press("Enter")
+        focus_shown(page, heading(page), f"opening an own chat at {width}px")
+        tab_to(page, button(page, "Close conversation"), f"Tab to Close at {width}px")
+        # At the bottom edge of the screen the confirm buttons open half outside it, so the page has to scroll.
+        button(page, "Close conversation").evaluate("e => scrollBy(0, e.getBoundingClientRect().bottom + 8 - innerHeight)")
+        page.keyboard.press("Enter")
+        focus_shown(page, button(page, "Keep open"), f"Close conversation at {width}px")
+        tab_to(page, button(page, "Yes, close"), f"Shift+Tab to Yes, close at {width}px", "Shift+Tab")
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("This conversation is closed.")).to_be_visible(timeout=20000)
+        focus_shown(page, heading(page), f"Yes, close at {width}px")
+        readable(page.locator(".support-status--closed"), "The Closed badge")
+    print("PASS: closing a chat by keyboard and losing a claim keep the focus visible")
+
+    # Empty queue, live on both screens. This closes chats that the seed left waiting, hence --disposable-database.
+    while waiting := agent_hub("Queue", 0)["result"]:
+        for chat in waiting:
+            assert "result" in agent_hub("Claim", chat["id"]) and "result" in agent_hub("Close", chat["id"])
+    for page in (desk, phone):
+        expect(page.get_by_text("No one is waiting.")).to_be_visible(timeout=20000)
+        expect(page.locator(".support-sidebar section").first.locator(".support-count")).to_have_text("0")
+        fits(page, "empty queue")
+    assert not refused, f"Rate limited: {refused}"
+    print("PASS: an empty queue says that no one is waiting at 1280 and 375px, and nothing was rate limited")
 
 
 def verify(url, assembly, executable=None):
@@ -278,12 +533,10 @@ def verify(url, assembly, executable=None):
             win_page.get_by_role("button", name="Close conversation").click()
             win_page.get_by_role("button", name="Yes, close").click()
             expect(win_page.get_by_text("This conversation is closed.")).to_be_visible(timeout=20000)
-            # Known gap (SCRUM-241): the customer screen ignores the Closed event, so it learns about the close
-            # from the refused send. This check pins that behaviour; update it when the event is handled.
-            buyer_page.locator(".chat-form textarea").fill("C5 after the close")
-            buyer_page.locator(".chat-form textarea").press("Enter")
+            # SCRUM-241: the customer screen shows the close from the Closed event, before anything is sent.
             expect(buyer_page.locator(".chat-status")).to_contain_text("closed", timeout=20000)
             expect(buyer_page.get_by_role("button", name="Start a new conversation")).to_be_visible()
+            expect(buyer_page.locator(".chat-form textarea")).to_have_count(0)
             assert "409" in hub(buyer_page, "Send", buyer_chat, "after close").get("error", "")
             token = contexts["buyer"].request.get(url + "/api/auth/csrf").json()["token"]
             late = contexts["buyer"].request.post(url + f"/api/chat/conversations/{buyer_chat}/attachments", headers={"X-CSRF-TOKEN": token},
@@ -310,7 +563,9 @@ def verify(url, assembly, executable=None):
             mobile.on("pageerror", lambda error: errors.append(str(error)))
             mobile.goto(url + "/")
             mobile.locator(".chat-launcher").focus()
-            mobile.keyboard.press("Enter")
+            with mobile.expect_response(lambda r: r.url.endswith("/api/chat/conversations") and r.request.method == "POST") as started:
+                mobile.keyboard.press("Enter")
+            phone_chat = started.value.json()["id"]
             expect(mobile.get_by_role("dialog", name="Customer support")).to_be_visible(timeout=20000)
             box = mobile.locator(".chat-panel").bounding_box()
             assert box["x"] >= 0 and box["x"] + box["width"] <= 375, box
@@ -325,6 +580,26 @@ def verify(url, assembly, executable=None):
             mobile.keyboard.press("Escape")
             expect(mobile.get_by_role("dialog", name="Customer support")).to_have_count(0)
             expect(mobile.locator(".chat-launcher")).to_be_focused()  # closing returns the focus to the launcher
+
+            # SCRUM-254: at the end of the page the launcher covers nothing; the phone can choose a file; and the chat
+            # opened again on another page still shows what was said before.
+            mobile.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+            launcher_box = mobile.locator(".chat-launcher").bounding_box()
+            for part in mobile.locator(".site-footer a, .site-footer p").all():
+                covered = part.bounding_box()
+                assert (launcher_box["x"] + launcher_box["width"] <= covered["x"] or covered["x"] + covered["width"] <= launcher_box["x"]
+                        or launcher_box["y"] + launcher_box["height"] <= covered["y"] or covered["y"] + covered["height"] <= launcher_box["y"]), \
+                    "The chat launcher covers footer content at 375px."
+            mobile.locator(".site-footer a", has_text="Products").click()
+            expect(mobile).to_have_url(url + "/products")
+            mobile.locator(".chat-launcher").click()
+            expect(mobile.locator(".chat-body", has_text="M1 typed with the keyboard")).to_be_visible(timeout=20000)
+            mobile.locator(".chat-file-input").set_input_files(files=[{"name": "phone.png", "mimeType": "image/png", "buffer": PNG}])
+            expect(mobile.locator(".chat-file-name")).to_contain_text("phone.png")
+            expect(mobile.locator(".chat-form button[type=submit]")).to_be_enabled()  # a file alone can be sent (not sent here: the agent screen below counts the messages)
+            assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            mobile.keyboard.press("Escape")
+            expect(mobile.locator(".chat-launcher")).to_be_focused()
             agent_phone = browser.new_context(viewport={"width": 375, "height": 812})
             agent_phone.add_init_script(HUB_CLIENT)
             token = agent_phone.request.get(url + "/api/auth/csrf").json()["token"]
@@ -336,6 +611,20 @@ def verify(url, assembly, executable=None):
             assert support_phone.evaluate("document.documentElement.scrollWidth <= innerWidth"), "The agent workspace scrolls sideways at 375px."
             print("PASS: the chat opens, sends and closes with the keyboard at 375px without sideways scrolling, and so does the agent workspace")
 
+            # 11. The agent's own screen (SCRUM-248), with the three chats that are still open.
+            def sender(page, chat):
+                def send(text):
+                    result = hub(page, "Send", chat, text)
+                    assert "result" in result, result
+                return send
+
+            def lose_claim(chat):
+                assert "result" in hub(lose_page, "Claim", chat)
+
+            verify_agent_screen(url, contexts[win_who], lambda target, *args: hub(win_page, target, *args), {
+                guest_chat: sender(guest_page, guest_chat), fresh: sender(signed_out, fresh), phone_chat: sender(mobile, phone_chat),
+            }, lose_claim, errors)
+
             assert not errors, errors
         finally:
             browser.close()
@@ -346,6 +635,8 @@ def main():
     parser.add_argument("--url", default="http://127.0.0.1:5200")
     parser.add_argument("--operator-assembly", required=True)
     parser.add_argument("--browser-executable")
+    parser.add_argument("--disposable-database", action="store_true", required=True,
+                        help="confirm that the server uses a throwaway database: the check leaves accounts and chats and closes every waiting chat")
     args = parser.parse_args()
     verify(args.url, args.operator_assembly, args.browser_executable)
 

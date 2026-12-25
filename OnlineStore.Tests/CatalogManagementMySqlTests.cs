@@ -98,6 +98,53 @@ public class CatalogManagementMySqlTests(MySqlFixture fixture) : IClassFixture<M
         Assert.Equal(HttpStatusCode.NotFound, (await Send(manager, HttpMethod.Delete, $"{Root}/categories/{empty.Id}")).StatusCode);
     }
 
+    // SCRUM-249: the manager may give a cost when adding a product. No answer a shopper can get carries it.
+    [MySqlFact]
+    public async Task MySql_TheOptionalCostIsStoredAndNeverReachesAShopper()
+    {
+        await fixture.ResetAsync(); ReviewFixture.Graph g;
+        await using (var seed = fixture.Create()) g = await ReviewFixture.SeedAsync(seed);
+        await SetRole(g.Other.Id, UserRole.ProductManager);
+        using var app = new ManagementApplication(fixture);
+        using var customer = app.CreateClient(); using var manager = app.CreateClient();
+        await Login(manager, g.Other.Email); await Login(customer, g.Buyer.Email);
+        var category = (await (await Send(manager, HttpMethod.Post, $"{Root}/categories", new { name = "Costed" })).Content.ReadFromJsonAsync<ManagedCategory>())!;
+        object Costed(string sku, object cost) => new
+        {
+            categoryId = category.Id, sku, name = "Costed phone", model = "C-1", serialNumber = "SN-" + sku, description = "Has its own margin.",
+            price = 1500m, stockQuantity = 7, warrantyStatus = "2 years", distributorName = "HTTP Distribution", distributorContact = "http@example.com", cost
+        };
+
+        foreach (var bad in new object[] { -0.01m, 10_000_000m, 1.234m })
+        {
+            var refused = await Send(manager, HttpMethod.Post, $"{Root}/products", Costed("COST-BAD", bad));
+            Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+            Assert.Contains("\"cost\"", await refused.Content.ReadAsStringAsync());
+        }
+        var created = await Send(manager, HttpMethod.Post, $"{Root}/products", Costed("COST-1", 737.31m));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var item = (await created.Content.ReadFromJsonAsync<ManagedProduct>())!;
+        Assert.Equal(HttpStatusCode.Created, (await Send(manager, HttpMethod.Post, $"{Root}/products", Costed("COST-0", 0m))).StatusCode);
+        await using (var db = fixture.Create())
+        {
+            Assert.Equal(737.31m, (await db.Products.SingleAsync(p => p.Sku == "COST-1")).Cost);
+            Assert.Equal(0m, (await db.Products.SingleAsync(p => p.Sku == "COST-0")).Cost);
+        }
+
+        Assert.True((await Send(customer, HttpMethod.Post, "/api/cart/items", new { productId = item.Id, quantity = 1 })).IsSuccessStatusCode);
+        Assert.True((await Send(customer, HttpMethod.Post, $"/api/customer/wishlist/{item.Id}", new { })).IsSuccessStatusCode);
+        foreach (var path in new[] { "/api/catalog", "/api/products", $"/api/products/{item.Id}", "/api/cart", "/api/customer/wishlist",
+                     "/api/customer/checkout", "/api/customer/dashboard" })
+        {
+            var response = await customer.GetAsync(path);
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.True(response.IsSuccessStatusCode, $"{path}: {response.StatusCode}");
+            Assert.Contains("Costed phone", body);
+            Assert.DoesNotContain("cost\"", body, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("737.31", body);
+        }
+    }
+
     [MySqlFact]
     public async Task MySql_TheSameSkuOrCategoryNameSavedTwiceAtOnceHasOneWinner()
     {
