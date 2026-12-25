@@ -54,12 +54,13 @@ public sealed class RefundNoticeDispatcher(StoreDbContext db, IDiscountEmailSend
         {
             // Never store or log the exception text: SMTP errors can contain the address.
             var failure = InvoiceEmailFailure.Classify(e);
+            var (status, code) = InvoiceEmailDispatcher.AfterFailure(failure, delivery.AttemptCount);
             var next = clock.GetUtcNow().UtcDateTime.Add(InvoiceEmailDispatcher.RetryDelay(delivery.AttemptCount));
             await db.InvoiceEmailDeliveries.Where(x => x.Id == id && x.LeaseToken == token)
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.NextAttemptAt, next).SetProperty(x => x.LeaseUntil, (DateTime?)null)
-                    .SetProperty(x => x.LeaseToken, (string?)null).SetProperty(x => x.LastErrorCode, failure.Code)
-                    .SetProperty(x => x.Status, failure.Retryable ? "Pending" : "Failed"), ct);
-            log?.LogWarning("Refund notice {DeliveryId} attempt {Attempt}: {ErrorCode}", id, delivery.AttemptCount, failure.Code);
+                    .SetProperty(x => x.LeaseToken, (string?)null).SetProperty(x => x.LastErrorCode, code)
+                    .SetProperty(x => x.Status, status), ct);
+            log?.LogWarning("Refund notice {DeliveryId} attempt {Attempt}: {ErrorCode}", id, delivery.AttemptCount, code);
             await transaction.CommitAsync(ct);
             return true;
         }

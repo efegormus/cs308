@@ -12,7 +12,7 @@ namespace OnlineStore.Tests;
 // retry of the same message is accepted. Nothing leaves the machine and the test needs no database.
 public class WishlistDiscountSmtpTests
 {
-    private sealed class DisposableSmtpServer : IDisposable
+    internal sealed class DisposableSmtpServer : IDisposable
     {
         private readonly TcpListener listener = new(IPAddress.Loopback, 0);
         private readonly Queue<string> dataReplies;
