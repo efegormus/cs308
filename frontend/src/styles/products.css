@@ -2,9 +2,6 @@
    product, wishlist, cart and purchase pages carry, so it cannot reach the login page. The page type is Open Sans
    (body-md) with Poppins headings (SCRUM-134); colors only from tokens. */
 .catalog-page { color: var(--fg); background: var(--bg); font: var(--type-body-md); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .catalog-page { color-scheme: dark; }
-}
 :root[data-theme="dark"] .catalog-page { color-scheme: dark; }
 .catalog-page, .catalog-page * { box-sizing: border-box; }
 .catalog-page { margin: 0; }

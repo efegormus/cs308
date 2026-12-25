@@ -6,6 +6,9 @@ account that may see it (docs/demo-data.md), and the check asserts
 document.documentElement.scrollWidth <= clientWidth. /manage/:section? is opened for every section of
 frontend/src/lib/admin-menu.js. A route without a visit plan fails the run, so a new route cannot slip through.
 
+Every browser context reports a dark system setting (SCRUM-255). At 1280px each route must still open in the light
+theme, and its visible text must meet WCAG AA contrast (4.5:1, or 3:1 for large text) against the color behind it.
+
 For the customer routes at 375 and 1280px it also tabs through the page (SCRUM-252): every stop must show a focus ring
 and none may sit under the sticky header; a stop without a ring fails the run.
 
@@ -127,6 +130,53 @@ KEYBOARD = """() => new Promise(done => {
   };
   done(true);
 })"""
+
+
+# SCRUM-255: the light theme wins over a dark system setting, and visible text is readable on it. The color behind a
+# text is the first solid background up the tree; text over an image or a gradient, or under 50% opacity, is skipped.
+THEME = """() => {
+  const rgb = value => { const m = value.match(/rgba?\\(([^)]+)\\)/); if (!m) return null;
+    const [r, g, b, a = 1] = m[1].split(/[ ,\\/]+/).filter(Boolean).map(Number); return { r, g, b, a }; };
+  const lum = ({ r, g, b }) => { const c = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b); };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const behind = element => {
+    for (let node = element; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.backgroundImage !== "none") return null;
+      const color = rgb(style.backgroundColor);
+      if (color && color.a >= 0.99) return color;
+      if (color && color.a > 0.01) return null;
+    }
+    return { r: 255, g: 255, b: 255, a: 1 };
+  };
+  const opaque = element => { let o = 1; for (let n = element; n; n = n.parentElement) o *= Number(getComputedStyle(n).opacity); return o; };
+  const root = getComputedStyle(document.documentElement);
+  const page = document.querySelector("main") || document.body;
+  const problems = [];
+  if (root.colorScheme !== "light") problems.push(`color-scheme is ${root.colorScheme}`);
+  const pageBg = behind(page);
+  if (pageBg && lum(pageBg) < 0.6) problems.push(`the page background is dark (rgb(${pageBg.r}, ${pageBg.g}, ${pageBg.b}))`);
+  const seen = new Set();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+    const element = text.parentElement, words = text.textContent.trim();
+    if (!words || !element || seen.has(element)) continue;
+    seen.add(element);
+    const style = getComputedStyle(element), box = element.getBoundingClientRect();
+    // Visually hidden labels (1px boxes, clipped) are for screen readers only.
+    if (box.width <= 1 || box.height <= 1 || style.visibility === "hidden" || style.clip.startsWith("rect") || element.closest("[aria-hidden=true], svg, option")) continue;
+    if (opaque(element) < 0.5) continue;
+    const fg = rgb(style.color), bg = behind(element);
+    if (!fg || !bg || fg.a < 0.99) continue;
+    const size = parseFloat(style.fontSize), bold = Number(style.fontWeight) >= 600;
+    const need = size >= 24 || (bold && size >= 18.66) ? 3 : 4.5;
+    const got = ratio(fg, bg);
+    if (got < need) problems.push(`"${words.slice(0, 40)}" ${got.toFixed(2)}:1 (${style.color} on ${`rgb(${bg.r}, ${bg.g}, ${bg.b})`})`);
+  }
+  return problems;
+}"""
+THEME_WIDTH = 1280
 
 
 # Running finite animations (reveal-up, coverflow entrance, KPI rise) must end before measuring; endless ones
@@ -254,7 +304,9 @@ def verify(url, accounts_file, executable=None, widths=WIDTHS, screenshot_dir=No
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True, **({"executable_path": executable} if executable else {}))
-        contexts = {None: browser.new_context()}
+        # SCRUM-255: every visitor's system asks for dark; the site must still open light.
+        new_context = lambda: browser.new_context(color_scheme="dark")
+        contexts = {None: new_context()}
         errors = []
 
         def post(context, path, body):
@@ -269,7 +321,7 @@ def verify(url, accounts_file, executable=None, widths=WIDTHS, screenshot_dir=No
 
         def context_for(account):
             if account not in contexts:
-                context = browser.new_context()
+                context = new_context()
                 response, _ = post(context, "/api/auth/login", {"email": ACCOUNTS[account], "password": passwords[ACCOUNTS[account]]})
                 assert response.status == 200, f"Login failed for the demo {account} account: {response.status}"
                 contexts[account] = context
@@ -296,7 +348,7 @@ def verify(url, accounts_file, executable=None, widths=WIDTHS, screenshot_dir=No
             assert response.ok, f"Could not add a product to the demo customer's cart: {response.status}"
             added = product["id"]
 
-        rows, small, keyboard_problems = [], {}, []
+        rows, small, keyboard_problems, theme_problems = [], {}, [], []
         try:
             for route in routes:
                 for account, path in plan[route]:
@@ -319,6 +371,9 @@ def verify(url, accounts_file, executable=None, widths=WIDTHS, screenshot_dir=No
                         if width in KEYBOARD_WIDTHS and urlparse(path).path in KEYBOARD_ROUTES:
                             keyboard_problems.extend(f"{path} as {account or 'guest'} at {width}px: {problem}"
                                                      for problem in tab_through(page))
+                        if width == THEME_WIDTH:
+                            theme_problems.extend(f"{path} as {account or 'guest'}: {problem}"
+                                                  for problem in page.evaluate(THEME))
                         ok = result["scrollWidth"] <= result["clientWidth"]
                         rows.append({"path": path, "account": account, "width": width, "ok": ok, **result})
                         group_small(small, path, account, result["small"])
@@ -342,8 +397,11 @@ def verify(url, accounts_file, executable=None, widths=WIDTHS, screenshot_dir=No
     overflows = [row for row in rows if not row["ok"]]
     if keyboard_problems:
         print("\nKeyboard use:\n" + "\n".join(keyboard_problems))
-    print(f"\n{len(rows)} checks, {len(overflows)} overflow(s), {len(keyboard_problems)} keyboard problem(s), {len(errors)} page error(s).")
-    return not overflows and not keyboard_problems
+    if theme_problems:
+        print("\nLight theme and contrast:\n" + "\n".join(theme_problems))
+    print(f"\n{len(rows)} checks, {len(overflows)} overflow(s), {len(keyboard_problems)} keyboard problem(s), "
+          f"{len(theme_problems)} theme or contrast problem(s), {len(errors)} page error(s).")
+    return not overflows and not keyboard_problems and not theme_problems
 
 
 if __name__ == "__main__":

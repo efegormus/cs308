@@ -405,8 +405,9 @@ and the home page's `--halo` are tints of the old accent `#174a8b`; see Open que
 ### Dark theme [Proje]
 
 The dark values stay as they are. They live in `frontend/src/styles/design-system.css` with every
-other token (moved from `auth.css` in SCRUM-123). Each dark value is written twice: in the
-`prefers-color-scheme: dark` block and in the `[data-theme="dark"]` block. Since SCRUM-164 the header
+other token (moved from `auth.css` in SCRUM-123). Since SCRUM-255 the light theme is the default on every
+page, whatever the visitor's system setting; the dark values only apply under `[data-theme="dark"]`,
+which nothing sets yet. Since SCRUM-164 the header
 is dark in both themes: the light `--header`, `--header-fg`, `--header-fg-soft` and `--header-hover`
 now hold the dark values below, and the new `--header-*` tokens have one value for both themes.
 
