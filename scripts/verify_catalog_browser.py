@@ -642,6 +642,26 @@ def verify(base_url, executable=None, expect_seeded=False):
             expect(page.get_by_role("button", name="Out of stock", exact=True)).to_be_disabled()
         print("PASS: search on submit only (Enter or button, never while typing), × clears, results heading, counts, "
               "no results, Ctrl+K and hint kept, out-of-stock products found but not addable")
+        # SCRUM-266: typing in the header search must not move a scrolled page (the header's scroll padding used to scroll
+        # the page up by about 50 px with every letter). Real key presses, a wide and a narrow window.
+        for width, height in ((1440, 1000), (375, 812)):
+            page.set_viewport_size({"width": width, "height": height})
+            page.goto(base_url + "/products")
+            loaded()
+            page.evaluate("window.scrollTo(0, 3000)")
+            page.wait_for_timeout(300)
+            scrolled = page.evaluate("scrollY")
+            assert scrolled > 1000, f"The page did not scroll down at {width}px."
+            # A real mouse click: locator.click() scrolls the element into view first, which a customer never does.
+            box = search_box.bounding_box()
+            page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+            assert page.evaluate("scrollY") == scrolled, f"Clicking the header search moved the page at {width}px."
+            page.keyboard.type("sam", delay=80)
+            page.wait_for_timeout(300)
+            expect(search_box).to_have_value("sam")
+            assert page.evaluate("scrollY") == scrolled, f"Typing in the header search moved the page at {width}px."
+        page.set_viewport_size({"width": 1440, "height": 1000})
+        print("PASS: typing in the header search leaves a scrolled page where it is, at 1440 and 375px")
         product_page_proof(browser, base_url, stocked, expect)
         card_proof(browser, base_url, expect)
 
