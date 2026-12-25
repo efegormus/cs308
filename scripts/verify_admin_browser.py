@@ -605,6 +605,23 @@ def verify(url, assembly, executable=None):
             page.unroute(returns_pattern, returns_route)
             print("PASS: a 409 on approval shows a safe message and reloads the queue without sending again")
 
+            # SCRUM-245: when a list cannot be read, the page shows the error and its retry button, never an empty state
+            # that would claim there is nothing to show.
+            failing = re.compile(r"/api/sales/(returns|products)")
+            fail_read = lambda route: route.fulfill(status=500, json={"title": "Server error"})
+            page.route(failing, fail_read)
+            for path, empty_text in (("/manage/returns", "No return is waiting for a decision."),
+                                     ("/manage/pricing", "Every loaded product has a price.")):
+                page.goto(url + path)
+                expect(page.get_by_text("The request could not be completed. Please try again.")).to_be_visible()
+                expect(page.get_by_role("button", name="Try again")).to_be_visible()
+                expect(page.get_by_text(empty_text)).to_have_count(0)
+                no_sideways_scroll(page, path)
+            page.unroute(failing, fail_read)
+            page.goto(url + "/manage/returns")
+            expect(page.get_by_role("button", name="Try again")).to_have_count(0)
+            print("PASS: a failed list read shows a readable error with Try again and no empty state")
+
             assert not errors, errors
             print("PASS: no browser exceptions")
         finally:
