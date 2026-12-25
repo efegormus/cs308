@@ -4,7 +4,9 @@
 The check registers its own accounts, buys real seeded stock and reads the disposable Mailpit inbox. For the sales
 Overview (SCRUM-249) it also adds two products through the product manager's screen, one with a cost and one without,
 and moves the dates of its OWN payments and refunds to an old, empty range with SQL: a sale cannot be made one
-microsecond before midnight on demand. Nothing else is written with SQL. Never run it against the demonstration database.
+microsecond before midnight on demand. Last (SCRUM-246) it follows one discounted order on every screen that shows it and
+then moves that order's purchase date 31 days back with SQL to check the end of the return window. Nothing else is written
+with SQL. Never run it against the demonstration database.
 """
 import argparse
 from datetime import datetime, timedelta, timezone
@@ -23,7 +25,7 @@ import uuid
 
 from playwright.sync_api import expect, sync_playwright
 
-from verify_invoices_browser import lira, open_database
+from verify_invoices_browser import lira, open_database, pdf_text
 
 WISHLIST_SUBJECT = "A product on your wishlist is on sale"
 REFUND_SUBJECT = "Your return was approved"
@@ -265,9 +267,161 @@ def verify(url, assembly, change_one, executable=None, smtp_url=None):
             assert report() == (revenue, cost, profit), "A repeated read changed the report."
             print("PASS: revenue and profit subtract the completed refund and the cancelled order exactly once")
             verify_overview(browser, contexts, url, suffix, change_one, post, get, buy, advance, errors)
+            verify_order_screens(contexts, url, x, price, buy, delivery_of, report, stock, change_one, get, post, errors)
             assert not errors, errors
         finally:
             browser.close()
+
+
+def verify_order_screens(contexts, url, product, price, buy, delivery_of, report, stock, change_one, get, post, errors):
+    """SCRUM-246: one discounted order on every screen that shows it, as it goes Processing → InTransit → Delivered →
+    partial return → receipt confirmation → refund. Each screen is reloaded and must agree on the status, the items, the
+    paid unit price, the units still returnable and the refund. The earlier steps check the same rules through the API."""
+    assert money(get("buyer", f'/api/products/{product["id"]}').json()["price"]) == price, "The discount of step 1 ended."
+    revenue_before = report()[0]
+    stock_before = stock(product)
+    order, _ = buy(product, 2)
+    total = price * 2
+    pages = {who: contexts[who].new_page() for who in ("buyer", "pm", "sales")}
+    for page in pages.values():
+        page.on("pageerror", lambda error: errors.append(str(error)))
+    buyer, pm, sales = pages["buyer"], pages["pm"], pages["sales"]
+    line = f'{product["name"]} · 2 × {lira(price)}'
+    labels = {"Processing": "Processing", "InTransit": "In transit", "Delivered": "Delivered"}
+
+    def customer_card():
+        buyer.goto(url + "/orders")
+        card = buyer.locator("li.order-card").filter(has=buyer.locator(f'a[href="/order-confirmation?orderId={order}"]'))
+        expect(card).to_have_count(1)
+        return card
+
+    def customer_sees(status, returnable, notes=()):
+        card = customer_card()
+        expect(card.locator(".order-card-head")).to_contain_text(labels[status])
+        expect(card.locator(".order-card-total")).to_have_text(f"2 items · {lira(total)}")
+        cancel = card.get_by_role("button", name=re.compile("^Cancel order"))
+        ask = card.get_by_role("button", name=re.compile("^Request a return"))
+        expect(cancel).to_have_count(1 if status == "Processing" else 0)
+        expect(ask).to_have_count(1 if status == "Delivered" and returnable else 0)
+        for note in notes:
+            expect(card.get_by_role("list", name="Returns")).to_contain_text(note)
+        if not notes:
+            expect(card.get_by_role("list", name="Returns")).to_have_count(0)
+        if returnable:
+            ask.click()
+            dialog = buyer.locator("dialog[open]")
+            expect(dialog.get_by_label("Product")).to_contain_text(f'{product["name"]} ({lira(price)} each)')
+            expect(dialog.get_by_text(f"Up to {returnable}.", exact=True)).to_be_visible()
+            buyer.keyboard.press("Escape")
+            expect(buyer.locator("dialog[open]")).to_have_count(0)
+        buyer.goto(f"{url}/order-confirmation?orderId={order}")
+        expect(buyer.locator("#order-status")).to_contain_text(f"{status} · Payment:")
+        expect(buyer.locator("#lines")).to_have_text(re.compile(re.escape(line)))
+        expect(buyer.locator("#total")).to_have_text(lira(total))
+        return card
+
+    def manager_row(status):
+        pm.goto(url + "/manage/deliveries")
+        row = pm.locator("tr").filter(has=pm.get_by_text(f"Order #{order}", exact=True))
+        more = pm.get_by_role("button", name="Load more deliveries")
+        expect(pm.locator("tbody tr").first).to_be_visible()
+        while row.count() == 0 and more.count() == 1:  # The list is oldest first, 50 a page.
+            shown = pm.locator("tbody tr").count()
+            more.click()
+            expect(pm.locator("tbody tr")).not_to_have_count(shown)
+        expect(row).to_have_count(1)
+        expect(row).to_contain_text(f'#{product["id"]} {product["name"]} × 2')
+        expect(row).to_contain_text(lira(total))
+        expect(row).to_contain_text(labels[status])
+        return row
+
+    def pdf_from(page, press):
+        with page.expect_download() as saved:
+            press()
+        return Path(saved.value.path()).read_bytes()
+
+    customer_pdf = None
+    for status, next_step in (("Processing", "Mark in transit"), ("InTransit", "Mark delivered"), ("Delivered", None)):
+        customer_sees(status, 2 if status == "Delivered" else 0)
+        row = manager_row(status)
+        if next_step is None:
+            expect(row.get_by_text("Complete", exact=True)).to_be_visible()
+            break
+        if status == "Processing":
+            # The invoice buttons of the delivery open and download the order's own PDF and never move the delivery.
+            version = delivery_of(order)["version"]
+            with pm.context.expect_page() as opened:
+                row.get_by_role("button", name=f"View invoice for order #{order} (opens in a new tab)").click()
+            expect(pm.get_by_text(f"Invoice for order #{order} opened in a new tab.", exact=True)).to_be_attached()
+            if not opened.value.is_closed():
+                opened.value.close()
+            downloaded = pdf_from(pm, row.get_by_role("button", name=f"Download invoice for order #{order} as PDF").click)
+            customer_pdf = get("buyer", f"/api/customer/orders/{order}/invoice").body()
+            assert downloaded == customer_pdf, "The delivery's invoice is not the customer's invoice."
+            assert delivery_of(order)["status"] == "Processing" and delivery_of(order)["version"] == version, \
+                "Opening the invoice changed the delivery."
+        row.get_by_role("button", name=next_step).click()
+        expect(pm.get_by_text(re.compile(r"^Delivery #\d+ updated\.$"))).to_be_visible()
+    print("PASS: the customer's card and receipt and the product manager's row agree on status, items and paid price at "
+          "Processing, InTransit and Delivered; cancel shows only while Processing, return only once delivered")
+
+    # The customer asks for one of the two units back in the browser.
+    card = customer_card()
+    card.get_by_role("button", name=re.compile("^Request a return")).click()
+    dialog = buyer.locator("dialog[open]")
+    dialog.get_by_label("Quantity").fill("1")
+    expect(dialog.get_by_text(f"Refund after approval: {lira(price)} (the price you paid).")).to_be_visible()
+    dialog.get_by_role("button", name="Request return").click()
+    expect(buyer.locator("dialog[open]")).to_have_count(0)
+    customer_sees("Delivered", 1, [f'Return requested: {product["name"]} (waiting for approval)'])
+    assert stock(product) == stock_before - 2, "A request alone must not restock."
+
+    # The sales manager sees the same unit and refund, must confirm the receipt, then approves.
+    sales.goto(url + "/manage/returns")
+    row = sales.locator("tr").filter(has=sales.get_by_text(f"Order #{order}", exact=True))
+    expect(row).to_have_count(1)
+    expect(row).to_contain_text(f'1 × {product["name"]}')
+    expect(row).to_contain_text(lira(price))
+    row.get_by_role("button", name=re.compile(r"^Approve return #")).click()
+    dialog = sales.locator("dialog[open]")
+    confirm = dialog.get_by_role("button", name="Approve and refund")
+    expect(confirm).to_be_disabled()
+    dialog.get_by_label("I confirm the returned product has been physically received.").check()
+    confirm.click()
+    expect(sales.get_by_text(re.compile(rf"approved: 1 back in stock, {re.escape(lira(price))} refunded"))).to_be_visible()
+
+    # After a reload every screen tells the same story: one unit refunded at the paid price, one still returnable.
+    customer_sees("Delivered", 1, [f'Refunded: {product["name"]}'])
+    manager_row("Delivered")
+    sales.goto(url + "/manage/returns")
+    sales.get_by_role("button", name="All", exact=True).click()
+    row = sales.locator("tr").filter(has=sales.get_by_text(f"Order #{order}", exact=True))
+    expect(row).to_contain_text("Refunded")
+    expect(row).to_contain_text(lira(price))
+    assert stock(product) == stock_before - 1, "The approval must restore exactly the returned unit."
+    assert report()[0] - revenue_before == total - price, "The report must count two paid units minus the one refund."
+
+    # The sales manager's invoice list shows the order once, at the full paid total, and gives the same PDF.
+    sales.goto(url + "/manage/invoices")
+    invoice = sales.locator(".admin-invoice").filter(has_text=re.compile(rf"Order #{order} ·"))
+    expect(invoice).to_have_count(1)
+    expect(invoice.locator(".admin-invoice-total")).to_have_text(lira(total))
+    number = invoice.locator(".admin-invoice-no").inner_text()
+    listed = pdf_from(sales, invoice.get_by_role("button", name=f"Download invoice {number} as PDF", exact=True).click)
+    assert listed == customer_pdf, "The sales manager's invoice is not the customer's invoice."
+    assert number in pdf_text(listed) and lira(price) in pdf_text(listed), "The PDF lacks its number or the paid price."
+    assert delivery_of(order)["status"] == "Delivered", "Opening the invoice changed the delivery."
+    print("PASS: return request, receipt confirmation and refund agree on the customer's card, the returns queue, the "
+          "invoice list, the PDF, stock and the report after reload; invoices never move the delivery")
+
+    # Past the 30 days the last unit can no longer be asked for, on screen or through the API.
+    change_one(f"UPDATE Orders SET PurchasedAt = UTC_TIMESTAMP(6) - INTERVAL 31 DAY WHERE Id = {int(order)}")
+    customer_sees("Delivered", 0, [f'Refunded: {product["name"]}'])
+    late = post("buyer", f"/api/customer/orders/{order}/returns", {"productId": product["id"], "quantity": 1})
+    assert late.status in (400, 409), late.status
+    for page in pages.values():
+        page.close()
+    print("PASS: 31 days after the purchase the return button is gone and the API refuses the request")
 
 
 def verify_overview(browser, contexts, url, suffix, change_one, post, get, buy, advance, errors):
