@@ -126,7 +126,7 @@ test("stars and the saved heart use their tokens; no fixed colors", () => {
   assert.match(read("styles/reviews.css"), /\.star-meter-fill \{[^}]*color: var\(--star\)/);
   assert.match(read("styles/product-detail.css"), /\.wishlist-toggle\[aria-pressed="true"\] \{[^}]*color: var\(--heart\)/);
   const tokens = read("styles/design-system.css");
-  for (const token of ["--star", "--heart", "--warn"]) assert.equal(tokens.match(new RegExp(`${token}:`, "g")).length, 3, token);
+  for (const token of ["--star", "--heart", "--warn"]) assert.equal(tokens.match(new RegExp(`${token}:`, "g")).length, 2, token);  // light and [data-theme="dark"] (SCRUM-255)
 });
 
 test("both header bubbles bump when a flight lands; only the wishlist one also on a count change", () => {

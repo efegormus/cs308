@@ -1,8 +1,10 @@
 /* Design tokens for the whole store. The target and the reasons are in DESIGN.md; docs/ui-design.md records
    what is built. Every value the pages and components share lives here, so a change is a one-place edit.
    Only custom properties sit on :root, so this file is safe to load before every other stylesheet.
-   A dark value is written twice, in the prefers-color-scheme block and in the [data-theme="dark"] block. */
+   SCRUM-255: the light theme is the default for every visitor, whatever the system setting. The dark values only
+   apply when <html> carries data-theme="dark"; nothing sets it today, so they are kept for a later theme switch. */
 :root {
+  color-scheme: light;
   /* Fonts. index.html loads Poppins 500/600 and Open Sans 400/600; use only those weights. */
   --font-display: 'Poppins', Arial, sans-serif;
   --font-body: 'Open Sans', Arial, sans-serif;
@@ -114,18 +116,6 @@
   --header-accent-ring: rgba(59, 120, 245, 0.28);
   --header-danger: #ff8a73;
   --header-scrim: rgba(10, 15, 26, 0.5);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0e131a; --surface: #18202c; --header: #0a0f17; --header-fg: #ffffff; --header-fg-soft: #cfd5df;
-    --header-hover: rgba(255, 255, 255, 0.12); --footer: #0a0f17; --footer-fg: #ffffff; --footer-fg-soft: #cfd5df;
-    --fg: #e8ebf0; --muted: #a4aebc; --line: #2a3445; --field-line: #7b8799;
-    --accent: #2d6bcf; --accent-hover: #4a84e0; --accent-fg: #ffffff; --link: #8db9ff; --focus: #f0a64a;
-    --danger: #ff8a73; --danger-bg: #3a1c17; --danger-fg: #ffd1c7; --ok: #238636; --ok-fg: #3fb950; --sale-bg: #b3262b; --sale-fg: #ffffff;
-    --star: #f5b82e; --heart: #ff7a8a; --warn: #e3b341; --stock-low-fg: #ffb15c;
-    --shadow: 0 1px 3px rgba(0, 0, 0, 0.4); --shadow-menu: 0 10px 28px rgba(0, 0, 0, 0.55); --btn-glow: rgba(255, 255, 255, 0.28); --ring-glow: rgba(77, 132, 224, 0.35); --backdrop: rgba(0, 0, 0, 0.7);
-    --chart-revenue: #6d8cff; --chart-cost: #f47c7c; --chart-profit: #3fb950; --chart-fill-top: 0.42; --glow-corner: 0.18; --glow-halo: 0.55;
-  }
 }
 :root[data-theme="dark"] {
   --bg: #0e131a; --surface: #18202c; --header: #0a0f17; --header-fg: #ffffff; --header-fg-soft: #cfd5df;

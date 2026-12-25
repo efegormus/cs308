@@ -14,19 +14,6 @@
   --view-fg: #ffffff;
   background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .home-page {
-    --home-ok: #3fb950;
-    --card-shadow: 0 22px 44px rgba(0, 0, 0, 0.55);
-    --placeholder: #222c3a;
-    --placeholder-fg: #8794a6;
-    --halo: rgba(77, 132, 224, 0.22);
-    --floor: rgba(0, 0, 0, 0.45);
-    --view-bg: #f3f5f8;
-    --view-fg: #111418;
-    color-scheme: dark;
-  }
-}
 :root[data-theme="dark"] .home-page {
   --home-ok: #3fb950;
   --card-shadow: 0 22px 44px rgba(0, 0, 0, 0.55);
