@@ -6,6 +6,9 @@ account that may see it (docs/demo-data.md), and the check asserts
 document.documentElement.scrollWidth <= clientWidth. /manage/:section? is opened for every section of
 frontend/src/lib/admin-menu.js. A route without a visit plan fails the run, so a new route cannot slip through.
 
+For the customer routes at 375 and 1280px it also tabs through the page (SCRUM-252): every stop must show a focus ring
+and none may sit under the sticky header; a stop without a ring fails the run.
+
 It prints one table row per route and width (route, account, width, ok/overflow, widest element) and exits with 1
 on any overflow. It also lists controls smaller than the 44px touch target (DESIGN.md); that list is for
 information and never fails the run.
@@ -91,6 +94,40 @@ MEASURE = """() => {
   return { scrollWidth: root.scrollWidth, clientWidth: width, widest: widest ? selector(widest) : null,
     right: Math.round(right), small };
 }""".replace("TOUCH", str(TOUCH_TARGET))
+
+# SCRUM-252: Tab through the page. Every stop must show a focus ring (an outline of 2px or more, or a shadow, on the
+# control, its next sibling, or a wrapper up to three levels above it) and must not sit under the sticky header.
+KEYBOARD = """() => new Promise(done => {
+  const header = document.querySelector(".site-header");
+  const ringOn = element => {
+    const style = getComputedStyle(element);
+    return (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2) || /\\d/.test(style.boxShadow);
+  };
+  const label = element => (element.getAttribute("aria-label") || element.innerText || element.id || element.tagName)
+    .trim().replace(/\\s+/g, " ").slice(0, 40);
+  window.__keyboard = { stops: [], problems: [] };
+  window.__focusStop = () => {
+    const element = document.activeElement;
+    if (!element || element === document.body) return false;
+    // The ring may sit on the control, the box drawn next to it, or a wrapper up to three levels above
+    // (the quantity field draws it on its pill).
+    const shown = [element];
+    if (element.nextElementSibling) shown.push(element.nextElementSibling);
+    for (let wrapper = element.parentElement, level = 0; wrapper && level < 3; wrapper = wrapper.parentElement, level++) shown.push(wrapper);
+    const name = `${element.tagName.toLowerCase()} "${label(element)}"`;
+    window.__keyboard.stops.push(name);
+    if (!shown.some(ringOn)) window.__keyboard.problems.push(`${name} shows no focus ring`);
+    const box = element.getBoundingClientRect();
+    const skip = element.matches('a[href="#main-content"]');
+    if (header && !header.contains(element) && !skip && getComputedStyle(header).position === "sticky"
+        && box.top < header.getBoundingClientRect().bottom - 1 && box.bottom > 0) {
+      window.__keyboard.problems.push(`${name} is under the sticky header`);
+    }
+    return true;
+  };
+  done(true);
+})"""
+
 
 # Running finite animations (reveal-up, coverflow entrance, KPI rise) must end before measuring; endless ones
 # (spinner, skeleton shimmer) never do and are ignored.
@@ -184,6 +221,26 @@ def small_target_report(found):
     return "\n".join(lines)
 
 
+KEYBOARD_WIDTHS = (375, 1280)
+KEYBOARD_ROUTES = ("/", "/products", "/product", "/cart", "/checkout", "/orders", "/wishlist", "/profile")
+
+
+def tab_through(page, limit=120):
+    """Press Tab from the top of the page until the focus leaves the page or comes back, and return the problems."""
+    page.evaluate(KEYBOARD)
+    page.evaluate("() => { document.activeElement?.blur(); scrollTo(0, 0); }")
+    seen = set()
+    for _ in range(limit):
+        page.keyboard.press("Tab")
+        stop = page.evaluate("() => { const e = document.activeElement; return window.__focusStop() ? e.outerHTML.slice(0, 200) + e.getBoundingClientRect().top : null; }")
+        if stop is None or stop in seen:
+            break
+        seen.add(stop)
+    result = page.evaluate("() => window.__keyboard")
+    assert result["stops"], "Tab reached no control on the page."
+    return result["problems"]
+
+
 def verify(url, accounts_file, executable=None, widths=WIDTHS, screenshot_dir=None):
     from playwright.sync_api import sync_playwright
 
@@ -239,7 +296,7 @@ def verify(url, accounts_file, executable=None, widths=WIDTHS, screenshot_dir=No
             assert response.ok, f"Could not add a product to the demo customer's cart: {response.status}"
             added = product["id"]
 
-        rows, small = [], {}
+        rows, small, keyboard_problems = [], {}, []
         try:
             for route in routes:
                 for account, path in plan[route]:
@@ -259,6 +316,9 @@ def verify(url, accounts_file, executable=None, widths=WIDTHS, screenshot_dir=No
                         except Exception:  # A page that keeps animating is still measured.
                             pass
                         result = page.evaluate(MEASURE)
+                        if width in KEYBOARD_WIDTHS and urlparse(path).path in KEYBOARD_ROUTES:
+                            keyboard_problems.extend(f"{path} as {account or 'guest'} at {width}px: {problem}"
+                                                     for problem in tab_through(page))
                         ok = result["scrollWidth"] <= result["clientWidth"]
                         rows.append({"path": path, "account": account, "width": width, "ok": ok, **result})
                         group_small(small, path, account, result["small"])
@@ -280,8 +340,10 @@ def verify(url, accounts_file, executable=None, widths=WIDTHS, screenshot_dir=No
     if errors:
         print("\nPage errors:\n" + "\n".join(errors))
     overflows = [row for row in rows if not row["ok"]]
-    print(f"\n{len(rows)} checks, {len(overflows)} overflow(s), {len(errors)} page error(s).")
-    return not overflows
+    if keyboard_problems:
+        print("\nKeyboard use:\n" + "\n".join(keyboard_problems))
+    print(f"\n{len(rows)} checks, {len(overflows)} overflow(s), {len(keyboard_problems)} keyboard problem(s), {len(errors)} page error(s).")
+    return not overflows and not keyboard_problems
 
 
 if __name__ == "__main__":
