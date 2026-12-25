@@ -237,7 +237,7 @@ export default function OrdersPage() {
       <main id="main-content" className="purchase-layout">
         <h1>My orders</h1>
         <p className="intro">Follow your orders from processing to delivery.</p>
-        <PurchaseAccess role="Customer">{account => <OrderHistory key={account.id} />}</PurchaseAccess>
+        <PurchaseAccess role="Customer" heading="h2">{account => <OrderHistory key={account.id} />}</PurchaseAccess>
       </main>
     </div>
   );

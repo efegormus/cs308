@@ -169,7 +169,11 @@ the role's own page and shortcuts for staff, then Sign out.
 The same file lists which role may open which page (`canAccess`). It only chooses where
 the browser goes; the server still enforces every role. `PurchaseAccess` guards each
 private page: it waits for the first `/api/auth/me` check, sends a guest to
-`/login?returnUrl=…` and shows a message instead of the page to the wrong role.
+`/login?returnUrl=…` and shows the "No access" block (`NoAccess.jsx`, SCRUM-243) instead of
+the page to the wrong role: a "No access" heading, the role the page needs, the visitor's own role
+and a link to the role's own page. Nothing of the page is loaded. In `/manage` a manager who opens
+the other manager's section (a sales manager on `/manage/catalog`) gets the same block; an unknown
+section still goes back to the overview.
 
 Session expiry: a page that makes private requests calls `useSessionExpiry(...errors)`.
 A 401 clears the account and the cart merge state, fetches a new CSRF token and sends
@@ -208,6 +212,18 @@ operation; a role check alone does not authorize arbitrary user IDs. The profile
 endpoint resolves its ID from the authenticated session, not from a query value.
 Actual checkout/management/chat operations still belong to their backlog items;
 the role-group HTTP matrix tests exercise the shared guards using test-only routes.
+
+### Role access audit (SCRUM-243)
+
+`RoleAccessAuditTests` lists every `/api` endpoint of the real application with the role that may
+call it. A new endpoint fails the test until it is added to that table, so a missing guard is
+caught in review. For every guarded endpoint it then sends a request as a guest (401), as every
+other role (403) and as the allowed roles (neither 401 nor 403). `/hubs/support` is anonymous at
+the HTTP level; `ChatService` checks the role of every hub call.
+
+`scripts/verify_roles_browser.py` (CI, Browser end-to-end) signs in the four demo accounts and a
+guest and checks every protected page and `/manage` section, one API endpoint of every role group,
+and every link of the account menu, the footer and the management menu.
 
 Staff assignment is a trusted operator command, not a public API. Register an
 account first, then, with the intended database configuration loaded:

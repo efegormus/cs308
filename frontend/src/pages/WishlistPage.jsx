@@ -119,7 +119,7 @@ export default function WishlistPage() {
       <title>My wishlist | Siesta</title>
       <main id="main-content">
         <h1>My wishlist</h1>
-        <PurchaseAccess role="Customer">{account => <WishlistContents key={account.id} />}</PurchaseAccess>
+        <PurchaseAccess role="Customer" heading="h2">{account => <WishlistContents key={account.id} />}</PurchaseAccess>
       </main>
     </div>
   );

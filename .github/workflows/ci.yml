@@ -251,6 +251,10 @@ jobs:
       - name: Verify that no route scrolls sideways
         run: python3 scripts/verify_responsive_browser.py --url http://127.0.0.1:5200
 
+      # SCRUM-243: every role and a guest against every protected page, /manage section and API role group.
+      - name: Verify role access
+        run: python3 scripts/verify_roles_browser.py --url http://127.0.0.1:5200
+
       - name: Upload application log on failure
         if: failure()
         uses: actions/upload-artifact@v7

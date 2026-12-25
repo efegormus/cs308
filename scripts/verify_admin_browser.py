@@ -159,9 +159,13 @@ def verify(url, assembly, executable=None):
                 expect(page.locator(".ui-table-frame").first).to_be_visible()
                 expect(page.locator(".ui-table-frame--loading")).to_have_count(0)
                 no_sideways_scroll(page, path)
+            # SCRUM-243: the other manager's section says No access instead of opening the overview.
             page.goto(url + "/manage/invoices")
-            expect(page).to_have_url(url + "/manage")
-            print("PASS: product manager sections load, the menu marks the current one, and a sales section sends back to the overview")
+            expect(page).to_have_url(url + "/manage/invoices")
+            expect(page.get_by_role("heading", level=1, name="No access")).to_be_visible()
+            expect(page.get_by_role("alert")).to_contain_text("SalesManager account is required")
+            expect(page.locator(".admin-nav")).to_have_count(0)
+            print("PASS: product manager sections load, the menu marks the current one, and a sales section says No access")
 
             # SCRUM-173: compact delivery actions keep the existing versioned API contract.
             delivery = {"id": 900177, "orderId": 900177, "customerId": 1,
@@ -399,7 +403,11 @@ def verify(url, assembly, executable=None):
                 expect(page.locator(".ui-table-frame--loading")).to_have_count(0)
                 no_sideways_scroll(page, path)
             page.goto(url + "/manage/reviews")
-            expect(page).to_have_url(url + "/manage")
+            expect(page).to_have_url(url + "/manage/reviews")
+            expect(page.get_by_role("heading", level=1, name="No access")).to_be_visible()
+            expect(page.get_by_role("alert")).to_contain_text("ProductManager account is required")
+            page.goto(url + "/manage")
+            expect(page.get_by_role("heading", level=1, name="Overview")).to_be_visible()
             print("PASS: sales manager menu, final KPI values at once with reduced motion, invoices, pricing and discounts")
 
             # SCRUM-172: the period chips write ?days= (the default 30 leaves the URL clean) and load that period.

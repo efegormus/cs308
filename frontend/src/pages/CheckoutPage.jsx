@@ -183,7 +183,7 @@ export default function CheckoutPage() {
       <CheckoutSteps current="checkout" />
       <h1>Checkout</h1>
       <p className="intro">Review your items and delivery address before confirming your purchase.</p>
-      <PurchaseAccess role="Customer">{account => <Checkout key={account.id} account={account} />}</PurchaseAccess>
+      <PurchaseAccess role="Customer" heading="h2">{account => <Checkout key={account.id} account={account} />}</PurchaseAccess>
     </main>
   </div>;
 }

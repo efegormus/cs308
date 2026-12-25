@@ -71,7 +71,7 @@ export default function SupportPage() {
     <title>Support | Siesta</title>
     <main id="main-content" className="purchase-layout">
       <h1 className="support-title">Support</h1>
-      <PurchaseAccess role="SupportAgent">{() => <Workspace />}</PurchaseAccess>
+      <PurchaseAccess role="SupportAgent" heading="h2">{() => <Workspace />}</PurchaseAccess>
     </main>
   </div>;
 }
