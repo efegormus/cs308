@@ -6,6 +6,10 @@ body { margin: 0; }
 /* The site header is sticky (SCRUM-164): a jump to an anchor stops below it instead of under it. */
 html { scroll-padding-top: var(--header-height); }
 @media (max-width: 768px) { html { scroll-padding-top: 128px; } }
+/* The header search box sits inside that header. With the padding on, the browser counts a focused control of the header
+   as hidden behind the padding and scrolls the page up with every typed letter (SCRUM-266). While focus is in the header
+   no anchor jump is happening, so the padding is off. */
+html:has(.site-header :focus) { scroll-padding-top: 0; }
 
 .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
 .route-page { flex: 1; }
