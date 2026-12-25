@@ -27,6 +27,7 @@ function ChatWidget() {
   const launcher = useRef(null);
   const field = useRef(null);
   const log = useRef(null);
+  const refocus = useRef(false); // Set when a send starts: the field is disabled until the send ends, so it takes the focus back only then.
 
   // Opening the panel starts the conversation the first time; a failed start can be tried again from the panel.
   useEffect(() => {
@@ -35,6 +36,12 @@ function ChatWidget() {
 
   // The text field gets the focus when the panel opens, once the conversation has started.
   useEffect(() => { if (open && !chat.starting) field.current?.focus(); }, [open, chat.starting]);
+  useEffect(() => {
+    if (!chat.sending && refocus.current) {
+      refocus.current = false;
+      field.current?.focus();
+    }
+  }, [chat.sending]);
   useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [chat.messages, open]);
 
   function close() {
@@ -45,11 +52,11 @@ function ChatWidget() {
   async function submit(event) {
     event.preventDefault();
     if (!chat.canSend(draft, file != null)) return;
+    refocus.current = true;
     if (await (file ? chat.sendFile(file, draft) : chat.send(draft))) {
       setDraft("");
       clearFile();
     }
-    field.current?.focus();
   }
 
   function chooseFile(event) {

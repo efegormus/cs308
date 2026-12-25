@@ -574,9 +574,8 @@ def verify(url, assembly, executable=None):
             mobile.keyboard.type("M1 typed with the keyboard")
             mobile.keyboard.press("Enter")
             expect(mobile.locator(".chat-body", has_text="M1 typed with the keyboard")).to_be_visible(timeout=20000)
-            # Known gap (SCRUM-242): after a send the disabled field cannot take the focus back, so the keyboard
-            # user is left on the page body. The check puts the focus back by hand; remove that line when it is fixed.
-            mobile.locator(".chat-form textarea").focus()
+            # SCRUM-242: after a send the field has the focus again, so Escape closes the panel without a click.
+            expect(mobile.locator(".chat-form textarea")).to_be_focused(timeout=20000)
             mobile.keyboard.press("Escape")
             expect(mobile.get_by_role("dialog", name="Customer support")).to_have_count(0)
             expect(mobile.locator(".chat-launcher")).to_be_focused()  # closing returns the focus to the launcher

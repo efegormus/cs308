@@ -151,6 +151,8 @@ every route; staff accounts do not. Opening the panel gets a fresh CSRF token, P
 - A `Closed` event for the open conversation switches the panel to the closed state at once ("This conversation is closed." and
   "Start a new conversation") and forgets the stored conversation number (SCRUM-241). After a reload the status is unknown, so
   a closed chat is still discovered from the 409 on `Send`.
+- After a send the message field gets the keyboard focus back once the send has ended (it is disabled while sending), so Escape
+  closes the panel and returns the focus to the launcher without a click (SCRUM-242).
 - The agent side is SCRUM-229. A conversation can only be closed once the backend has a close operation (SCRUM-231); the
   screen already handles the closed state.
 
