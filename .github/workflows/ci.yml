@@ -232,6 +232,12 @@ jobs:
           ConnectionStrings__DefaultConnection: Server=127.0.0.1;Port=3306;Database=onlinestore;User ID=onlinestore;Password=${{ env.MYSQL_APP_PASSWORD }}
         run: python3 scripts/verify_support_browser.py --url http://127.0.0.1:5200 --operator-assembly "$RUNNER_TEMP/published-app/OnlineStore.dll" --disposable-database
 
+      # Real purchases, deliveries and moderation on the actual screens; nothing is mocked.
+      - name: Verify delivered-only ratings and moderated comments
+        env:
+          ConnectionStrings__DefaultConnection: Server=127.0.0.1;Port=3306;Database=onlinestore;User ID=onlinestore;Password=${{ env.MYSQL_APP_PASSWORD }}
+        run: python3 scripts/verify_reviews_browser.py --url http://127.0.0.1:5200 --operator-assembly "$RUNNER_TEMP/published-app/OnlineStore.dll"
+
       - name: Verify the customer profile page
         run: python3 scripts/verify_profile_browser.py --url http://127.0.0.1:5200
 
