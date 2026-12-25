@@ -55,3 +55,13 @@ test("the footer keeps room for the floating launcher on a phone", () => {
   const css = read("../styles/site-footer.css");
   assert.match(css, /@media \(max-width: 480px\) \{\s*\.site-footer \{ padding-bottom: calc\(var\(--touch-target\) \+ 2 \* var\(--space-md\)\); \}/);
 });
+
+test("the message field takes the focus back after a send ends, not while it is still disabled", () => {
+  const launcher = read("../components/ChatLauncher.jsx");
+  assert.match(launcher, /const refocus = useRef\(false\)/);
+  assert.match(launcher, /if \(!chat\.canSend\(draft, file != null\)\) return;\s*refocus\.current = true;/);
+  assert.match(launcher, /if \(!chat\.sending && refocus\.current\) \{\s*refocus\.current = false;\s*field\.current\?\.focus\(\);\s*\}\s*\}, \[chat\.sending\]\)/);
+  const submit = launcher.slice(launcher.indexOf("async function submit"), launcher.indexOf("function chooseFile"));
+  assert.doesNotMatch(submit, /field\.current\?\.focus\(\)/); // Right after the await the field is still disabled.
+  assert.match(launcher, /disabled=\{chat\.sending\}/);
+});
