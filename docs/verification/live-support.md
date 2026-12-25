@@ -48,7 +48,22 @@ revoked accounts, Range requests and rejected file types.
 ## Not covered
 
 - Messages that arrived before the agent page was loaded are not marked as unread: the server does not store what an agent has read.
-- A login that expires on its own while a socket is open. The server closes the socket on expiry (`CloseOnAuthenticationExpiration`),
-  but expiry cannot be forced through the HTTP API; sign-out is checked instead.
 - Mobile checks beyond one 375 px width, and screen reader use.
 - Several attachments in one message (the contract allows one file per message).
+
+## Login expiry and revocation (SCRUM-259)
+
+`SupportChatSessionMySqlTests` uses real MySQL, real logins and real sockets. Its test host shortens the cookie lifetime
+to a few seconds; the application has no setting or endpoint for that.
+
+| How the login ends | What happens to an open connection |
+| --- | --- |
+| It expires | The server closes it (`CloseOnAuthenticationExpiration`). A new login reads the history once. |
+| Sign-out | The next call is refused and the connection is closed. |
+| Deactivation, role or password change | Closed within 5 seconds even if idle, so no later message is pushed to it. |
+
+Before SCRUM-259 an open connection could still send and read after sign-out, and a deactivated agent kept receiving
+messages. `SupportSessionFilter` now repeats the HTTP session check on every call of a signed-in connection and every
+5 seconds. A message pushed in those 5 seconds can still arrive. Guest connections have no account: a guest's access is
+checked per call against the guest cookie, whose 24-hour lifetime is not checked on an open connection.
+Attachment downloads are HTTP requests, so the cookie is validated on each one.
