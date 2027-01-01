@@ -28,7 +28,11 @@ public class SupportChatHubMySqlTests(MySqlFixture fixture) : IClassFixture<MySq
         async Task Send(string data)=>await socket.SendAsync(Encoding.UTF8.GetBytes(data+'\u001e'),WebSocketMessageType.Text,true,timeout.Token);
         async Task<string> Receive(){var b=new byte[8192];var r=await socket.ReceiveAsync(b,timeout.Token);return Encoding.UTF8.GetString(b,0,r.Count);}
         await Send("{\"protocol\":\"json\",\"version\":1}");Assert.Contains("{}",await Receive());
-        await Send(JsonSerializer.Serialize(new{type=1,invocationId="join",target="Join",arguments=new object[]{id}}));Assert.Contains("join",await Receive());
+        await Send(JsonSerializer.Serialize(new{type=1,invocationId="join",target="Join",arguments=new object[]{id}}));
+        using var joined = JsonDocument.Parse((await Receive()).TrimEnd((char)0x1e));
+        var snapshot = joined.RootElement.GetProperty("result");
+        Assert.Equal(id, snapshot.GetProperty("id").GetInt64());
+        Assert.Equal("Waiting", snapshot.GetProperty("status").GetString());
         await Send(JsonSerializer.Serialize(new{type=1,invocationId="send",target="Send",arguments=new object[]{id,"Socket message"}}));
         var packets="";while(!packets.Contains("\"type\":3"))packets+=await Receive();Assert.Contains("Socket message",packets);Assert.Contains("\"target\":\"Message\"",packets);
         await Send(JsonSerializer.Serialize(new{type=1,invocationId="denied",target="Join",arguments=new object[]{id+1}}));Assert.Contains("404",await Receive());

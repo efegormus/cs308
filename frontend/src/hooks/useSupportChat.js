@@ -42,8 +42,13 @@ export default function useSupportChat() {
     const live = client.current;
     if (!live || id == null) return;
     try {
-      await live.join(id);
-      addMessages(await live.history(id, lastMessageId.current));
+      const joined = await live.join(id);
+      if (client.current !== live) return;
+      if (joined?.status === CHAT_STATUS.closed) clearResume(browserStorage());
+      if (joined) patch({ status: joined.status });
+      const missed = await live.history(id, lastMessageId.current);
+      if (client.current !== live) return;
+      addMessages(missed);
       patch({ error: null });
     } catch (error) {
       patch({ error: chatErrorMessage(error) });
@@ -53,6 +58,7 @@ export default function useSupportChat() {
   // Connects and joins a conversation, then loads what was said. Used for a new conversation and for taking one up again.
   const connect = useCallback(async (id, knownStatus) => {
     conversationId.current = id;
+    let subscribed = false;
     const live = createChatClient({
       onMessage: (conversation, message) => { if (conversation === conversationId.current) addMessages([message]); },
       onClaimed: conversation => { if (conversation.id === conversationId.current) patch({ status: conversation.status }); },
@@ -61,15 +67,21 @@ export default function useSupportChat() {
         if (update) { clearResume(browserStorage()); patch(update); }
       },
       onState: connection => {
+        if (client.current !== live) return;
         patch({ connection });
-        if (connection === CONNECTION.connected && conversationId.current != null && client.current === live) recover();
+        if (subscribed && connection === CONNECTION.connected) recover();
       }
     });
     client.current = live;
     await live.start();
+    if (client.current !== live) return;
     const joined = await live.join(id);
+    if (client.current !== live) return;
+    subscribed = true;
+    if (joined?.status === CHAT_STATUS.closed) clearResume(browserStorage());
     patch({ conversationId: id, status: joined?.status ?? knownStatus, starting: false, connection: CONNECTION.connected });
-    addMessages(await live.history(id));
+    const history = await live.history(id);
+    if (client.current === live) addMessages(history);
   }, [addMessages, patch, recover]);
 
   const begin = useCallback(async () => {

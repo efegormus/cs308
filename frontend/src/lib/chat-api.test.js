@@ -112,3 +112,12 @@ test("a Closed event reaches the handler as a closed conversation, and a broken 
   fake.handlers.Closed(null);
   assert.deepEqual(closed, [[5, "closed"]]);
 });
+
+test("joining after a missed event restores the current status", async () => {
+  const fake = fakeConnection();
+  const client = createChatClient({ build: () => fake });
+  for (const status of ["Waiting", "Active", "Closed"]) {
+    fake.replies.Join = id => ({ id, status });
+    assert.deepEqual(await client.join(5), { id: 5, status: status.toLowerCase() });
+  }
+});

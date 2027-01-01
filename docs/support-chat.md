@@ -175,9 +175,8 @@ every route; staff accounts do not. Opening the panel gets a fresh CSRF token, P
 - **Account changes.** A stored number is used only for the same identity (`account:<id>` or `guest`); after a login, a logout
   or another account it is ignored and removed, and the open chat is cleared. A 404 or 409 from Send or an upload marks the
   conversation ended and removes the number.
-- **Status after a reload.** `Join` and `History` do not return the conversation's status. The screen says "Conversation
-  restored." until a `Claimed` event arrives, and a 409 on send turns it into the closed state. If `Join` ever returns a
-  `ChatView`, the client uses its status without any change.
+- **Status after a reload.** `Join` returns a fresh `ChatView` after subscribing. A missed close restores the transcript
+  in read-only mode, clears the saved ID and offers a new conversation. Transport reconnects use the same status check.
 
 ## Agent workspace contract: assigned chats, closing, customer context (SCRUM-231)
 
@@ -201,8 +200,8 @@ delivery or null) and `wishlist[]` (`productId`, `name`; at most 100). For a gue
 the lists are empty. Only name and email are exposed from the profile; password hash, tax ID, home address, payment data and
 tokens are never part of it.
 
-Events: `Closed(chatView)` is sent to everyone who joined the conversation's room (the customer sees it live; after a reload
-they learn it from the 409 on `Send` as before). `Message`, `Claimed` and `QueueChanged` are unchanged.
+Events: `Closed(chatView)` is sent to everyone who joined the conversation's room (a client that missed the event
+receives the status on its next `Join`). `Message`, `Claimed` and `QueueChanged` are unchanged.
 
 Rules that did not change or are now enforced under a row lock:
 - A closed conversation stays readable (`History`, attachments, `CustomerContext` for its agent) but rejects `Send`, uploads

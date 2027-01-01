@@ -4,8 +4,7 @@
 export const MAX_MESSAGE_LENGTH = 2000;
 
 // What the conversation itself is (the server's Waiting/Active/Closed), then "none" before it starts.
-// "open" is a conversation that was taken up again after a reload: the server says it is not closed, but not whether an
-// agent has joined yet (Join and History carry no status), so the screen does not claim either.
+// "open" is the fallback when reconnecting to older servers that omit the status from Join.
 export const CHAT_STATUS = Object.freeze({ none: "none", waiting: "waiting", active: "active", closed: "closed", open: "open" });
 // How the live connection is doing.
 export const CONNECTION = Object.freeze({ idle: "idle", connecting: "connecting", connected: "connected", reconnecting: "reconnecting", failed: "failed" });
