@@ -23,8 +23,14 @@ public sealed class SupportChatHub(ChatService service) : Hub
     }
     public Task WatchQueue() => Run(async () =>
     { await service.RequireAgentAsync(Actor, Context.ConnectionAborted); await Groups.AddToGroupAsync(Context.ConnectionId, "support:queue"); return true; });
-    public Task Join(long id) => Run(async () =>
-    { await service.AccessAsync(Actor, id, Context.ConnectionAborted); await Groups.AddToGroupAsync(Context.ConnectionId, Room(id)); return true; });
+    public Task<ChatView> Join(long id) => Run(async () =>
+    {
+        await service.AccessAsync(Actor, id, Context.ConnectionAborted);
+        await Groups.AddToGroupAsync(Context.ConnectionId, Room(id), Context.ConnectionAborted);
+        // A claim or close may have committed between authorization and subscription.
+        var chat = await service.AccessAsync(Actor, id, Context.ConnectionAborted);
+        return new ChatView(chat.Id, chat.Status.ToString(), chat.ClaimedByUserId, chat.CreatedAt, chat.ClosedAt);
+    });
     public Task<IReadOnlyList<ChatView>> Queue(long afterId = 0) => Run(() => service.QueueAsync(Actor, afterId, Context.ConnectionAborted));
     public Task<MessagePage> History(long id, long afterId = 0) => Run(() => service.HistoryAsync(Actor, id, afterId, Context.ConnectionAborted));
     public Task<CustomerContextView> CustomerContext(long id) => Run(() => service.ContextAsync(Actor, id, Context.ConnectionAborted));

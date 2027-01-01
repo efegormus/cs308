@@ -528,6 +528,12 @@ def verify(url, assembly, executable=None):
             assert hub(guest_page, "CustomerContext", guest_chat).get("error"), "A guest read its own agent context."
             print("PASS: the assigned agent sees cart, orders, delivery status and wishlist of a customer, no private fields, and nothing for a guest")
 
+            # A second tab restores the same saved ID but never receives the live close.
+            resume = buyer_page.evaluate("sessionStorage.getItem('siesta.support-chat')")
+            assert resume
+            offline = page_of("buyer", "/")
+            offline.evaluate("key => sessionStorage.setItem('siesta.support-chat', key)", resume)
+
             # 8. Closing: readable afterwards, but nothing can be sent.
             win_page.get_by_role("button", name=f"Conversation {buyer_chat}", exact=False).click()
             win_page.get_by_role("button", name="Close conversation").click()
@@ -537,6 +543,15 @@ def verify(url, assembly, executable=None):
             expect(buyer_page.locator(".chat-status")).to_contain_text("closed", timeout=20000)
             expect(buyer_page.get_by_role("button", name="Start a new conversation")).to_be_visible()
             expect(buyer_page.locator(".chat-form textarea")).to_have_count(0)
+            offline.reload()
+            offline.locator(".chat-launcher").click()
+            expect(offline.locator(".chat-status")).to_contain_text("closed", timeout=20000)
+            expect(offline.locator(".chat-body", has_text="C3 a clip")).to_be_visible()
+            expect(offline.locator(".chat-form textarea")).to_have_count(0)
+            expect(offline.get_by_role("button", name="Start a new conversation")).to_be_visible()
+            assert offline.evaluate("sessionStorage.getItem('siesta.support-chat')") is None
+            offline.close()
+            print("PASS: a missed close is restored read-only before sending")
             assert "409" in hub(buyer_page, "Send", buyer_chat, "after close").get("error", "")
             token = contexts["buyer"].request.get(url + "/api/auth/csrf").json()["token"]
             late = contexts["buyer"].request.post(url + f"/api/chat/conversations/{buyer_chat}/attachments", headers={"X-CSRF-TOKEN": token},
