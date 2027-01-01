@@ -60,12 +60,14 @@ public sealed class DeliveryInvoiceApiTests : IAsyncLifetime
             db.Orders.AddRange(paid, unpaid);
             await db.SaveChangesAsync();
             var key = InvoiceService.DocumentKeyFor(InvoiceNumber);
-            await storage.SaveAsync(key, "%PDF-1.7 test"u8.ToArray(), CancellationToken.None);
+            var document = "%PDF-1.7 test"u8.ToArray();
+            await storage.SaveAsync(key, document, CancellationToken.None);
             db.Invoices.Add(new Invoice
             {
                 OrderId = paid.Id, Order = paid, InvoiceNumber = InvoiceNumber,
                 CustomerNameSnapshot = "Ada Customer", TaxIdSnapshot = "1234567890", AddressSnapshot = "Ada's address",
-                ProtectedDocumentKey = key, IssuedAt = new DateTime(2026, 12, 10, 9, 0, 0, DateTimeKind.Utc), GrandTotal = 200m
+                ProtectedDocumentKey = key, PdfSha256 = System.Security.Cryptography.SHA256.HashData(document),
+                IssuedAt = new DateTime(2026, 12, 10, 9, 0, 0, DateTimeKind.Utc), GrandTotal = 200m
             });
             await db.SaveChangesAsync();
             paidOrderId = paid.Id;
