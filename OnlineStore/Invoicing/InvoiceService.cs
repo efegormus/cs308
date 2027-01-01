@@ -84,14 +84,13 @@ public sealed class InvoiceService(StoreDbContext db, IInvoiceStorage storage, T
 
         // The PDF is rebuilt from the stored snapshots, so a retry always produces the same document.
         var key = DocumentKeyFor(invoice.InvoiceNumber);
-        if (invoice.ProtectedDocumentKey == key && await storage.ReadAsync(key, ct) is not null) return true;
+        if (invoice.ProtectedDocumentKey == key && await storage.ReadAsync(key, ct) is { } existing
+            && MatchesDocument(invoice, existing)) return true;
         var repaired = InvoiceDocument.Render(DataFor(order!, invoice));
         await storage.SaveAsync(key, repaired, ct);
         invoice.PdfSha256 = SHA256.HashData(repaired);
-        {
-            invoice.ProtectedDocumentKey = key;
-            await db.SaveChangesAsync(ct);
-        }
+        invoice.ProtectedDocumentKey = key;
+        await db.SaveChangesAsync(ct);
         return true;
     }
 
@@ -109,8 +108,14 @@ public sealed class InvoiceService(StoreDbContext db, IInvoiceStorage storage, T
         var invoice = await db.Invoices.AsNoTracking().SingleAsync(invoice => invoice.OrderId == orderId, ct);
         var content = await storage.ReadAsync(invoice.ProtectedDocumentKey!, ct)
             ?? throw new InvalidOperationException("The invoice document is missing.");
+        // Storage can change between checking the invoice and reading the bytes for delivery.
+        if (!MatchesDocument(invoice, content))
+            throw new InvalidOperationException("The invoice document changed during retrieval.");
         return new InvoiceFile($"{invoice.InvoiceNumber}.pdf", content);
     }
+
+    private static bool MatchesDocument(Invoice invoice, byte[] content) =>
+        content.Length != 0 && SHA256.HashData(content).AsSpan().SequenceEqual(invoice.PdfSha256);
 
     public static InvoiceData DataFor(Order order, Invoice invoice) => new(
         invoice.InvoiceNumber, order.Id, order.PurchasedAt!.Value, invoice.IssuedAt,

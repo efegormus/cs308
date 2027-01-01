@@ -180,6 +180,33 @@ public class InvoiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetPdf_ReplacesTruncatedBytesAndKeepsTheInvoiceIdentity()
+    {
+        await using var db = NewDb();
+        var order = await SeedPaidOrderAsync(db);
+        var service = Service(db);
+        var original = await service.GetPdfAsync(order.Id, default);
+        var invoice = await db.Invoices.SingleAsync();
+        var path = Path.Combine(storageRoot, invoice.ProtectedDocumentKey!);
+        await File.WriteAllBytesAsync(path, original!.Content[..16]);
+        db.ChangeTracker.Clear();
+
+        var recovered = await service.GetPdfAsync(order.Id, default);
+
+        Assert.NotNull(recovered);
+        Assert.True(recovered.Content.Length > 16);
+        Assert.Equal(original.FileName, recovered.FileName);
+        Assert.Equal(recovered.Content, await File.ReadAllBytesAsync(path));
+        db.ChangeTracker.Clear();
+        var saved = await db.Invoices.SingleAsync();
+        Assert.Equal(invoice.Id, saved.Id);
+        Assert.Equal(invoice.GrandTotal, saved.GrandTotal);
+        Assert.Equal(saved.PdfSha256, System.Security.Cryptography.SHA256.HashData(recovered.Content));
+        Assert.Equal(recovered.Content, (await service.GetPdfAsync(order.Id, default))!.Content);
+        Assert.Empty(await db.InvoiceEmailDeliveries.ToListAsync());
+    }
+
+    [Fact]
     public async Task Ensure_RebuildsAMissingFileWithoutASecondInvoice()
     {
         await using var db = NewDb();
