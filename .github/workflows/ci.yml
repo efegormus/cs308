@@ -320,6 +320,41 @@ jobs:
           bash <(curl --silent --show-error --fail https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
           ./actionlint -color
 
+  quick-start:
+    name: Quick start
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Prepare the store from a clean checkout
+        run: |
+          python3 scripts/dev.py setup --port 33306
+          test -s .local/database/demo-accounts.json
+          test -s frontend/dist/index.html
+
+      - name: Check the hosted store and database
+        run: |
+          python3 scripts/dev.py run > "$RUNNER_TEMP/quick-start.log" 2>&1 &
+          launcher=$!
+          trap 'kill "$launcher" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-connrefused http://localhost:5200/api/health
+          curl --fail --silent http://localhost:5200/ | grep -q 'id="root"'
+          python3 scripts/dev.py check --url http://localhost:5200
+
+      - name: Stop the disposable Compose project
+        if: always()
+        run: docker compose down --volumes
+
   security:
     name: Security hygiene
     runs-on: ubuntu-24.04

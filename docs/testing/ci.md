@@ -10,9 +10,10 @@ The [workflow](../../.github/workflows/ci.yml) runs on pull requests and pushes 
 | MySQL integration tests | Runs the MySQL tests on the [isolated MySQL service](../../.github/actions/start-mysql/action.yml). The [TRX check](../../scripts/ci_require_executed.py) fails if no tests pass or any are skipped. |
 | Browser end-to-end | Publishes React and ASP.NET, applies migrations, seeds the full demo and runs the [browser checks](#browser-checks) in Chromium. |
 | Frontend and script checks | Runs ESLint, checks configuration formatting and new frontend files on PRs, runs Node tests, builds React, runs Python unit tests and validates workflows with actionlint. |
+| Quick start | Runs the two documented development commands against fresh Compose MySQL, checks demo credentials and loads the storefront and catalog API. |
 | Security hygiene | Scans Git history with Gitleaks and reports vulnerable NuGet packages, including transitive dependencies. Findings fail the job. See [security reporting](../../SECURITY.md). |
 
-All five jobs fail the workflow on error. Which checks block a merge depends on the GitHub rules for the target branch. Use the [team review process](../../CONTRIBUTING.md) and check the current rules in GitHub.
+All six jobs fail the workflow on error. Which checks block a merge depends on the GitHub rules for the target branch. Use the [team review process](../../CONTRIBUTING.md) and check the current rules in GitHub.
 
 ## Browser checks
 
@@ -54,4 +55,4 @@ CI routes email to Mailpit on SMTP port 1025 and API port 8025. See [customer em
 
 ## Repository settings
 
-The recommended settings for `main` require a PR, one approval, up-to-date branches and all five checks above. Block force pushes and deletion of `main`. Check the ruleset in GitHub before assuming these settings are enforced.
+The recommended settings for `main` require a PR, one approval, up-to-date branches and all six checks above. Block force pushes and deletion of `main`. Check the ruleset in GitHub before assuming these settings are enforced.
