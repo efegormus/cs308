@@ -15,7 +15,7 @@ export function invoiceFileName(disposition, orderId) {
   const text = typeof disposition === "string" ? disposition : "";
   const encoded = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(text);
   const plain = /filename\s*=\s*"?([^";]+)"?/i.exec(text);
-  let name = null;
+  let name;
   try { name = encoded ? decodeURIComponent(encoded[1].trim()) : plain?.[1].trim() ?? null; } catch { name = null; }
   return name && SAFE_FILE_NAME.test(name) ? name : `invoice-order-${orderId}.pdf`;
 }

@@ -1,7 +1,7 @@
 import Price from "./Price.jsx";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { categoryAnchorId, productCountLabel } from "../lib/category-display.js";
+import { productCountLabel } from "../lib/category-display.js";
 import {
   anchorAt, cardEnterDelay, categoryIconKind, clamp, DRAG_THRESHOLD_PX, geometry, panelOpacity, place, rubber,
   settleIndex, SORT_CHOICES, SORT_STAGGER_MS, subOpacity, WHEEL_SETTLE_MS, wheelDeltaPx, wheelTarget

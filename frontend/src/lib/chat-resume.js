@@ -35,7 +35,7 @@ export function clearResume(storage) {
 
 /** The conversation number stored for this identity, or null. A number stored for another identity is removed, never returned. */
 export function loadResume(storage, identity) {
-  let stored = null;
+  let stored;
   try {
     stored = JSON.parse(storage?.getItem(KEY) ?? "null");
   } catch {

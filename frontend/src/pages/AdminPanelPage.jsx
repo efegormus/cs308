@@ -35,7 +35,7 @@ import { decideComment, fetchComments } from "../lib/moderation-api.js";
 import { fetchDeliveries, transitionDelivery } from "../lib/purchase-api.js";
 import { formatPrice } from "../lib/product-display.js";
 import { discountTiming } from "../lib/discount-cards.js";
-import { groupInvoicesByDay, invoiceSummary } from "../lib/invoice-groups.js";
+import { groupInvoicesByDay } from "../lib/invoice-groups.js";
 import { calendarDay, defaultInvoiceDays, fetchInvoiceList, invoiceRange, isListOfRange, parsePage } from "../lib/invoice-list.js";
 import { fetchProfitReport, hasTrend } from "../lib/profit-report.js";
 import { DEFAULT_DAYS, OVERVIEW_PERIODS, overviewPeriod, overviewRange, percentChange, periodLabel, utcCalendarDay } from "../lib/sales-overview.js";

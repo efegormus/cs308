@@ -23,3 +23,13 @@ Keep the PR focused on one task. Include the Jira key in the commit subject. Kee
 6. Move the card to **Done** after the merge. Remove the merged feature branch only when nobody depends on it.
 
 For setup see [local development](docs/development/local-development.md). For UI work use the [design guide](DESIGN.md) and [implemented styles](docs/design/README.md).
+
+## Code style
+
+Use the SDK selected by [global.json](global.json) and an editor that reads [.editorconfig](.editorconfig).
+Run `npm --prefix frontend run lint` for the full frontend and `npm --prefix frontend run format:check` for configuration.
+Format new JavaScript, JSX and CSS files with Prettier, for example `npm --prefix frontend run format -- src/components/Example.jsx`.
+CI checks formatting on newly added source files to keep existing files free of unrelated formatting changes.
+
+Keep task IDs in commits and PRs. In code, explain constraints and decisions that a future maintainer needs to understand.
+Follow the [security reporting guide](SECURITY.md) for sensitive findings.

@@ -21,7 +21,7 @@ test("productMotionVars passes the timings to CSS in milliseconds", () => {
 test("the note's fade keyframe starts where noteFade says", () => {
   const css = readFileSync(new URL("../styles/product-detail.css", import.meta.url), "utf8");
   assert.equal(noteFadeStartPercent(), 75);
-  assert.match(css, new RegExp(`@keyframes product-note-life \{ 0%, ${noteFadeStartPercent()}% \{ opacity: 1; \}`));
+  assert.match(css, new RegExp(String.raw`@keyframes product-note-life \{ 0%, ${noteFadeStartPercent()}% \{ opacity: 1; \}`));
   // Every custom property the stylesheets use is set by productMotionVars.
   const used = ["product-detail", "reviews", "add-to-cart"]
     .flatMap(name => readFileSync(new URL(`../styles/${name}.css`, import.meta.url), "utf8").match(/--product-[\w-]+/g) ?? []);

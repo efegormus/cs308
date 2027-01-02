@@ -16,7 +16,7 @@ test("no stylesheet switches to the dark theme from the system setting", () => {
 
 test("the root asks for light form controls and keeps the dark values behind data-theme", () => {
   const tokens = readFileSync(new URL("styles/design-system.css", src), "utf8");
-  assert.match(tokens, /:root \{\n  color-scheme: light;/);
+  assert.match(tokens, /:root \{\n {2}color-scheme: light;/);
   assert.match(tokens, /:root\[data-theme="dark"\] \{[^}]*--bg: #0e131a;/s);
 });
 

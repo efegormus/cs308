@@ -15,7 +15,7 @@ export function safeReturnUrl(value) {
   if (typeof value !== "string" || value.length === 0 || value.length > MAX_RETURN_URL_LENGTH) return "/";
   if (!value.startsWith("/") || value.startsWith("//")) return "/";
   // Browsers treat "\" like "/" and drop tabs and newlines, so "/\evil" and "/\t/evil" can both become "//evil".
-  if (value.includes("\\") || /[\u0000-\u001f\u007f-\u009f]/.test(value)) return "/";
+  if (value.includes("\\") || /\p{Cc}/u.test(value)) return "/";
   // A real page path never needs an encoded slash, backslash, dot, percent sign or control character.
   const path = value.split(/[?#]/, 1)[0];
   if (/%(2f|5c|2e|25|0[0-9a-f]|1[0-9a-f]|7f)/i.test(path)) return "/";

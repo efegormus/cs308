@@ -152,8 +152,9 @@ export async function fetchMatchingProducts({ signal, ...filters } = {}) {
  * match the same filters, as product ids. The page asks for it once, when a section first picks "Popularity".
  */
 export async function fetchPopularityOrder({ signal, ...filters } = {}) {
-  const { sort: _sort, order: _order, ...rest } = filters;
-  const { items } = await fetchMatchingProducts({ ...rest, sort: "popularity", signal });
+  const query = { ...filters, sort: "popularity", signal };
+  delete query.order; // Popularity defaults to best sellers first, independent of the current sort.
+  const { items } = await fetchMatchingProducts(query);
   return items.map(product => product.id);
 }
 
