@@ -27,7 +27,7 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
   const hub = useRef(null);
   const selected = useRef(null);
   const seen = useRef(new Map()); // the newest message time known for each chat, to notice what a lost connection missed
-  const contextOf = useRef(null); // the chat whose customer is shown
+  const contextRequest = useRef(0); // invalidate earlier loads, even when reopening the same chat
   const lostRef = useRef(onSessionLost);
   lostRef.current = onSessionLost;
 
@@ -88,14 +88,13 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
 
   const loadContext = useCallback(async id => {
     setContext({ state: "loading", data: null });
-    contextOf.current = null;
+    const request = ++contextRequest.current;
     try {
       const data = parseContext(await hub.current.invoke("CustomerContext", id));
-      if (selected.current !== id) return;
-      contextOf.current = data ? id : null;
+      if (selected.current !== id || request !== contextRequest.current) return;
       setContext(data ? { state: "ready", data } : { state: "error", data: null });
     } catch (error) {
-      if (selected.current !== id) return;
+      if (selected.current !== id || request !== contextRequest.current) return;
       if (isSessionLoss(error)) lostRef.current?.();
       setContext({ state: "error", data: null });
     }
@@ -105,7 +104,7 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
     selected.current = id;
     setSelectedId(id);
     setThread({ state: id === null ? "idle" : "loading", messages: [] });
-    contextOf.current = null;
+    contextRequest.current++;
     setContext({ state: "idle", data: null }); // the previous customer's data is gone before the next one's arrives
     setNotice(null);
     if (id === null) return;
@@ -137,7 +136,7 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
     if (id === null) return;
     await connected.invoke("Join", id);
     await loadHistory(id, 0); // merging by server id removes the duplicates
-    if (selected.current === id && contextOf.current !== id) loadContext(id); // the chat was opened while offline
+    if (selected.current === id) loadContext(id); // the customer may have made changes while disconnected
   }, [loadAssigned, loadContext, loadHistory, loadQueue]);
 
   // A connection that drops while subscribing is reported by onreconnecting or onclose; only other failures count here.

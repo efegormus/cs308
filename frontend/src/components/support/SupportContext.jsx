@@ -19,6 +19,7 @@ export default function SupportContext({ context, onRetry }) {
     {context.state === "error" && <ErrorState error={{ status: 503 }} onRetry={onRetry} message="The customer details could not be loaded." />}
     {context.state === "ready" && context.data.guest && <p className="support-empty">Guest: no account, cart or order history.</p>}
     {context.state === "ready" && !context.data.guest && <>
+      <button type="button" className="support-link-button" onClick={onRetry}>Refresh details</button>
       {context.data.profile
         ? <dl className="support-profile">
           <div><dt>Name</dt><dd>{context.data.profile.name ?? "—"}</dd></div>
