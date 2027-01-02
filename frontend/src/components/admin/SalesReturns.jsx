@@ -1,7 +1,7 @@
-// The sales manager's Returns section (SCRUM-90) at /manage/returns: the queue of return requests with Approve and
+// The sales manager's Returns section at /manage/returns: the queue of return requests with Approve and
 // Reject. Approving confirms the product is back, puts the units in stock and refunds the price the customer paid
 // (discount included); rejecting frees the units again. The customer gets a notification and an email either way.
-// SCRUM-239: Approve first opens a dialog with the customer, product, quantity and the exact paid refund, and asks the
+// Approve first opens a dialog with the customer, product, quantity and the exact paid refund, and asks the
 // manager to tick that the product is physically back. Cancel sends nothing; a failed approval is never resent on its own.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../auth/AuthProvider.jsx";

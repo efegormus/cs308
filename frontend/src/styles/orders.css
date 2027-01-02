@@ -1,6 +1,5 @@
-/* Order history (SCRUM-76). Scoped to .orders-page; colors only from tokens. The page also has .purchase-page, so
-   purchases.css gives it the text and heading type. The status badge and the step line are in order-status.css
-   (SCRUM-178). */
+/* Order history. Scoped to .orders-page; colors only from tokens. The page also has .purchase-page, so
+   purchases.css gives it the text and heading type. The status badge and the step line are in order-status.css. */
 .orders-page .order-list { display: grid; gap: var(--space-sm); margin: var(--space-md) 0; padding: 0; list-style: none; }
 .orders-page .order-card {
   padding: var(--space-md); background: var(--surface); border: 1px solid var(--line);
@@ -10,7 +9,7 @@
 .orders-page .order-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs); }
 .orders-page .order-card-meta { margin: var(--space-label-gap) 0 0; color: var(--muted); }
 
-/* SCRUM-180: the bar under the dates and steps. Items and total on the left, every action on the right; the actions
+/* The bar under the dates and steps. Items and total on the left, every action on the right; the actions
    wrap under the total on a narrow screen. */
 .orders-page .order-card-bar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-md);
@@ -31,10 +30,10 @@
 }
 .orders-page .order-review-links a:hover { border-color: var(--link); }
 
-/* SCRUM-158: the Cancel button is the last action of the bar; the confirmation dialog uses the shared Modal. */
+/* The Cancel button is the last action of the bar; the confirmation dialog uses the shared Modal. */
 .order-cancel-error { color: var(--danger-fg); background: var(--danger-bg); border: 1px solid var(--danger); border-radius: var(--radius-button); padding: var(--space-xs) var(--space-sm); }
 
-/* SCRUM-89: the return form uses the shared Modal and Input; the notes under the bar list pending and refunded units. */
+/* The return form uses the shared Modal and Input; the notes under the bar list pending and refunded units. */
 .order-return-form { display: grid; gap: var(--space-sm); }
 .order-return-refund { margin: 0; }
 .orders-page .order-return-notes { margin: var(--space-sm) 0 0; padding: 0; list-style: none; color: var(--muted); font: var(--type-body-sm); }

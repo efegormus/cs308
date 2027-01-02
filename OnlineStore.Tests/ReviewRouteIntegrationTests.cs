@@ -10,7 +10,7 @@ using OnlineStore.Data;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-162: a textual merge can leave duplicate endpoints even when individual services compile.
+// A textual merge can leave duplicate endpoints even when individual services compile.
 public class ReviewRouteIntegrationTests
 {
     [Fact]

@@ -1,4 +1,4 @@
-/* The landing pages after login (SCRUM-130) and the customer dashboard (SCRUM-125). Scoped to .role-home-page; colors
+/* The landing pages after login and the customer dashboard. Scoped to .role-home-page; colors
    only from tokens (DESIGN.md). The pages also carry .purchase-page, so purchases.css gives them the text type. */
 .role-home-page .role-home-head { margin: var(--space-md) 0 var(--space-xxl); }
 .role-home-page .role-home-badge {
@@ -49,7 +49,7 @@
 .role-home-page .dash-profile dd { margin: 0; overflow-wrap: anywhere; }
 .role-home-page .dash-section .request-state { margin: 0; }
 
-/* The order status summary (SCRUM-179): four tiles with the status badge and the count, each a link to the order list. */
+/* The order status summary: four tiles with the status badge and the count, each a link to the order list. */
 .role-home-page .status-summary { margin: 0 0 var(--space-md); }
 .role-home-page .status-summary-list {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-md); margin: 0; padding: 0; list-style: none;

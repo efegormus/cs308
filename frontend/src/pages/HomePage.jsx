@@ -15,7 +15,7 @@ function isValidCategory(category) {
   return Number.isInteger(category?.id) && typeof category.name === "string";
 }
 
-// The home page (SCRUM-143, TA feedback): a hero with a "Start shopping" button, the category cards, the deals and
+// The home page: a hero with a "Start shopping" button, the category cards, the deals and
 // the popular products. One request loads the categories and one loads every product in popularity order; each
 // section is cut from that list by lib/home-sections.js. The hero text and button show at once, before any request.
 export default function HomePage() {

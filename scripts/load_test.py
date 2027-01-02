@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bounded load check of browsing, mock checkout and live support (SCRUM-250, requirement 18).
+"""Bounded load check of browsing, mock checkout and live support (requirement 18).
 
 It registers its own accounts, buys and cancels orders, changes the stock of three products and writes chats. Run it
 only against a disposable local server (see docs/verification/load-test.md). It is not a capacity measurement.

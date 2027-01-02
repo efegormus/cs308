@@ -54,7 +54,7 @@ test("a stale moderation decision reports 409 without forwarding private details
 });
 
 
-test("moderation reads adapt the shared SCRUM-81 queue and retain the decision version", async () => {
+test("moderation reads adapt the shared queue and retain the decision version", async () => {
   globalThis.fetch = async (url) => {
     assert.equal(url, "/api/product-management/comments?afterId=8");
     return Response.json({ status: "Pending", comments: [{ ...pending, customerName: undefined, authorName: "Buyer", status: "Pending" }], nextAfterId: null });

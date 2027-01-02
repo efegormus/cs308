@@ -22,7 +22,7 @@ export function ErrorState({ error, onRetry, retrying = false, message } = {}) {
   );
 }
 
-// Placeholder cards while a list loads (SCRUM-178). The label is announced and shown; the grey bars are decoration.
+// Placeholder cards while a list loads. The label is announced and shown; the grey bars are decoration.
 export function SkeletonState({ label = "Loading…", rows = 2 } = {}) {
   return h("div", { className: "request-state request-state--skeleton", role: "status", "aria-live": "polite", "aria-busy": true },
     h("div", { className: "skeleton-rows", "aria-hidden": true },

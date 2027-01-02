@@ -8,7 +8,7 @@ namespace OnlineStore.Accounts;
 public sealed record CustomerProfileInput(string? Name, string? Email, string? TaxId, string? HomeAddress);
 
 // This response is private to the account owner. Never serialize the User entity.
-// Version (SCRUM-204) is what the page loaded; PUT sends it back, and the server answers 409 if the profile is no longer that.
+// Version is what the page loaded; PUT sends it back, and the server answers 409 if the profile is no longer that.
 public sealed record CustomerProfileDto(long Id, string Name, string Email, string TaxId, string HomeAddress, string Version)
 {
     public static CustomerProfileDto FromUser(User user) =>
@@ -53,7 +53,7 @@ public static class CustomerProfileValidation
         return errors;
     }
 
-    // SCRUM-203: what a person submits through the registration form or the profile form. On top of Validate it checks
+    // What a person submits through the registration form or the profile form. On top of Validate it checks
     // the TC kimlik number and requires a dot in the domain part of the email, the same rules as the browser forms.
     // A value that equals the stored one is kept as it is (demo and older accounts have tax IDs like DEMO-TAX-...),
     // so a person can still change only their name or address.

@@ -70,7 +70,7 @@ export function validateName(value) {
   return name.length > 100 ? "Use at most 100 characters." : "";
 }
 
-// A new account needs a domain with a dot (SCRUM-203), as the backend checks; validateEmail stays loose so that an
+// A new account needs a domain with a dot, as the backend checks; validateEmail stays loose so that an
 // existing address such as user@localhost can still log in. The backend's 400 answer is shown under the field.
 export function validateRegisterEmail(value) {
   const message = validateEmail(value);
@@ -91,7 +91,7 @@ export function validateConfirmPassword(password, confirmPassword) {
 }
 
 // TC kimlik number: 11 digits, the first is not 0, and the last two are check digits. The backend checks the same rule
-// on registration and when the tax ID changes (SCRUM-203).
+// on registration and when the tax ID changes.
 export function validateTaxId(value) {
   const taxId = String(value ?? "").trim();
   if (!taxId) return "Enter your tax ID.";
@@ -155,7 +155,7 @@ export function parseRetryAfter(value) {
   return seconds > 0 ? Math.min(seconds, MAX_RETRY_SECONDS) : DEFAULT_RETRY_SECONDS;
 }
 
-/** What the login page says when the visitor is sent there because their session ended (SCRUM-220). */
+/** What the login page says when the visitor is sent there because their session ended. */
 export const SESSION_ENDED_MESSAGE = "Your session ended. Please log in again.";
 
 export function parseAccount(data) {
@@ -165,7 +165,7 @@ export function parseAccount(data) {
 }
 
 /**
- * The page's session check (SCRUM-192): GET /api/auth/me. Never rejects; resolves to the account or null.
+ * The page's session check: GET /api/auth/me. Never rejects; resolves to the account or null.
  * Nobody being logged in is normal: the server answers 200 with `null` (an older server answered 401), and both mean
  * "no session" and are not reported. A real failure (another status, a network error, a timeout) is passed to `report`
  * once and the visitor is treated as logged out. `fetchImpl` and `report` can be replaced in tests.

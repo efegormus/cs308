@@ -1,4 +1,4 @@
-// The open conversation (SCRUM-229): persisted messages, the composer and, with SCRUM-237, file upload with progress.
+// The open conversation: persisted messages, the composer and, file upload with progress.
 // Text goes through the hub (Send); a file goes through the upload endpoint, which also broadcasts the stored message.
 // The server id removes any duplicate between the response and the live event. Text is rendered as text only.
 import { useEffect, useId, useRef, useState } from "react";

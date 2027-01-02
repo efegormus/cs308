@@ -14,7 +14,7 @@ import CategoryMenu from "./CategoryMenu.jsx";
 import HeaderSearch from "./HeaderSearch.jsx";
 import "../styles/site-header.css";
 
-// The Siesta header (SCRUM-164, DESIGN.md Header). One dark row, sticky at the top: the logo, the Categories button
+// The Siesta header (DESIGN.md Header). One dark row, sticky at the top: the logo, the Categories button
 // (its panel lists every category), the search, then wishlist, account and cart. It is 72px high and shrinks to 56px
 // while the visitor scrolls down, back to 72px when they scroll up. Below 769px the search moves under the first row.
 // Tests and older docs know #auth-link, #user-name, #logout, .account-menu, .site-cart and .site-search, so they stay.
@@ -24,7 +24,7 @@ export default function Header() {
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutFailed, setLogoutFailed] = useState(false);
-  // draft is the field; the results follow only a submit (button or Enter) or the × button (SCRUM-165).
+  // draft is the field; the results follow only a submit (button or Enter) or the × button.
   const [searchField, dispatchSearch] = useReducer(searchFieldReducer, { draft: "", submitted: "" });
   const [compact, setCompact] = useState(false);
   const [categoryNames, setCategoryNames] = useState([]);
@@ -34,12 +34,12 @@ export default function Header() {
   const showCart = canUseCart(role);
   // Wait for the first account check, so a signed-in visitor's page load does not also ask for a guest cart.
   const cartCount = useCartCount(authReady && showCart, `${location.pathname}|${account?.id ?? "guest"}|${cartMergeVersion ?? 0}`);
-  // Only a signed-in customer has a wishlist to count; a guest's wishlist link leads to the login (SCRUM-196).
+  // Only a signed-in customer has a wishlist to count; a guest's wishlist link leads to the login.
   const showWishlist = canUseWishlist(role);
   const wishlistCount = useWishlistCount(authReady && Boolean(account) && showWishlist, `${location.pathname}|${account?.id ?? "guest"}`,
     account?.id ?? "customer");
   const wishlistBump = useBadgeBump(wishlistCount, "wishlist");
-  // The cart bubble bumps only when a product flies into the cart (SCRUM-185), not on every count change.
+  // The cart bubble bumps only when a product flies into the cart, not on every count change.
   const cartBump = useBadgeBump(cartCount, "cart", { bumpOnChange: false });
   const wishlistBadge = countBadgeText(wishlistCount);
   const onCategories = useCallback(names => {

@@ -72,7 +72,7 @@ public class CatalogManagementTests
     public void ProductCreate_RejectsABadCost(double cost) =>
         Assert.Equal(["cost"], (NewProduct(1) with { Cost = (decimal)cost }).Validate().Keys);
 
-    // SCRUM-249: an empty cost stays null, so the 50% default applies; 0 is a cost of its own.
+    // An empty cost stays null, so the 50% default applies; 0 is a cost of its own.
     [Theory]
     [InlineData(null, 999.95)]
     [InlineData(0.0, 0.0)]
@@ -354,7 +354,7 @@ public class CatalogManagementTests
         Assert.Equal(400, (await Assert.ThrowsAsync<PurchaseException>(() => service.ListProductsAsync(manager.Id, -1, default))).Status);
     }
 
-    // ---- stock (SCRUM-78) ----
+    // ---- stock ----
 
     [Theory]
     [InlineData(0, 0, true)]

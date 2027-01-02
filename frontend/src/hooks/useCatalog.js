@@ -3,7 +3,7 @@ import { fetchBrands, fetchCategories, fetchMatchingProducts, fetchPopularityOrd
 
 const REQUEST_TIMEOUT_MS = 15000;
 
-// Loads /products (SCRUM-165): the categories (GET /api/categories, shared with the header), the brands and every
+// Loads /products: the categories (GET /api/categories, shared with the header), the brands and every
 // product that matches the search, brand and price (lib/catalog-api.js, fetchMatchingProducts). The category, "In stock
 // only" and the per-section sort are applied by the page (lib/catalog-sections.js), so changing them sends no request.
 // status is "loading", "ready" or "error". While it reloads, the previous categories and brands stay in place.

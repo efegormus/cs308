@@ -1,4 +1,4 @@
-// The receipt confirmation in front of a return approval (SCRUM-239). Approving refunds the paid price and puts the
+// The receipt confirmation in front of a return approval. Approving refunds the paid price and puts the
 // units back in stock in one step, so the sales manager first sees who gets how much for what and ticks that the
 // product is physically back. Pure, so Node can test it; SalesReturns.jsx draws the dialog.
 import { formatMoney, formatRate } from "./admin-format.js";

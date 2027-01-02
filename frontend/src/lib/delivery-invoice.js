@@ -1,4 +1,4 @@
-// The invoice of a delivery's order for the product manager (delivery department, SCRUM-232).
+// The invoice of a delivery's order for the product manager (delivery department).
 // API: GET /api/product-management/invoices/{orderId} (docs/invoices.md). The fetching is shared: invoice-file.js.
 import { fetchInvoiceFile, invoiceFileError } from "./invoice-file.js";
 

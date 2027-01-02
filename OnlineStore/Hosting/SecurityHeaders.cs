@@ -1,6 +1,6 @@
 namespace OnlineStore.Hosting;
 
-// SCRUM-214: the headers every response carries, so the shop cannot be embedded in another page (clickjacking), the
+// The headers every response carries, so the shop cannot be embedded in another page (clickjacking), the
 // browser does not guess content types, and the policy limits where scripts, styles, images and connections come from.
 public static class SecurityHeaders
 {
@@ -8,7 +8,7 @@ public static class SecurityHeaders
     //  - style-src 'unsafe-inline': React sets style="..." attributes (reveal delays, motion values); a nonce cannot cover attributes.
     //  - style-src / font-src Google Fonts: Poppins and Open Sans are loaded from fonts.googleapis.com / fonts.gstatic.com (index.html).
     //  - img-src https: http: data: product photos are http(s) URLs entered by the product manager (safeImageUrl allows both).
-    //  - frame-src blob: Print on the Invoices screen shows the fetched PDF in a hidden frame (SCRUM-260). It only lets our
+    //  - frame-src blob: Print on the Invoices screen shows the fetched PDF in a hidden frame. It only lets our
     //    page frame a file it made itself; who may frame us is frame-ancestors, which stays 'none'.
     // Scripts are 'self' only: no inline script, no eval. Framing is refused twice (frame-ancestors for current browsers,
     // X-Frame-Options for old ones).

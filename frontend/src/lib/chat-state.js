@@ -1,4 +1,4 @@
-// The customer support chat, as plain data (SCRUM-228, requirement 13). The contract is docs/support-chat.md: the server owns
+// The customer support chat, as plain data (requirement 13). The contract is docs/support-chat.md: the server owns
 // message IDs, timestamps and sender kinds, so this file only validates, merges and describes them. No React in here.
 
 export const MAX_MESSAGE_LENGTH = 2000;

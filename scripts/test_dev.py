@@ -79,7 +79,7 @@ class LocalConfigurationTests(unittest.TestCase):
 
 class RunCommandTests(unittest.TestCase):
     def test_the_executable_found_on_the_path_is_started_not_the_bare_name(self):
-        # On Windows which("npm") finds npm.cmd; the bare name "npm" cannot be started there (SCRUM-129).
+        # On Windows which("npm") finds npm.cmd; the bare name "npm" cannot be started there.
         with mock.patch.object(dev.shutil, 'which', return_value=r'C:\nodejs\npm.CMD'), \
                 mock.patch.object(dev.subprocess, 'run') as run:
             dev.run(['npm', '--prefix', 'frontend', 'ci'], {'A': 'b'})

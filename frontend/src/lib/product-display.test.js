@@ -93,7 +93,7 @@ test("ratingSummary returns null for data that is not a rating", () => {
   }
 });
 
-// SCRUM-176: the stock pill on a product card.
+// The stock pill on a product card.
 test("stockTone is out for 0 and anything that is not a count, low up to the threshold and in above it", () => {
   for (const value of [0, -3, undefined, null, NaN, "5"]) assert.equal(stockTone(value), "out", String(value));
   assert.equal(stockTone(1), "low");

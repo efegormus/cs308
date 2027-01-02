@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router";
 import { shouldResetScroll } from "../lib/scroll-reset.js";
 
-// Renders nothing. Mounted once inside the router: it scrolls to the top when the path changes (SCRUM-211).
+// Renders nothing. Mounted once inside the router: it scrolls to the top when the path changes.
 export default function ScrollReset() {
   const location = useLocation();
   const navigationType = useNavigationType();

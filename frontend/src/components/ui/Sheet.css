@@ -1,4 +1,4 @@
-/* Side sheet (SCRUM-172). Tokens: design-system.css; rules: DESIGN.md, Components > Modal (the sheet is its side
+/* Side sheet. Tokens: design-system.css; rules: DESIGN.md, Components > Modal (the sheet is its side
    variant). A --surface panel with a 1px --line left edge and --shadow-menu over the --backdrop veil, 400px wide on
    the right; up to 600px it takes the whole screen. The footer stays at the bottom while the body scrolls. */
 .ui-sheet {

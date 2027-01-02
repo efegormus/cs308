@@ -14,7 +14,7 @@ public sealed record InvoiceListItem(long OrderId, string InvoiceNumber, DateTim
 public sealed record InvoiceListResponse(DateTimeOffset From, DateTimeOffset To, string CurrencyCode, int Page,
     int PageSize, int TotalPages, int Count, decimal Total, IReadOnlyList<InvoiceListItem> Invoices);
 
-// Sales managers list the invoices issued between two dates (SCRUM-86). Only the customer name snapshot is read;
+// Sales managers list the invoices issued between two dates. Only the customer name snapshot is read;
 // tax ID and address stay on the PDF.
 public sealed class InvoiceListService(StoreDbContext db)
 {

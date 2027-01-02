@@ -1,6 +1,6 @@
 import { reducedMotion } from "./motion.js";
 
-// The calm move from a product card to its product page (SCRUM-184). The card's picture grows into the page's large
+// The calm move from a product card to its product page. The card's picture grows into the page's large
 // picture with the View Transitions API: both carry view-transition-name product-image-<id> at the moment the browser
 // takes its pictures, and nothing else does. The page's picture has the name always (ProductDetail); a card gets it
 // only when it is clicked, and loses it again, because the home page's Deals and Popular can show the same product

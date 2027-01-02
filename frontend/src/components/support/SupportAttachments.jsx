@@ -1,4 +1,4 @@
-// The files of one message (SCRUM-237). Links are built from ids only; every request is authorized by the server again.
+// The files of one message. Links are built from ids only; every request is authorized by the server again.
 // Images and videos get an inline preview from the same private endpoint; everything else is a download link.
 import { attachmentKind, attachmentUrl, formatFileSize } from "../../lib/support-chat.js";
 

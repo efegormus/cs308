@@ -11,7 +11,7 @@ using static OnlineStore.Tests.ReturnRequestMySqlTests;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-244 (requirement 18): races on real MySQL. Each race is repeated, because one lucky interleaving proves little.
+// Requirement 18 covers concurrent operations on MySQL. Each race is repeated, because one lucky interleaving proves little.
 [Collection("MySql")]
 public class ConcurrencyMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixture>
 {

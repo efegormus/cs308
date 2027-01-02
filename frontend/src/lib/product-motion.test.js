@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { noteFadeStartPercent, PRODUCT_MOTION, productMotionVars } from "./product-motion.js";
 
-// SCRUM-185: the product page's timings live in one place.
+// The product page's timings live in one place.
 test("the flights take about 0.8 s and the guest note about 3.6 s", () => {
   assert.equal(PRODUCT_MOTION.heartFlight, 800);
   assert.equal(PRODUCT_MOTION.cartFlight, 850);

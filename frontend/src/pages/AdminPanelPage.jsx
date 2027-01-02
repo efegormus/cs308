@@ -2,9 +2,9 @@ import { OrderStatusBadge } from "../components/OrderStatus.js";
 import { DELIVERY_CHANGED, deliveryPreview, deliveryAction, deliveryAddress, isDeliveryConflict } from "../lib/product-workload.js";
 import "../styles/order-status.css";
 import "../styles/product-operations.css";
-// The admin panel for product and sales managers (SCRUM-124) at /manage and /manage/<section>. It replaces the small
-// landing page of SCRUM-130. Data comes from the existing APIs only (docs/api-contract-dashboards.md and the
-// deliveries API); the Reviews section uses the moderation API (SCRUM-141, docs/reviews.md).
+// The admin panel for product and sales managers at /manage and /manage/<section>. It replaces the small
+// landing page of Data comes from the existing APIs only (docs/api-contract-dashboards.md and the
+// deliveries API); the Reviews section uses the moderation API (docs/reviews.md).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
@@ -145,7 +145,7 @@ const deliveryColumns = [
 function DeliveriesSection() {
   const { csrfToken, refreshCsrf } = useAuth();
   const read = useRequest(); const mutation = useRequest();
-  // SCRUM-232: an invoice that cannot be opened is explained on its row; it never changes a delivery. A 401 ends the session.
+  // An invoice that cannot be opened is explained on its row; it never changes a delivery. A 401 ends the session.
   const [invoice, setInvoice] = useState(null);
   useSessionExpiry(read.error, mutation.error, invoice?.error);
   const [items, setItems] = useState(null); const [cursor, setCursor] = useState(null);
@@ -175,7 +175,7 @@ function DeliveriesSection() {
       } else if ([401,403].includes(result.error?.status)) setItems(null);
       else if (result.error?.status === 400) await refreshCsrf();
       else if (isDeliveryConflict(result.error)) {
-        // SCRUM-222: show the delivery as it is now instead of a generic conflict; the step is not sent again.
+        // Show the delivery as it is now instead of a generic conflict; the step is not sent again.
         await load(0);
         setNotice(DELIVERY_CHANGED);
       }
@@ -183,7 +183,7 @@ function DeliveriesSection() {
   }
   const loading = read.status === "loading";
   const disabled = loading || mutation.status === "loading" || !!mutation.error || !!read.error;
-  // SCRUM-232: the invoice buttons sit under the next step, so every action of a row stays visible at 1280px.
+  // The invoice buttons sit under the next step, so every action of a row stays visible at 1280px.
   const columns = [...deliveryColumns, { key: "action", header: "Actions", render: row => {
     const action = deliveryAction(row);
     return <div className="product-delivery-actions">
@@ -287,7 +287,7 @@ function ReviewsSection({ dashboard }) {
     <ErrorState error={read.error} onRetry={() => load(0)} retrying={loading} />
     {notice && <div className="request-state request-state--error admin-review-notice" role="alert"><p>{notice}</p></div>}
     <div className="admin-reviews" aria-live="polite">
-      {/* SCRUM-222: the decision is shown on screen too (it was for screen readers only), until the next decision. */}
+      {/* the decision is shown on screen too (it was for screen readers only), until the next decision. */}
       {announcement && <p className="product-operation-notice">{announcement}</p>}
       {loading && !reviews && <Table columns={reviewColumns} loading loadingLabel="Loading reviews…" />}
       {reviews && reviews.length === 0 && cursor === null &&
@@ -315,7 +315,7 @@ function LowStockSection({ dashboard }) {
 
 const OVERVIEW_ICONS = { gross: <TrendUpIcon />, refunds: <RotateCcwIcon />, net: <WalletIcon />, profit: <CoinIcon /> };
 
-// The sales manager's Overview (SCRUM-172): period chips and two dates (SCRUM-249), four KPI cards with the change
+// The sales manager's Overview: period chips and two dates, four KPI cards with the change
 // against the previous period of the same length, the chart, then the latest invoices and the running discounts. The
 // current dashboard comes from the panel; the previous period and both profit reports are loaded here. A failed
 // request for the previous period only hides the badges.
@@ -426,10 +426,10 @@ function SalesOverview({ dashboard, period, onPeriod }) {
 
 const invoiceSkeleton = [{ key: "invoice", header: "Invoice" }, { key: "total", header: "Total", align: "end" }];
 
-// The invoices issued between two days, grouped by the manager's own calendar day (SCRUM-172, SCRUM-86). The days
+// The invoices issued between two days, grouped by the manager's own calendar day. The days
 // live in the URL (?from=2026-11-01&to=2026-11-30; the last 30 days when left out), so a filtered list can be refreshed
 // and shared. Days that are not valid, typed or from the URL, are explained and nothing is requested or listed
-// (SCRUM-260). The list comes one page at a time (?page=2, SCRUM-153); count and total come from the
+//. The list comes one page at a time (?page=2); count and total come from the
 // API and cover every page.
 function InvoicesSection() {
   const [params, setParams] = useSearchParams();
@@ -440,7 +440,7 @@ function InvoicesSection() {
   const load = useMemo(() => range.error ? null : ({ signal }) => fetchInvoiceList({ from: range.from, to: range.to, page, signal }),
     [range, page]);
   const { data: loaded, error, loading, retry } = useResource(load);
-  // SCRUM-260: a PDF that cannot be opened is explained on its row; a 401 ends the session like any other request.
+  // A PDF that cannot be opened is explained on its row; a 401 ends the session like any other request.
   const [file, setFile] = useState(null);
   useSessionExpiry(file?.error);
   const [draft, setDraft] = useState({ from: calendarDay(days.from), to: calendarDay(days.to) });
@@ -540,7 +540,7 @@ function ProductManagerPanel({ account, section }) {
 
 function SalesManagerPanel({ account, section }) {
   // The Overview's period lives in the URL: ?days=7 (the default 30 is left out) or ?from=2026-11-01&to=2026-11-30
-  // (SCRUM-249). Invoices has its own ?from= and ?to=, which are local days, and loads its own list (SCRUM-86).
+  //. Invoices has its own ?from= and ?to=, which are local days, and loads its own list.
   const [params, setParams] = useSearchParams();
   const [days, from, to] = ["days", "from", "to"].map(name => section.id === "overview" ? params.get(name) : null);
   const period = useMemo(() => overviewPeriod({ days, from, to }), [days, from, to]);
@@ -560,7 +560,7 @@ function SalesManagerPanel({ account, section }) {
 function Panel({ account }) {
   const { section: segment } = useParams();
   const section = resolveSection(account.role, segment);
-  // SCRUM-243: the other manager's section says so; an unknown section still goes back to the overview.
+  // The other manager's section says so; an unknown section still goes back to the overview.
   const owner = section ? null : sectionOwner(segment);
   if (owner) return <NoAccess roles={[owner]} role={account.role} />;
   if (!section) return <Navigate replace to="/manage" />;

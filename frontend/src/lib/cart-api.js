@@ -1,11 +1,11 @@
-// The cart API client (SCRUM-49, contract in docs/api-contract-cart.md). Guests and customers use the same routes;
+// The cart API client (contract in docs/api-contract-cart.md). Guests and customers use the same routes;
 // the guest cart is identified by an HttpOnly cookie the browser sends by itself.
 
 // The most one request may set, as in the API (CartEndpoints.MaxQuantityPerRequest).
 export const MAX_LINE_QUANTITY = 99;
 
 /**
- * The note under a cart line whose + button is disabled because the limit is reached (SCRUM-219), or null while it can
+ * The note under a cart line whose + button is disabled because the limit is reached, or null while it can
  * still grow: "No more stock." when every unit in stock is in the cart, "Up to 99 of one product." at the cart's cap.
  */
 export function lineLimitNote(line) {
@@ -14,7 +14,7 @@ export function lineLimitNote(line) {
   return line.stockQuantity <= MAX_LINE_QUANTITY ? "No more stock." : `Up to ${MAX_LINE_QUANTITY} of one product.`;
 }
 
-// Sent on window after every successful change to the cart, so the header's item count follows (SCRUM-123).
+// Sent on window after every successful change to the cart, so the header's item count follows.
 export const CART_CHANGED_EVENT = "cart-changed";
 
 export class CartError extends Error {

@@ -1,4 +1,4 @@
-// The order status summary of the customer dashboard (SCRUM-179): one tile per status with its count, each a link to
+// The order status summary of the customer dashboard: one tile per status with its count, each a link to
 // the order list. Plain JavaScript React elements keep it testable with the Node runner.
 import { createElement as h } from "react";
 import { Link } from "react-router";

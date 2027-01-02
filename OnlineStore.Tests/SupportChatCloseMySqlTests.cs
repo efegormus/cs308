@@ -5,7 +5,7 @@ using OnlineStore.Support;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-231 on real MySQL: closing is idempotent under a race, and no message can be stored after the close
+// MySQL integration — closing is idempotent under a race, and no message can be stored after the close
 // (Send and Close take the same conversation row lock).
 [Collection("MySql")]
 public class SupportChatCloseMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixture>

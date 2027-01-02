@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check catalog search, sorting, paging, counts and out-of-stock rules against controlled products (SCRUM-263).
+"""Check catalog search, sorting, paging, counts and out-of-stock rules against controlled products.
 
 The check adds its own category tree and six products through the product manager's API, with known prices, one word
 that is only in descriptions, known sales and one product with no stock. It then compares the real API and the real

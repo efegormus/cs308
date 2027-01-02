@@ -1,4 +1,4 @@
-// Star display for the average rating and a customer's own rating (SCRUM-137). Pure, so Node can test it.
+// Star display for the average rating and a customer's own rating. Pure, so Node can test it.
 // The text next to the stars ("4.5 / 5") stays the accessible value; the stars themselves are decoration.
 export function starCount(value) {
   const number = Number(value);

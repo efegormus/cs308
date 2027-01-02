@@ -27,7 +27,7 @@ test("old demo address labels are hidden without altering a real shipping addres
   assert.equal(deliveryAddress("Demo Street 12, Istanbul"), "Demo Street 12, Istanbul");
 });
 
-test("only a 409 counts as a delivery changed somewhere else (SCRUM-222)", () => {
+test("only a 409 counts as a delivery changed somewhere else", () => {
   assert.equal(isDeliveryConflict({ status: 409 }), true);
   for (const error of [{ status: 400 }, { status: 404 }, { status: 500 }, null, undefined]) assert.equal(isDeliveryConflict(error), false);
   assert.match(DELIVERY_CHANGED, /list was refreshed/);

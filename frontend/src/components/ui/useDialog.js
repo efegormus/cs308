@@ -1,4 +1,4 @@
-// The behaviour Modal and Sheet share (SCRUM-134, SCRUM-172), built on <dialog>.showModal(), so the page behind is
+// The behaviour Modal and Sheet share, built on <dialog>.showModal(), so the page behind is
 // inert. The parent owns `open` and closes it in onClose, which runs on Escape and on a click on the backdrop. Tab and
 // Shift+Tab stay inside the dialog, the first field or action gets focus (the close button only when there is nothing
 // else), and focus goes back to the element that opened it. Returns the ref and the props for the <dialog>.

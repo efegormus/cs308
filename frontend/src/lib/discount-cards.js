@@ -1,4 +1,4 @@
-// Logic of the sales manager's Discounts screen and the Overview's discount list (SCRUM-172). Pure, so Node can test
+// Logic of the sales manager's Discounts screen and the Overview's discount list. Pure, so Node can test
 // it. Statuses come from the server (docs/sales-pricing-api.md); this only arranges and words them.
 import { plural } from "./admin-format.js";
 

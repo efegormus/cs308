@@ -1,4 +1,4 @@
-// Logic of the product manager's Stock screen (SCRUM-78; API: docs/catalog-management.md, Stock). Pure, so Node can test it.
+// Logic of the product manager's Stock screen (API: docs/catalog-management.md, Stock). Pure, so Node can test it.
 
 import { LIMITS, parseStock } from "./catalog-management.js";
 import { matchesProductSearch } from "./product-pages.js";

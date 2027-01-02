@@ -1,4 +1,4 @@
-// Motion constants of the admin panel (SCRUM-124). Components and CSS read their timings from here: the panel puts
+// Motion constants of the admin panel. Components and CSS read their timings from here: the panel puts
 // them on its root element as CSS custom properties (motionVars), so no duration is written twice.
 // prefers-reduced-motion: reduce turns all of it off (CSS media query, and reducedMotion() for the JS timers).
 
@@ -18,11 +18,11 @@ export const MOTION = Object.freeze({
   approveTickDraw: 250,  // the tick's stroke being drawn
   approveHold: 800,      // the approved row waits before it closes
   approveCollapse: 250,  // the row fading and closing
-  chartReveal: 1100,     // the sales chart drawing in from the left (SCRUM-172)
+  chartReveal: 1100,     // the sales chart drawing in from the left
   chartHover: 260        // the chart's crosshair, dots and numbers gliding to another day
 });
 
-/** The sales chart's reveal curve (SCRUM-172): slow start, fast middle, slow end. */
+/** The sales chart's reveal curve: slow start, fast middle, slow end. */
 export const CHART_EASE = "cubic-bezier(0.85, 0, 0.15, 1)";
 
 /** easeOutCubic for t in [0, 1]. */

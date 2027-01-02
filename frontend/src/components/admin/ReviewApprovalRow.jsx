@@ -14,7 +14,7 @@ function Rating({ value }) {
   </span>;
 }
 
-// One review waiting for a decision (SCRUM-124, real decisions since SCRUM-141). The flow and its timings live in
+// One review waiting for a decision. The flow and its timings live in
 // lib/approval-row.js and lib/motion.js: Approve or Reject -> onDecide(review, decision) -> the clicked button turns
 // into a circle with a mark -> the row waits, then fades and closes -> onRemoved(id, result). Nothing changes before
 // onDecide resolves, that is before the server's 200. A 404 closes the row at once; any other failure brings the

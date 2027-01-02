@@ -2,17 +2,19 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-// SCRUM-176: the catalog and card polish keeps to tokens, keeps the 44px targets and stops its motion when the
+// The catalog and card polish keeps to tokens, keeps the 44px targets and stops its motion when the
 // person asks for less. These are style checks, like the other *-styles tests, because the components are JSX.
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const block = (file, marker) => {
   const text = read(file);
-  return text.slice(text.indexOf(marker));
+  const start = text.indexOf(marker);
+  assert.notEqual(start, -1, marker);
+  return text.slice(start);
 };
-const products = block("styles/products.css", "SCRUM-176").replace(/\/\*[\s\S]*?\*\//g, "");
+const products = block("styles/products.css", ".catalog-page .category-section-header {").replace(/\/\*[\s\S]*?\*\//g, "");
 const noFixedColors = css => css.match(/#[0-9a-fA-F]{3,8}\b|\b(?:white|black)\b(?!-)|rgba?\(/g) ?? [];
 
-test("the SCRUM-176 rules use tokens only", () => {
+test("the category section and card rules use tokens only", () => {
   assert.deepEqual(noFixedColors(products), []);
 });
 

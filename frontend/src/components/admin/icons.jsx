@@ -1,4 +1,4 @@
-// The admin panel's icons (SCRUM-172): inline SVG on a 24 viewBox, drawn with strokes in currentColor. They are
+// The admin panel's icons: inline SVG on a 24 viewBox, drawn with strokes in currentColor. They are
 // decoration only (aria-hidden), so the text next to them, or the button's aria-label, names the thing.
 function Icon({ size = 20, className, children }) {
   return <svg className={className} viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor"

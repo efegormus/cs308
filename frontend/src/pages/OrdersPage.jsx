@@ -25,7 +25,7 @@ import { formatDateTime, formatDay } from "../lib/admin-format.js";
 const date = value => value ? formatDateTime(value) : "Unknown";
 const shortDate = value => formatDay(value);
 
-// The Cancel button of a paid order that is still Processing (SCRUM-158). It asks first; the server decides again.
+// The Cancel button of a paid order that is still Processing. It asks first; the server decides again.
 function CancelOrder({ order, onDone }) {
   const { csrfToken, refreshCsrf } = useAuth();
   const request = useRequest();
@@ -67,7 +67,7 @@ function CancelOrder({ order, onDone }) {
   </>;
 }
 
-// "Request a return" of a delivered order (SCRUM-89). Offered only while the 30-day window is open and some delivered
+// "Request a return" of a delivered order. Offered only while the 30-day window is open and some delivered
 // units are not in a request yet. The refund is the price paid; the sales manager approves it.
 function RequestReturn({ order, onDone }) {
   const { csrfToken, refreshCsrf } = useAuth();
@@ -138,7 +138,7 @@ function RequestReturn({ order, onDone }) {
   </>;
 }
 
-// One order of the history (SCRUM-180): the head with the status, the dates, the three steps, then a bar with the items and
+// One order of the history: the head with the status, the dates, the three steps, then a bar with the items and
 // total on the left and every action on the right (details, invoice, cancel, return); the review links follow under the bar.
 function OrderCard({ order, onDone }) {
   return (
@@ -235,7 +235,7 @@ function OrderHistory() {
   );
 }
 
-// The customer's order history (SCRUM-76), opened as /orders.
+// The customer's order history, opened as /orders.
 export default function OrdersPage() {
   return (
     <div className="route-page catalog-page purchase-page orders-page">

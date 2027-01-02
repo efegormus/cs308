@@ -5,7 +5,7 @@ using OnlineStore.Models;
 
 namespace OnlineStore.Tests;
 
-// Real MySQL checks for the full e-commerce schema (SCRUM-97). They need ONLINESTORE_TEST_MYSQL
+// Real MySQL checks for the full e-commerce schema. They need ONLINESTORE_TEST_MYSQL
 // (a local *_tests database), the same as MySqlIntegrationTests, and are skipped otherwise.
 [Collection("MySql")]
 public class SchemaMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixture>

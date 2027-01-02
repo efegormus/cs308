@@ -5,7 +5,7 @@ using OnlineStore.Models;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-86: the sales manager's invoice list filtered by a date range (service level, in-memory database).
+// The sales manager's invoice list filtered by a date range (service level, in-memory database).
 public class InvoiceListServiceTests
 {
     private static readonly DateTime Day1 = new(2026, 11, 9, 0, 0, 0, DateTimeKind.Utc);

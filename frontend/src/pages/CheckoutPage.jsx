@@ -37,7 +37,7 @@ function Checkout({ account }) {
   const alertRef = useRef(null);
 
   const load = useCallback(async () => {
-    // Reloading starts over: the last purchase error and its recovery button no longer apply (SCRUM-206).
+    // Reloading starts over: the last purchase error and its recovery button no longer apply.
     payment.reset();
     setUncertain(false);
     setNeedsReview(false);
@@ -59,7 +59,7 @@ function Checkout({ account }) {
       return { quote };
     });
     if (result.status === "success" && result.data.profileIncomplete) {
-      // A legacy account without tax ID or address: complete it first, then come back here (SCRUM-103).
+      // A legacy account without tax ID or address: complete it first, then come back here.
       navigate(profileHref(`${location.pathname}${location.search}`), { replace: true });
     } else if (result.status === "success" && result.data.receipt) {
       attempts.clear();
@@ -73,7 +73,7 @@ function Checkout({ account }) {
     const quote = read.data?.quote;
     if (submitting.current || !quote) return;
     const inputs = form.current.elements;
-    // The form has noValidate: each wrong field gets its own message and the first one takes focus (SCRUM-206).
+    // The form has noValidate: each wrong field gets its own message and the first one takes focus.
     const errors = validateCard({ number: inputs.number.value, expiryMonth: inputs.expiryMonth.value,
       expiryYear: inputs.expiryYear.value, securityCode: inputs.securityCode.value });
     setFieldErrors(errors);
@@ -103,7 +103,7 @@ function Checkout({ account }) {
         navigate(`/order-confirmation?orderId=${result.data.orderId}`, { state: JUST_PLACED });
       } else if (result.status === "error") {
         // A 400 can mean the CSRF token is stale. Fetch a new one so the shopper's next, deliberate submit can
-        // succeed. The failed request is never sent again by itself (payment idempotency, SCRUM-113).
+        // succeed. The failed request is never sent again by itself (payment idempotency).
         if (result.error.status === 400) await refreshCsrf();
         const definite = [400, 402, 409].includes(result.error.status);
         if (definite) attempts.clear();

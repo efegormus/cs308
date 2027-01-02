@@ -39,7 +39,7 @@ function save({ blob, fileName }) {
 const actions = { view: showInTab, download: save, print: printPdf };
 
 /**
- * One row's invoice buttons (SCRUM-232, SCRUM-260): run("view"), run("download") or run("print"), one at a time.
+ * One row's invoice buttons: run("view"), run("download") or run("print"), one at a time.
  * View opens the tab during the click (browsers block tabs opened later), then fills it once the PDF has arrived;
  * if the PDF cannot be loaded the tab is closed again and `problem` holds the reason. onError also lets the page end
  * an expired session.

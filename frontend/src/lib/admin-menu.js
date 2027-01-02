@@ -1,4 +1,4 @@
-// The admin panel's sections per role (SCRUM-124). Pure, so Node can test it. The server still checks every role;
+// The admin panel's sections per role. Pure, so Node can test it. The server still checks every role;
 // this only decides what the menu offers. Every path is under /manage, which role-routes.js already protects.
 
 const OVERVIEW = { id: "overview", path: "/manage", label: "Overview" };
@@ -41,7 +41,7 @@ export function resolveSection(role, segment) {
 }
 
 /**
- * SCRUM-243: the manager role whose menu has this section (null for the overview, low stock or an unknown segment).
+ * the manager role whose menu has this section (null for the overview, low stock or an unknown segment).
  * The panel shows "No access" for the other manager's section instead of silently sending the visitor to the overview.
  */
 export function sectionOwner(segment) {

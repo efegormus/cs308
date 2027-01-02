@@ -28,7 +28,7 @@
 .purchase-page .purchase-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-field-gap) var(--space-md); }
 .purchase-page .purchase-fields .wide { grid-column: 1 / -1; }
 .purchase-page .purchase-submit { width: 100%; max-width: 20rem; margin-top: var(--space-xl); }
-/* The purchase error sits under the button that caused it; it is scrolled to and focused when it appears (SCRUM-206). */
+/* The purchase error sits under the button that caused it; it is scrolled to and focused when it appears. */
 .purchase-page .checkout-alert { margin-top: var(--space-md); }
 .purchase-page .checkout-alert .request-state { margin: 0 0 var(--space-sm); }
 .purchase-page .visually-hidden {
@@ -58,7 +58,7 @@
 /* Deliveries: the action sits under the total. */
 .purchase-page .purchase-card > .ui-button { margin-top: var(--space-md); }
 .purchase-page #retry { margin: 0; }
-/* Order confirmation (SCRUM-182): the success note above the receipt and the next-step buttons under it. */
+/* Order confirmation: the success note above the receipt and the next-step buttons under it. */
 .purchase-page .order-placed {
   display: flex; align-items: center; gap: var(--space-sm); margin: var(--space-md) 0; padding: var(--space-md);
   background: color-mix(in srgb, var(--ok-fg) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--ok-fg) 55%, transparent);
@@ -69,7 +69,7 @@
   background: var(--ok-fg); color: var(--surface); font-weight: 700;
 }
 .purchase-page .order-next { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: 0 0 var(--space-xl); }
-/* SCRUM-207: browsers do not print backgrounds, so the dark theme's light text would print as pale text that vanishes on the paper.
+/* Browsers do not print backgrounds, so the dark theme's light text would print as pale text that vanishes on the paper.
    On paper the page and the invoice use the light system colors (dark text on a plain page) whatever the on-screen theme is,
    and the shadows, borders and cards that only make sense on screen are dropped. */
 @media print {

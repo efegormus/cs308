@@ -1,4 +1,4 @@
-// The messages of the support chat (SCRUM-228, attachments SCRUM-236). Plain JavaScript so the Node runner can render it. Text
+// The messages of the support chat. Plain JavaScript so the Node runner can render it. Text
 // goes in as text children, never as HTML, so a message that looks like markup is shown as typed. An attachment is shown from
 // the address built out of the two numbers; the file name is only text, and the address is never taken from the server.
 import { createElement as h } from "react";

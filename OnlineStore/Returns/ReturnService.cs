@@ -6,7 +6,7 @@ using OnlineStore.Purchasing;
 
 namespace OnlineStore.Returns;
 
-// SCRUM-89: customers ask to return delivered products; the requests wait in the sales manager's queue.
+// Customers ask to return delivered products; the requests wait in the sales manager's queue.
 public sealed class ReturnService(StoreDbContext db, TimeProvider clock)
 {
     public const int PageSize = 50;

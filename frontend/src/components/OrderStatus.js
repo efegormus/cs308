@@ -1,4 +1,4 @@
-// The order status badge and the step line of the customer pages (SCRUM-178; DESIGN.md, Order status badges).
+// The order status badge and the step line of the customer pages (DESIGN.md, Order status badges).
 // Plain JavaScript React elements keep these components testable with the Node runner; styles/order-status.css
 // is loaded by the pages that use them.
 import { createElement as h } from "react";

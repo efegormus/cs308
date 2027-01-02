@@ -123,7 +123,7 @@ public partial class InvoiceEmailDelivery
     public int DataKeyVersion { get; set; } = 1;
     public long? InvoiceId { get; set; }
     public long? RefundId { get; set; }
-    // SCRUM-233: set for the "WishlistDiscount" kind (one row per customer and discount).
+    // Set for the "WishlistDiscount" kind (one row per customer and discount).
     public long? DiscountId { get; set; }
     public string Status { get; set; } = "Pending";
 }

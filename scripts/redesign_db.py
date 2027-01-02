@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Manage the private, native local MySQL used by SCRUM-119. Never prints secrets."""
+"""Manage the private, native local MySQL. Never prints secrets."""
 import argparse
 import datetime
 import json

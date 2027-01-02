@@ -1,7 +1,7 @@
 namespace OnlineStore.Pricing;
 
-// SCRUM-85: one plain-text email about a discount. The transport (local sink or SMTP) is chosen with the
-// same Email:Transport setting as the invoice emails (SCRUM-75), so a deployment configures mail once.
+// One plain-text email about a discount. The transport (local sink or SMTP) is chosen with the
+// same Email:Transport setting as the invoice emails, so a deployment configures mail once.
 public sealed record DiscountEmailMessage(string Recipient, string Subject, string Body, string MessageId);
 
 public interface IDiscountEmailSender

@@ -1,4 +1,4 @@
-// The state of one review row in the moderation list (SCRUM-124, decisions since SCRUM-141). Pure, so Node can test
+// The state of one review row in the moderation list. Pure, so Node can test
 // every step.
 //
 //   idle --click(Approve|Reject)--> pending --approved--> approved --hold done--> closing --collapse done--> removed

@@ -12,7 +12,7 @@ public partial class Invoice
     public required string TaxIdSnapshot { get; set; }
     public required string AddressSnapshot { get; set; }
 
-    // Where the PDF is kept (outside wwwroot). The storage choice belongs to SCRUM-74.
+    // Where the PDF is kept (outside wwwroot).
     public string? ProtectedDocumentKey { get; set; }
     public DateTime IssuedAt { get; set; } = DateTime.UtcNow;
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]

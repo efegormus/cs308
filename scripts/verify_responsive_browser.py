@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Check that no route of the React app scrolls sideways (SCRUM-134).
+"""Check that no route of the React app scrolls sideways.
 
 Every route in frontend/src/App.jsx is opened at 375, 768, 1024 and 1280px wide, as a guest or as the seeded demo
 account that may see it (docs/demo-data.md), and the check asserts
 document.documentElement.scrollWidth <= clientWidth. /manage/:section? is opened for every section of
 frontend/src/lib/admin-menu.js. A route without a visit plan fails the run, so a new route cannot slip through.
 
-Every browser context reports a dark system setting (SCRUM-255). At 1280px each route must still open in the light
+Every browser context reports a dark system setting. At 1280px each route must still open in the light
 theme, and its visible text must meet WCAG AA contrast (4.5:1, or 3:1 for large text) against the color behind it.
 
-For the customer routes at 375 and 1280px it also tabs through the page (SCRUM-252): every stop must show a focus ring
+For the customer routes at 375 and 1280px it also tabs through the page: every stop must show a focus ring
 and none may sit under the sticky header; a stop without a ring fails the run.
 
 It prints one table row per route and width (route, account, width, ok/overflow, widest element) and exits with 1
@@ -98,7 +98,7 @@ MEASURE = """() => {
     right: Math.round(right), small };
 }""".replace("TOUCH", str(TOUCH_TARGET))
 
-# SCRUM-252: Tab through the page. Every stop must show a focus ring (an outline of 2px or more, or a shadow, on the
+# Tab through the page. Every stop must show a focus ring (an outline of 2px or more, or a shadow, on the
 # control, its next sibling, or a wrapper up to three levels above it) and must not sit under the sticky header.
 KEYBOARD = """() => new Promise(done => {
   const header = document.querySelector(".site-header");
@@ -132,7 +132,7 @@ KEYBOARD = """() => new Promise(done => {
 })"""
 
 
-# SCRUM-255: the light theme wins over a dark system setting, and visible text is readable on it. The color behind a
+# The light theme wins over a dark system setting, and visible text is readable on it. The color behind a
 # text is the first solid background up the tree; text over an image or a gradient, or under 50% opacity, is skipped.
 THEME = """() => {
   const rgb = value => { const m = value.match(/rgba?\\(([^)]+)\\)/); if (!m) return null;
@@ -211,7 +211,7 @@ def visit_plan(product_id, order_id, sections):
     product = f"/product?id={product_id}"
     return {
         "/": [(None, "/")],
-        # A search word of 100 letters without a space is the longest the header search sends (SCRUM-208): the title, the
+        # A search word of 100 letters without a space is the longest the header search sends: the title, the
         # breadcrumb and the "No results" line must wrap it and never widen the page.
         "/products": [(None, "/products"), (None, f"/products?search={LONG_SEARCH_WORD}")],
         "/product": [(None, product), ("customer", product)],
@@ -227,7 +227,7 @@ def visit_plan(product_id, order_id, sections):
         "/profile": [("customer", "/profile")],
         "/manage/:section?": manage,
         "/support": [("supportagent", "/support")],
-        # The catch-all route (SCRUM-205): any address that no other route matches.
+        # The catch-all route: any address that no other route matches.
         "*": [(None, "/olmayan-sayfa")],
     }
 
@@ -304,7 +304,7 @@ def verify(url, accounts_file, executable=None, widths=WIDTHS, screenshot_dir=No
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True, **({"executable_path": executable} if executable else {}))
-        # SCRUM-255: every visitor's system asks for dark; the site must still open light.
+        # Every visitor's system asks for dark; the site must still open light.
         new_context = lambda: browser.new_context(color_scheme="dark")
         contexts = {None: new_context()}
         errors = []

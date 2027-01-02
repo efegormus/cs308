@@ -1,6 +1,5 @@
 import { isCompleteProduct } from "./product-detail.js";
-// The catalog API client. Same-origin requests to the canonical list APIs (SCRUM-43 lists, SCRUM-50 search,
-// SCRUM-51 sorting): no mock inventory and no separate CORS origin. Ported from OnlineStore/wwwroot/js/catalog-api.js.
+// Catalog listing, search and sorting use same-origin requests: no mock inventory and no separate CORS origin. Ported from OnlineStore/wwwroot/js/catalog-api.js.
 
 export const SORT_OPTIONS = ["price", "popularity"];
 export const ORDER_OPTIONS = ["asc", "desc"];
@@ -53,7 +52,7 @@ export function isValidProduct(product) {
 }
 
 // Callers that ask for the categories at the same time share one request: the header's category menu and the page
-// below it load together, so a page load sends one GET /api/categories, not two (SCRUM-123). Each caller keeps its own
+// below it load together, so a page load sends one GET /api/categories, not two. Each caller keeps its own
 // signal; the shared request is cancelled only when every caller has aborted, so a retry never waits on a stuck one.
 let sharedCategories = null;
 
@@ -122,7 +121,7 @@ export const MAX_PAGE_SIZE = 100;
 const MAX_PAGES = 50;
 
 /**
- * Every product that matches the filters, in the API's order, for the category sections of /products (SCRUM-165).
+ * Every product that matches the filters, in the API's order, for the category sections of /products.
  * It asks for pages of MAX_PAGE_SIZE (one request for today's catalog) and follows totalPages. When the catalog changes
  * between two pages (a total that moves, or a product seen twice) it fails, so the page shows "Try again" instead of a
  * list with a gap. Returns { items, totalCount }.

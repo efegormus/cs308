@@ -1,10 +1,10 @@
-/* The cart page (SCRUM-69; DESIGN.md, Cart and checkout forms). Scoped to .cart-page; colors only from tokens. The
+/* The cart page (DESIGN.md, Cart and checkout forms). Scoped to .cart-page; colors only from tokens. The
    page also carries .catalog-page (products.css), whose Arial and browser headings are replaced here. Remove and the
    quantity steppers are the shared secondary Button, checkout the primary one. */
 .cart-page.catalog-page { color: var(--fg); background: var(--bg); font: var(--type-body-md); }
 .cart-page h1 { margin: 0 0 var(--space-sm); font: var(--type-heading-lg); }
 .cart-page h2 { font: var(--type-heading-md); }
-/* Two columns from 60rem: the lines, then the order summary (SCRUM-182). Below that the summary sits under the lines. */
+/* Two columns from 60rem: the lines, then the order summary. Below that the summary sits under the lines. */
 .cart-page .cart-layout { display: grid; gap: var(--space-lg); margin-top: var(--space-md); align-items: start; }
 @media (min-width: 60rem) { .cart-page .cart-layout { grid-template-columns: minmax(0, 1fr) 21rem; } }
 .cart-page .cart-lines { display: block; margin: 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow); overflow: hidden; }

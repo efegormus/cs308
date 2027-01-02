@@ -18,7 +18,7 @@ using OnlineStore.Models;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-243: every API endpoint of the real application, with the role that may call it. A new endpoint fails
+// Every API endpoint of the real application, with the role that may call it. A new endpoint fails
 // EveryApiEndpoint_HasTheExpectedGuard until it is added here, so a missing role guard cannot slip in unnoticed.
 // The support hub (/hubs/support) is anonymous at the HTTP level; ChatService checks the role of every hub call
 // (SupportChatTests, SupportChatContractTests).

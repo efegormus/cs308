@@ -20,10 +20,10 @@ import "../styles/product-transition.css";
 // can sit directly in a <ul>. Top to bottom: 1:1 image, name, spec row, price, stock status, then the actions.
 // Out-of-stock products are shown and found by search too (requirement 7), but their button is disabled; the server
 // checks the stock again. The card shows the stock status only; the product page shows the count (requirement 3).
-// showDiscount puts a "−20%" badge on the image corner, as in the home page's Deals (SCRUM-143).
+// showDiscount puts a "−20%" badge on the image corner, as in the home page's Deals.
 // A product with more than one picture gets up to four small thumbnails under the image; pointing at one or
 // choosing it shows that picture in the card.
-// SCRUM-184: a wishlist heart sits on the picture's top right (ProductCardHeart). "Add to cart" flies a 48px copy of
+// A wishlist heart sits on the picture's top right (ProductCardHeart). "Add to cart" flies a 48px copy of
 // the picture to the header's cart, as on the product page. The title link carries the product and the picture shown
 // (Link state), so the product page draws at once, and a plain click moves there with a view transition in which this
 // picture grows into the page's picture (lib/product-transition.js). The name is never on the card for good.
@@ -84,7 +84,7 @@ export default function ProductCard({ product, showDiscount = false, showThumbna
   return (
     <li>
       <Card as="article" className="product-card">
-        {/* SCRUM-176: the image frame holds the sale badge on its corner. The placeholder has an icon and the same text. */}
+        {/* the image frame holds the sale badge on its corner. The placeholder has an icon and the same text. */}
         <div className="product-media">
           {imageUrl && !imageFailed ? (
             <img ref={picture} className="product-image" src={imageUrl} alt={product.name} loading="lazy"

@@ -4,7 +4,7 @@ using OnlineStore.Purchasing;
 
 namespace OnlineStore.Catalog;
 
-// SCRUM-77: attached to the /api/product-management group, so only the ProductManager role reaches these routes.
+// Attached to the /api/product-management group, so only the ProductManager role reaches these routes.
 // Every change needs the CSRF token. The contract is in docs/catalog-management.md.
 public static class CatalogManagementEndpoints
 {

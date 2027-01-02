@@ -1,4 +1,4 @@
-// What the home page shows (SCRUM-143): the category cards, the deals and the popular products. Pure helpers, so Node
+// What the home page shows: the category cards, the deals and the popular products. Pure helpers, so Node
 // can test them. The page loads the products once, in popularity order, and every section is cut from that list.
 import { discountPercent } from "./pricing.js";
 import { safeImageUrl } from "./product-display.js";

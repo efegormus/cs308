@@ -1,4 +1,4 @@
-// Fetching one invoice PDF for a manager's screen (SCRUM-232, shared with the Invoices screen by SCRUM-260).
+// Fetching one invoice PDF for a manager's screen.
 // Pure apart from fetch, so Node can test it.
 //
 // The PDF is fetched first instead of linking to it, so a missing invoice or an ended session is explained on the

@@ -65,7 +65,7 @@ public class ReviewMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixture
             await using var db = fixture.Create();
             try
             {
-                // The versioned UI route and SCRUM-81 decision route must serialize together.
+                // The versioned UI route and decision route must serialize together.
                 if (status == "Approved")
                     await new ReviewService(db, TimeProvider.System).ModerateAsync(g.Other.Id, comment.Id, new(status, comment.Version), default);
                 else
@@ -173,7 +173,7 @@ public class ReviewMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixture
         Assert.Equal(HttpStatusCode.OK, (await Post(buyer, path, new { rating = 4, comment = "<script>text only</script>" })).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await Post(buyer, path, new { rating = 5 })).StatusCode);
 
-        // SCRUM-81 owns the moderator API. Verify its persisted decision is respected by this public contract.
+        // Verify its persisted decision is respected by this public contract.
         await using (var db = fixture.Create())
         {
             var comment = await db.Comments.SingleAsync(); comment.ApprovalStatus = ApprovalStatus.Approved;

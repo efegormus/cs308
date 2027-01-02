@@ -4,7 +4,7 @@ using OnlineStore.Pricing;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-233 on real MySQL: the wishlist discount email is an outbox task that survives SMTP failures and restarts,
+// MySQL integration — the wishlist discount email is an outbox task that survives SMTP failures and restarts,
 // is sent once even with two workers, and is never sent for a cancelled or ended campaign.
 [Collection("MySql")]
 public class WishlistDiscountMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixture>

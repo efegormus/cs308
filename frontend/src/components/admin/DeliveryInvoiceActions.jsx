@@ -3,7 +3,7 @@ import Button from "../ui/Button.jsx";
 import { DownloadIcon, FileTextIcon } from "./icons.jsx";
 import { useInvoiceFile } from "./useInvoiceFile.js";
 
-// SCRUM-232: View invoice and Download invoice on one delivery row of the product manager's Deliveries screen.
+// View invoice and Download invoice on one delivery row of the product manager's Deliveries screen.
 // Both are real buttons (Tab, Enter and Space work) named with the order, so a screen reader hears which invoice.
 // While one is loading they are aria-disabled, not disabled, so keyboard focus stays on the pressed button.
 // If the PDF cannot be loaded the reason is shown under the buttons of that row. Delivery status is never touched.

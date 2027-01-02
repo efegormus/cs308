@@ -6,7 +6,7 @@ using OnlineStore.Reporting;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-152: daily revenue, cost and profit (service level, in-memory database).
+// Daily revenue, cost and profit (service level, in-memory database).
 public class ProfitReportServiceTests
 {
     private static readonly DateTime Day1 = new(2026, 11, 9, 0, 0, 0, DateTimeKind.Utc);

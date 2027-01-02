@@ -110,7 +110,7 @@ test("addCartItem rejects bad input before any request and reports the HTTP stat
   await assert.rejects(addCartItem(10, 1, "tok"), error => error.status === 409);
 });
 
-// SCRUM-219: a disabled + says why.
+// A disabled + says why.
 test("a cart line at its limit says so, and one that can still grow says nothing", () => {
   assert.equal(lineLimitNote({ quantity: 2, stockQuantity: 5 }), null);
   assert.equal(lineLimitNote({ quantity: 5, stockQuantity: 5 }), "No more stock.");

@@ -10,8 +10,8 @@ import "../styles/request-states.css";
 import "../styles/product-detail.css";
 import "../styles/product-transition.css";
 
-// The product detail page (SCRUM-110), opened as /product?id=3. It loads GET /api/products/{id}.
-// SCRUM-184: a product card's link brings the card's product and the picture it showed (location.state). Then the page
+// The product detail page, opened as /product?id=3. It loads GET /api/products/{id}.
+// A product card's link brings the card's product and the picture it showed (location.state). Then the page
 // draws that product at once (the picture, name and price; the rest fills in when the API answers, and the API's product
 // replaces it), opens at the top, and tells a waiting view transition that it is drawn. Opened from a URL, it loads as
 // before.
@@ -37,7 +37,7 @@ export default function ProductPage() {
   }, [id, load, cancel]);
 
   // Coming from a card the page starts at the top, before it is painted, so the transition's new picture is in view.
-  // Back and forward keep the browser's own scroll. (A general scroll reset on every route is SCRUM-211's.)
+  // Back and forward keep the browser's own scroll.
   const fromCard = handoff !== null && navigationType !== "POP";
   useLayoutEffect(() => {
     if (!fromCard) return;

@@ -1,6 +1,6 @@
 namespace OnlineStore.Seeding;
 
-// Temporary seed-data structures; these are NOT replacements for SCRUM-41's
+// Temporary seed-data structures; these are NOT replacements for the persistent
 // Product and Category database models.
 public sealed record SeedCatalog
 {

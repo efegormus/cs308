@@ -1,6 +1,6 @@
 import "../styles/request-states.css";
 
-// SCRUM-176: grey placeholder cards while the products load, in the same grid as the real cards so nothing jumps when
+// Grey placeholder cards while the products load, in the same grid as the real cards so nothing jumps when
 // they arrive. They are decoration only (aria-hidden); the page's status line already says "Loading products…".
 export default function ProductGridSkeleton({ count = 6 }) {
   return (

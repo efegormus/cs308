@@ -8,7 +8,7 @@ using static OnlineStore.Tests.ReturnRequestMySqlTests;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-260 on real MySQL: the edges of the sales manager's date range, and the paid prices on an invoice PDF after a
+// MySQL integration — the edges of the sales manager's date range, and the paid prices on an invoice PDF after a
 // later discount and refund.
 [Collection("MySql")]
 public class InvoiceListMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixture>, IDisposable

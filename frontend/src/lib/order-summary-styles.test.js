@@ -2,9 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-// SCRUM-179: the status summary tiles use theme tokens only, are 2-column safe on a phone and respect reduced motion.
+// The status summary tiles use theme tokens only, are 2-column safe on a phone and respect reduced motion.
 const css = readFileSync(new URL("../styles/role-home.css", import.meta.url), "utf8");
-const summary = css.slice(css.indexOf("The order status summary (SCRUM-179)"));
+const start = css.indexOf(".role-home-page .status-summary {");
+assert.notEqual(start, -1);
+const summary = css.slice(start);
 
 test("the summary styles use theme tokens only, with no colors written out", () => {
   assert.ok(summary.length > 200);

@@ -36,7 +36,7 @@ test("a complete form becomes a create request with the stock count and without 
   assert.equal("isActive" in built.request, false);
 });
 
-test("the optional cost is sent only when it is filled in, and 0 is a real cost (SCRUM-249)", () => {
+test("the optional cost is sent only when it is filled in, and 0 is a real cost", () => {
   for (const empty of ["", "   ", undefined]) {
     const built = buildProductRequest({ ...filled, cost: empty });
     assert.equal(built.ok, true);
@@ -130,7 +130,7 @@ test("mergeById replaces a row in place and appends new rows", () => {
   assert.deepEqual(mergeById(null, [{ id: 1 }]), [{ id: 1 }]);
 });
 
-test("catalogPriceLabel says a price of 0 is not set yet and formats any other price (SCRUM-224)", () => {
+test("catalogPriceLabel says a price of 0 is not set yet and formats any other price", () => {
   const format = price => `TRY ${price}`;
   assert.equal(catalogPriceLabel(0, format), "Not priced yet");
   assert.equal(catalogPriceLabel("0", format), "Not priced yet");

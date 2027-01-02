@@ -1,7 +1,7 @@
 import { reducedMotion } from "./motion.js";
 import { CART_FLIGHT_SIZE, FLIGHT_EASE_X, FLIGHT_EASE_Y, PRODUCT_MOTION } from "./product-motion.js";
 
-// Flights to the header (SCRUM-185, shared with the product card in SCRUM-184): a copy of an element flies on a bent
+// Flights to the header: a copy of an element flies on a bent
 // path to a header icon, and the icon's count bubble bumps when it lands. The path comes from the two elements'
 // getBoundingClientRect, never from fixed pixels. The math is pure, so Node can test it; flyTo touches the page.
 
@@ -149,7 +149,7 @@ export function flyTo({ badge, fromRect, copy, duration, size = null, doc = glob
 
 /**
  * Flies a 48px copy of a product picture (an img, or the "No image available" placeholder) to the header's cart icon:
- * the product page's "Add to cart" and the product card's (SCRUM-184). The flight starts from the picture when part of
+ * the product page's "Add to cart" and the product card's. The flight starts from the picture when part of
  * it is on screen, otherwise from `button`. Returns flyTo's { landed, cancel }, or null when nothing flies.
  */
 export function flyPicture({ picture, button = null, doc = globalThis.document }) {

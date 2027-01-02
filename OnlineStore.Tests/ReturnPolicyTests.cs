@@ -3,7 +3,7 @@ using OnlineStore.Returns;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-89: the 30-day rule counts from the purchase, and the refund is the price paid (discount included).
+// The 30-day rule counts from the purchase, and the refund is the price paid (discount included).
 public class ReturnPolicyTests
 {
     private static readonly DateTime Purchased = new(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc);

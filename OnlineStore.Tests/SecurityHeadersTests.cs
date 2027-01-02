@@ -9,7 +9,7 @@ using OnlineStore.Hosting;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-214: every response carries the security headers, so the shop cannot be embedded in another page.
+// Every response carries the security headers, so the shop cannot be embedded in another page.
 public class SecurityHeadersTests
 {
     [Theory]
@@ -42,7 +42,7 @@ public class SecurityHeadersTests
         Assert.DoesNotContain("script-src 'self' 'unsafe-inline'", policy);
     }
 
-    // SCRUM-260: Print shows the fetched invoice in a frame of our own page. Nothing else may be framed or embedded.
+    // Print shows the fetched invoice in a frame of our own page. Nothing else may be framed or embedded.
     [Fact]
     public void ThePolicy_LetsThePageFrameOnlyItselfAndItsOwnFiles()
     {

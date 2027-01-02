@@ -1,4 +1,4 @@
-// SCRUM-205: the page for an address that no route matches (the catch-all route in App.jsx). It sits inside the normal
+// The page for an address that no route matches (the catch-all route in App.jsx). It sits inside the normal
 // site layout, so the header and footer are there, and gives two ways back: the home page and all products.
 import { Link } from "react-router";
 import "../styles/request-states.css";

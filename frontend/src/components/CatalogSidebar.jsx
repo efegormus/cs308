@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import Button from "./ui/Button.jsx";
 import Input from "./ui/Input.jsx";
 
-// The filter sidebar of /products (SCRUM-165, DESIGN.md Products page), 264px beside the results. Top to bottom:
+// The filter sidebar of /products (DESIGN.md Products page), 264px beside the results. Top to bottom:
 // - Category: "All products" and the categories with their match counts (lib/catalog-sections.js, sidebarCategories);
 //   subcategories are indented, and only under the chosen category's top-level category. Links keep the other filters
 //   and use ?categoryId=<id>; the chosen one has aria-current="page".

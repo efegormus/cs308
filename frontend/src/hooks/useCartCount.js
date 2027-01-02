@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { CART_CHANGED_EVENT, fetchCart } from "../lib/cart-api.js";
 
-// The number of items in the cart, for the header's cart link (SCRUM-123). It loads again when refreshKey changes
+// The number of items in the cart, for the header's cart link. It loads again when refreshKey changes
 // (the header passes the page, the account and the cart merge) and after every cart change on any page.
 // null means "unknown": loading, disabled (staff have no cart) or failed. A failure is never shown as an error;
 // the cart page itself reports cart problems.

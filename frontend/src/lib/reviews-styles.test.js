@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-// SCRUM-137: the reviews section follows the light/dark theme, so reviews.css may only use design-system tokens.
+// The reviews section follows the light/dark theme, so reviews.css may only use design-system tokens.
 const css = readFileSync(new URL("../styles/reviews.css", import.meta.url), "utf8");
 
 test("reviews.css has no fixed colors", () => {
@@ -12,8 +12,8 @@ test("comments and the form are cards that use the theme surface", () => {
   assert.match(css, /\.review-comment \{[^}]*background: var\(--surface\)/);
   assert.match(css, /\.review-form \{[^}]*background: var\(--surface\)/);
 });
-// SCRUM-134: the comment textarea is the shared Input, which takes its colors, border and focus ring from the theme
-// (ui/Input.css), so reviews.css does not style it. SCRUM-185: the rating is five real radio buttons drawn as stars.
+// The comment textarea is the shared Input, which takes its colors, border and focus ring from the theme
+// (ui/Input.css), so reviews.css does not style it. the rating is five real radio buttons drawn as stars.
 test("the comment is the shared Input and the rating a radio group of stars", () => {
   const reviews = readFileSync(new URL("../components/ProductReviews.jsx", import.meta.url), "utf8");
   assert.match(reviews, /<Input multiline label="Comment \(optional\)" id="review-comment"/);

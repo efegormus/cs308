@@ -1,4 +1,4 @@
-// Pure helpers of the shared Modal (SCRUM-134), kept apart so Node can test them without a browser.
+// Pure helpers of the shared Modal, kept apart so Node can test them without a browser.
 
 // Elements that can take focus with Tab. Disabled, hidden and tabindex="-1" elements are left out.
 export const FOCUSABLE = [

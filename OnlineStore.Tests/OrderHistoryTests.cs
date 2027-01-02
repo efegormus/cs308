@@ -5,7 +5,7 @@ using OnlineStore.Purchasing;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-76: the customer's order history (list, ownership, paging, status) without MySQL.
+// The customer's order history (list, ownership, paging, status) without MySQL.
 public class OrderHistoryTests
 {
     private static StoreDbContext NewDb() =>
@@ -163,7 +163,7 @@ public class OrderHistoryTests
         Assert.Equal($"/api/customer/orders/{order.Id}/invoice", summary.InvoiceUrl);
     }
 
-    // SCRUM-89: a delivered order lists its lines with what can still be returned, and the window closes 30 days
+    // A delivered order lists its lines with what can still be returned, and the window closes 30 days
     // after the purchase (not after the delivery).
     [Fact]
     public async Task List_DeliveredOrderShowsReturnableUnitsAndTheReturnDeadline()

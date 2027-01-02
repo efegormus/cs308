@@ -7,7 +7,7 @@ using OnlineStore.Pricing;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-233 evidence: the real SmtpDiscountEmailSender talks to a disposable SMTP server that lives inside the test
+// the real SmtpDiscountEmailSender talks to a disposable SMTP server that lives inside the test
 // (127.0.0.1, random port, no credentials, no real mailbox). The first mail is refused with a transient 451, the
 // retry of the same message is accepted. Nothing leaves the machine and the test needs no database.
 public class WishlistDiscountSmtpTests

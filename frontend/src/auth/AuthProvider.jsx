@@ -29,7 +29,7 @@ async function postLogout(token) {
 
 export function AuthProvider({ children }) {
   const [account, setAccount] = useState(null);
-  const [sessionEnded, setSessionEnded] = useState(false); // True once a private request found the session over (SCRUM-220).
+  const [sessionEnded, setSessionEnded] = useState(false); // True once a private request found the session over.
   const [authReady, setAuthReady] = useState(false); // True after the first /me check, whatever its result.
   const tokenRequest = useRef(null);
   const loginHooks = useRef([]);
@@ -116,7 +116,7 @@ export function AuthProvider({ children }) {
     void refreshCsrf();
   }, [refreshCsrf]);
 
-  // After the customer saves a new name on /profile (SCRUM-103), so the header shows it without a reload.
+  // After the customer saves a new name on /profile, so the header shows it without a reload.
   // Only the name of the same account changes; the server stays the source of the role and the email.
   const renameAccount = useCallback((id, name) => {
     if (typeof name !== "string" || !name) return;

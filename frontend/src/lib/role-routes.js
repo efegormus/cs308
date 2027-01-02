@@ -1,10 +1,9 @@
-// Which page each role lands on after login, and which pages each role may open (SCRUM-130).
+// Which page each role lands on after login, and which pages each role may open.
 // Pure functions with no DOM and no network, so Node can test them. The server still enforces every role itself;
 // this only decides where the browser sends the visitor.
 import { safeReturnUrl } from "./auth-utils.js";
 
-// The page of each role: the customer's account page and the staff panels. SCRUM-125 (dashboards) and
-// SCRUM-124 (admin panel) fill these pages. The signed-in name in the header links here.
+// The page of each role: the customer's account page and the staff panels. The signed-in name in the header links here.
 const ACCOUNT = {
   Customer: "/dashboard",
   ProductManager: "/manage",
@@ -58,7 +57,7 @@ export function landingLabel(role) {
   return LANDING_LABEL[role] ?? null;
 }
 
-// The text of the account menu's first entry (SCRUM-125), the link to accountPath(role).
+// The text of the account menu's first entry, the link to accountPath(role).
 const ACCOUNT_LABEL = {
   Customer: "My account",
   ProductManager: "Management",
@@ -70,7 +69,7 @@ export function accountLabel(role) {
   return ACCOUNT_LABEL[role] ?? null;
 }
 
-// SCRUM-243: how the "No access" page names a role.
+// How the "No access" page names a role.
 const ROLE_NAME = {
   Customer: "customer",
   ProductManager: "product manager",
@@ -133,8 +132,8 @@ export function roleLinks(role) {
 }
 
 /**
- * The entries of the header's account menu (SCRUM-164), before "Sign out": [path, label]. A customer gets My orders,
- * Wishlist and Profile, and "My account", the role's own page (accountPath). Profile opens /profile (SCRUM-220). Staff keep the entries the menu had before: their panel
+ * The entries of the header's account menu, before "Sign out": [path, label]. A customer gets My orders,
+ * Wishlist and Profile, and "My account", the role's own page (accountPath). Profile opens /profile. Staff keep the entries the menu had before: their panel
  * and their shortcuts. A page the role may not open is never offered, and an unknown role gets none.
  */
 export function accountMenuLinks(role) {
@@ -157,14 +156,14 @@ export function canUseCart(role) {
 }
 
 /**
- * The text links in the header next to the account area (SCRUM-123). The logo is the home link, categories have
+ * The text links in the header next to the account area. The logo is the home link, categories have
  * their own bar and checkout starts from the cart. Staff operations live in the management panel.
  */
 export function headerLinks() {
   return [];
 }
 
-/** The footer links (SCRUM-123). Cart and Orders only for guests and customers; a guest is asked to log in for Orders. */
+/** The footer links. Cart and Orders only for guests and customers; a guest is asked to log in for Orders. */
 export function footerLinks(role) {
   return [["/products", "Products"], ...(canUseCart(role) ? [["/cart", "Cart"], ["/orders", "Orders"]] : [])];
 }

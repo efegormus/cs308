@@ -1,6 +1,6 @@
 /* The catalog base (DESIGN.md; tokens in design-system.css). Everything is scoped to .catalog-page, which the /products,
    product, wishlist, cart and purchase pages carry, so it cannot reach the login page. The page type is Open Sans
-   (body-md) with Poppins headings (SCRUM-134); colors only from tokens. */
+   (body-md) with Poppins headings; colors only from tokens. */
 .catalog-page { color: var(--fg); background: var(--bg); font: var(--type-body-md); }
 :root[data-theme="dark"] .catalog-page { color-scheme: dark; }
 .catalog-page, .catalog-page * { box-sizing: border-box; }
@@ -13,7 +13,7 @@
 .catalog-page main { max-width: var(--catalog-max); margin: auto; padding: 40px var(--space-xl); min-height: 75vh; }
 .catalog-page h1 { margin: 0 0 var(--space-sm); font: var(--type-heading-lg); }
 .catalog-page .intro, .catalog-page .category-description { color: var(--muted); }
-/* The All products page (SCRUM-165, DESIGN.md Products page): breadcrumb, heading, status line and chips, then the
+/* The All products page (DESIGN.md Products page): breadcrumb, heading, status line and chips, then the
    264px filter sidebar beside the category sections. Up to 768px the sidebar sits above the sections. Every link,
    field and button is 44px high. */
 .catalog-page { --catalog-sidebar-width: 264px; }
@@ -33,10 +33,10 @@
 .catalog-page .catalog-breadcrumb a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .catalog-page .catalog-breadcrumb [aria-current="page"] { color: var(--fg); font-weight: 600; padding-block: 10px; }
 .catalog-page h1 { overflow-wrap: anywhere; }
-/* Search results heading (SCRUM-165): the quoted query bold, "search results" in normal weight. */
+/* Search results heading: the quoted query bold, "search results" in normal weight. */
 .catalog-page .catalog-search-title { font-weight: 400; }
 .catalog-page .catalog-search-title strong { font-weight: 600; }
-/* The status line repeats what was searched ("No results for “…”."), so a long word must wrap and never widen the page (SCRUM-208). */
+/* The status line repeats what was searched ("No results for “…”."), so a long word must wrap and never widen the page. */
 .catalog-page .catalog-status { margin: 0; font: var(--type-body-sm); color: var(--muted); overflow-wrap: anywhere; }
 .catalog-page .catalog-chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: var(--space-md) 0 0; padding: 0;
   list-style: none; }
@@ -119,15 +119,15 @@
 .catalog-page .out-of-stock { color: var(--danger); }
 @media (max-width: 480px) { .catalog-page main { padding: var(--space-xxl) var(--space-md); } }
 
-/* Product grid and product card on /products (SCRUM-123, DESIGN.md Product card). The frame (16px corners, 20px
+/* Product grid and product card on /products (DESIGN.md Product card). The frame (16px corners, 20px
    padding, --shadow-product, --surface) comes from ui/Card. Beside the sidebar: 3 columns, 2 up to 1024px, 1 up to
-   480px (SCRUM-165). */
+   480px. */
 .catalog-page .product-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg);
   margin: 0; padding: 0; list-style: none; }
 @media (max-width: 1024px) { .catalog-page .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .catalog-page .product-grid { grid-template-columns: minmax(0, 1fr); } }
 .catalog-page .product-card { position: relative; height: 100%; overflow-wrap: anywhere; }
-/* SCRUM-143: the discount badge on the image corner (ProductCard showDiscount). */
+/* The discount badge on the image corner (ProductCard showDiscount). */
 .catalog-page .product-card-badge { position: absolute; top: calc(var(--space-lg) + var(--space-xs)); left: calc(var(--space-lg) + var(--space-xs)); z-index: 1; }
 .catalog-page .product-card .product-image, .catalog-page .product-card .image-placeholder {
   height: auto; aspect-ratio: 1 / 1; border-radius: var(--radius-tile); background: var(--bg); }
@@ -153,12 +153,12 @@
 .catalog-page .product-card-actions { display: flex; gap: var(--space-xs); margin-top: var(--space-md); }
 .catalog-page .product-card-actions .ui-button { flex: 1; }
 
-/* SCRUM-126: rating line on the product card */
+/* Rating line on the product card */
 .catalog-page .product-card .product-rating { display: flex; align-items: center; gap: var(--space-xs, 8px); margin: 0; font: var(--type-caption); color: var(--muted); }
-.catalog-page .product-card .product-rating .review-stars { font-size: 16px; color: var(--star); } /* SCRUM-184: the page's gold */
+.catalog-page .product-card .product-rating .review-stars { font-size: 16px; color: var(--star); } /* the page's gold */
 .catalog-page .product-card .product-rating--none { font-style: normal; }
 
-/* SCRUM-176: catalog visual polish, design option A (clean and calm). Tokens only; the motion stops for
+/* Catalog visual polish, design option A (clean and calm). Tokens only; the motion stops for
    prefers-reduced-motion. Section header: a thin rule with a short accent mark under the name. */
 .catalog-page .category-section-header { position: relative; padding-bottom: var(--space-sm); border-bottom: 1px solid var(--line); }
 .catalog-page .category-section-header::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 48px; height: 3px;
@@ -195,7 +195,7 @@
 .catalog-page .product-card--skeleton .skeleton-bar--title { width: 70%; }
 .catalog-page .skeleton-bar--price { width: 35%; height: 22px; }
 
-/* SCRUM-184: the wishlist heart on the picture's top right (ProductCardHeart). A 44px touch target holds a 40px disc of
+/* The wishlist heart on the picture's top right (ProductCardHeart). A 44px touch target holds a 40px disc of
    see-through --header; the outline is --header-fg and the saved heart fills with --heart. .card-heart is display:
    contents, so the button and the note are placed in .product-media, which keeps the card's height. */
 .catalog-page .card-heart { display: contents; }

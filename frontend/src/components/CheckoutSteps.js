@@ -1,4 +1,4 @@
-// The three steps of buying: cart, checkout and confirmation (SCRUM-182; DESIGN.md, Cart and checkout). Plain
+// The three steps of buying: cart, checkout and confirmation (DESIGN.md, Cart and checkout). Plain
 // JavaScript React elements keep it testable with the Node runner; styles/checkout-steps.css is loaded by the pages.
 import { createElement as h } from "react";
 

@@ -1,5 +1,4 @@
-// Client and chart geometry for the revenue / cost / profit chart (SCRUM-87, redrawn as a stacked area chart in
-// SCRUM-172; API: docs/profit-report-api.md, SCRUM-152). Pure, so Node can test it. Responses are checked before they
+// Client and chart geometry for the revenue / cost / profit chart (docs/profit-report-api.md). Pure, so Node can test it. Responses are checked before they
 // are drawn; nothing from an error body is forwarded.
 import { formatDay, formatMoney, formatShortDay, utcDay } from "./admin-format.js";
 const text = value => typeof value === "string";
@@ -184,7 +183,7 @@ export function labelHidden(labelX, crosshairX, reach = 55) {
   return crosshairX !== null && Math.abs(labelX - crosshairX) < reach;
 }
 
-/** Writes a report day: "28.11", or "28.11.2026" when the report runs over a new year and the year is not clear (SCRUM-249). */
+/** Writes a report day: "28.11", or "28.11.2026" when the report runs over a new year and the year is not clear. */
 export function dayLabels(days) {
   const format = days.length && days[0].date.slice(0, 4) !== days[days.length - 1].date.slice(0, 4) ? formatDay : formatShortDay;
   return date => format(utcDay(date), "UTC");
@@ -221,7 +220,7 @@ export function labelledDays(count, limit = 6) {
   return indexes;
 }
 
-/** Fewer days with sales than this and a line or area chart is one spike, not a trend (SCRUM-191). */
+/** Fewer days with sales than this and a line or area chart is one spike, not a trend. */
 export const MIN_TREND_DAYS = 3;
 
 /** How many days of the period had any sales. */

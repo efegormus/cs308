@@ -18,7 +18,7 @@ public record ProductListItemDto(
     string? BrandName = null,
     decimal? ListPrice = null,
     decimal? DiscountRate = null,
-    // SCRUM-126: the public average of all ratings (null when nobody rated yet) and how many there are.
+    // The public average of all ratings (null when nobody rated yet) and how many there are.
     // Filled for GET /api/products by ProductRatings.AttachAsync; other responses leave the defaults.
     double? AverageRating = null,
     int RatingCount = 0,

@@ -4,7 +4,7 @@ import { loginHref } from "../lib/auth-utils.js";
 import NoAccess from "./NoAccess.jsx";
 import { ErrorState, LoadingState } from "./RequestStates.js";
 
-// heading: "h2" on a page that shows its own title above this, so the "No access" heading sits under it (SCRUM-243).
+// heading: "h2" on a page that shows its own title above this, so the "No access" heading sits under it.
 export default function PurchaseAccess({ role, heading = "h1", children }) {
   const { account, authReady, cartMergeError, restoreGuestCart, cartMergeBusy } = useAuth();
   const location = useLocation();

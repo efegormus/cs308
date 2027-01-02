@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-// SCRUM-180: the order card has a bar with the total on the left and every action on the right.
+// The order card has a bar with the total on the left and every action on the right.
 const css = readFileSync(new URL("../styles/orders.css", import.meta.url), "utf8");
 const page = readFileSync(new URL("../pages/OrdersPage.jsx", import.meta.url), "utf8");
 

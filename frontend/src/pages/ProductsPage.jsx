@@ -23,7 +23,7 @@ const withQuery = params => {
 // The filters "Clear filters" removes. The search stays: the header's × clears it.
 const SIDEBAR_FILTERS = ["categoryId", "brandId", "minPrice", "maxPrice", "inStock", "sort", "order"];
 
-// All products (SCRUM-165, DESIGN.md Products page): the filter sidebar on the left, the category sections on the
+// All products (DESIGN.md Products page): the filter sidebar on the left, the category sections on the
 // right. The URL holds the filters (?categoryId, brandId, minPrice, maxPrice, inStock, search); each section's sort and
 // "View all" are page state. Changing the category or "In stock only" sends no request: the page loads every product
 // matching the search, brand and price once and builds the sections itself (lib/catalog-sections.js).
@@ -34,7 +34,7 @@ export default function ProductsPage() {
   const {
     search: searchText, categoryId, brandId: brandIdText, minPrice: minPriceText, maxPrice: maxPriceText, inStock
   } = catalogFiltersFromSearchParams(searchParams);
-  // A brand or price typed into the address that the page's own controls would refuse (-1, abc) is ignored (SCRUM-202).
+  // A brand or price typed into the address that the page's own controls would refuse (-1, abc) is ignored.
   const brandId = brandIdFromUrl(brandIdText);
   const search = searchFromUrl(searchText);
   const { minPrice, maxPrice } = priceBoundsFromUrl(minPriceText, maxPriceText);
@@ -115,7 +115,7 @@ export default function ProductsPage() {
           ? <h1 className="catalog-search-title"><strong>“{heading.query}”</strong> search results</h1>
           : <h1>{heading.title}</h1>}
         <p id="catalog-status" className="catalog-status" role="status" aria-live="polite">{message}</p>
-        {/* The hint belongs directly under "No results for …", before the filters (SCRUM-221): on a narrow screen the filters come first in the results column. */}
+        {/* The hint belongs directly under "No results for …", before the filters: on a narrow screen the filters come first in the results column. */}
         {empty && (
           <p className="empty-hint">
             {noMatch ? noMatch.hint : "Try a different word, a wider price range or another category, or clear the filters to see everything."}

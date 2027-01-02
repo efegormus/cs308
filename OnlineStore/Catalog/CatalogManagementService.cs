@@ -7,7 +7,7 @@ using OnlineStore.Purchasing;
 
 namespace OnlineStore.Catalog;
 
-// SCRUM-77: the product manager creates, edits and removes products and categories.
+// The product manager creates, edits and removes products and categories.
 // "Remove" keeps history safe. A product that was ever sold stays in old orders, so deleting a product takes it off
 // sale (IsActive = false) and an edit can put it back. A category is only deleted when it is empty.
 public sealed class CatalogManagementService(StoreDbContext db, TimeProvider clock)
@@ -112,7 +112,7 @@ public sealed class CatalogManagementService(StoreDbContext db, TimeProvider clo
         var sku = input.Sku!.Trim();
         if (await db.Products.AnyAsync(p => p.Id != id && p.Sku == sku, ct)) throw new PurchaseException(409, "This SKU is already used.");
         var now = Now();
-        // The stock count is not edited here (SCRUM-78). Past orders keep their own name and price snapshots.
+        // The stock count is not edited here. Past orders keep their own name and price snapshots.
         product.Sku = sku; product.Name = input.Name!.Trim(); product.CategoryId = input.CategoryId!.Value;
         product.BrandId = input.BrandId; product.Model = input.Model!.Trim(); product.SerialNumber = input.SerialNumber!.Trim();
         product.Description = input.Description!.Trim(); product.Price = input.Price!.Value;
@@ -138,7 +138,7 @@ public sealed class CatalogManagementService(StoreDbContext db, TimeProvider clo
         return await ProductViews(db.Products.AsNoTracking().Where(p => p.Id == id)).SingleAsync(ct);
     }
 
-    // ---- stock (SCRUM-78) ----
+    // ---- stock ----
 
     // Sets the stock count of one product, but only while it is still the count the manager saw. The check and the write
     // are one UPDATE, so a customer buying at the same moment is never overwritten: the loser gets 409 and the

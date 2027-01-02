@@ -29,7 +29,7 @@ public static class ReviewEndpoints
             return Results.Json(result.Review, statusCode: result.Created ? 201 : 200);
         }).AddEndpointFilter<CsrfFilter>();
 
-        // SCRUM-81: the product manager's moderation queue. Only this role reaches the group.
+        // The product manager's moderation queue. Only this role reaches the group.
         var moderation = app.MapProductManagerApi().AddEndpointFilter<PurchaseErrorFilter>();
         moderation.MapGet("/comments", async (string? status, long? afterId, ModerationService service,
             CancellationToken ct) => Results.Ok(await service.ListAsync(status, afterId ?? 0, ct)));

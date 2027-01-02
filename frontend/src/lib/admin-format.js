@@ -1,4 +1,4 @@
-// The one money format and the one date format of the site (SCRUM-213), shared by the customer pages, the admin panels
+// The one money format and the one date format of the site, shared by the customer pages, the admin panels
 // and the invoice PDF (backend InvoiceDocument uses the same shapes). Pure, so Node can test it.
 //   money: Turkish lira with kuruş and tr-TR grouping, "₺1.050,00"
 //   date:  day.month.year, "07.12.2026"; date and time: "07.12.2026 21:03" (24-hour, no seconds)

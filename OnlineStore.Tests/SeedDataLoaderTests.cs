@@ -122,7 +122,7 @@ public class SeedDataLoaderTests
         Assert.Empty((await SeedDataLoader.PlanSyncAsync(check, next)).Deactivated);
     }
 
-    // SCRUM-261: older seeds named distributors "Catalog distributor N" and kept the real name as contact text.
+    // Older seeds named distributors "Catalog distributor N" and kept the real name as contact text.
     [Fact]
     public async Task Sync_GivesGeneratedDistributorsTheirRealNameOnceAndKeepsManagerNames()
     {

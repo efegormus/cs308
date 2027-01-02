@@ -1,4 +1,4 @@
-// Numbers for the cart order summary (SCRUM-182). Prices come from GET /api/cart; nothing is sent back.
+// Numbers for the cart order summary. Prices come from GET /api/cart; nothing is sent back.
 import { hasDiscount } from "./pricing.js";
 
 const cents = value => Math.round(value * 100);

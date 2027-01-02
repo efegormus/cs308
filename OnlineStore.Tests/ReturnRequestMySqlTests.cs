@@ -5,7 +5,7 @@ using OnlineStore.Returns;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-89 on real MySQL: a delivered product can be asked back within 30 days of the purchase, for at most the
+// MySQL integration — a delivered product can be asked back within 30 days of the purchase, for at most the
 // delivered units, and the request lands in the sales manager's queue with the price that was paid.
 [Collection("MySql")]
 public class ReturnRequestMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixture>

@@ -18,12 +18,12 @@ function useReducedMotion() {
   return reduced;
 }
 
-// The header search (SCRUM-164, DESIGN.md Header > Search). Submitting works as before: the parent opens
+// The header search (DESIGN.md Header > Search). Submitting works as before: the parent opens
 // /products?search=<text>. While the field is empty and not focused, a hint types search terms over it ("Search
 // iPhone 16"); it is aria-hidden and the real placeholder stays for screen readers. Focus or text stops and hides it;
 // it goes on from where it was when the field is empty and blurred again. With reduced motion it shows one term and
 // does not move. Ctrl+K (Cmd+K on a Mac) focuses the field from anywhere on the page.
-// Results change only on submit (the button or Enter), never while typing (SCRUM-165). While the field has text, a 44px
+// Results change only on submit (the button or Enter), never while typing. While the field has text, a 44px
 // × button (aria-label "Clear search") empties it, calls onClear and puts the focus back in the field.
 export default function HeaderSearch({ value, onChange, onSubmit, onClear, terms }) {
   const inputRef = useRef(null);

@@ -1,4 +1,4 @@
-// Files in the support chat (SCRUM-236). The server decides what is accepted (docs/support-chat.md: PDF, PNG, JPEG, GIF, WebP,
+// Files in the support chat. The server decides what is accepted (docs/support-chat.md: PDF, PNG, JPEG, GIF, WebP,
 // MP4 and WebM up to 10 MiB, MIME + extension + signature); the checks here only save an upload that would be refused, and
 // the sentences are written here, never taken from the server.
 import { ChatError } from "./chat-api.js";

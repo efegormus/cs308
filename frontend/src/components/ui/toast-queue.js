@@ -1,4 +1,4 @@
-// Pure state of the shared Toast (SCRUM-134), kept apart so Node can test it without a browser.
+// Pure state of the shared Toast, kept apart so Node can test it without a browser.
 
 export const TOAST_DURATION = 5000;
 export const TOAST_LIMIT = 3;

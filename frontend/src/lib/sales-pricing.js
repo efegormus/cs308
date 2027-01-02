@@ -1,4 +1,4 @@
-// Logic of the sales manager's pricing and discount screen (SCRUM-156). Pure, so Node can test it.
+// Logic of the sales manager's pricing and discount screen. Pure, so Node can test it.
 // The server decides everything that counts (docs/sales-pricing-api.md); this only validates and previews.
 
 export const MAX_PRICE = 9_999_999.99;

@@ -1,4 +1,4 @@
-// The customer dashboard shows only the newest orders (SCRUM-125); the full history is the orders page.
+// The customer dashboard shows only the newest orders; the full history is the orders page.
 export const RECENT_ORDER_COUNT = 3;
 
 /** The newest orders first, at most `limit` of them. The input is not changed. */

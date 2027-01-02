@@ -4,11 +4,11 @@ import { formatKpi, startCountUp } from "../../lib/count-up.js";
 import { MOTION, reducedMotion } from "../../lib/motion.js";
 import { changeNote, changeSpeech, changeText, changeTone, sparklinePath } from "../../lib/sales-overview.js";
 
-// One KPI card (SCRUM-124). Card `index` rises in index × kpiStagger ms after the first, and its value counts from 0
+// One KPI card. Card `index` rises in index × kpiStagger ms after the first, and its value counts from 0
 // once the card starts to rise. Reduced motion shows the final value at once. Screen readers get the final value only:
 // the counting number is aria-hidden. A value of null (not loaded yet, or its request failed) shows "—".
 //
-// The sales Overview (SCRUM-172) adds: an icon in a tinted box (`icon`, colored by `color`, a token name), a badge
+// The sales Overview adds: an icon in a tinted box (`icon`, colored by `color`, a token name), a badge
 // with the change against the previous period (`change`, with `higherIsBad` for refunds and `days` for its wording),
 // a sparkline of the daily values (`trend`, only where the data is daily) and `hero` for the corner glow.
 export default function KpiCard({ label, value, kind = "count", hint, index = 0, icon, color = "accent", change, higherIsBad, days, trend, hero }) {

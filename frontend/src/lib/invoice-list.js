@@ -1,4 +1,4 @@
-// The sales manager's invoice list between two days, one page at a time (SCRUM-86, SCRUM-153; API: GET /api/sales/invoices, docs/invoices.md).
+// The sales manager's invoice list between two days, one page at a time (API: GET /api/sales/invoices, docs/invoices.md).
 // Pure apart from fetch, so Node can test it. The manager picks calendar days in their own time zone; the API gets the
 // half-open range [first day 00:00, the day after the last day 00:00) as UTC timestamps.
 import { dayKey } from "./admin-format.js";
@@ -41,7 +41,7 @@ export async function fetchInvoicePdf(orderId, { inline = false, signal } = {}) 
   return fetchInvoiceFile(`${invoicePdfUrl(orderId)}${inline ? "?inline=true" : ""}`, orderId, { signal });
 }
 
-/** What the sales manager reads under the row when its PDF cannot be opened (SCRUM-260). */
+/** What the sales manager reads under the row when its PDF cannot be opened. */
 export function invoicePdfError(error, invoiceNumber) {
   return invoiceFileError(error, {
     missing: `The PDF of invoice ${invoiceNumber} was not found. Reload the page and try again.`,

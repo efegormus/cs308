@@ -6,7 +6,7 @@ using OnlineStore.Pricing;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-83: a new product (price 0) stays hidden from shoppers until the sales manager sets a price.
+// A new product (price 0) stays hidden from shoppers until the sales manager sets a price.
 public class UnpricedProductTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);

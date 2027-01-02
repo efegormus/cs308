@@ -1,7 +1,7 @@
-/* The product page (SCRUM-110), /product?id=… Scoped to .product-page; colors only from tokens (DESIGN.md).
+/* The product page, /product?id=… Scoped to .product-page; colors only from tokens (DESIGN.md).
    The page also carries .catalog-page (products.css, loaded later), so the rules start with .product-page
    .product-detail to win over its .catalog-page .price and image rules.
-   SCRUM-185: a hero band (soft gradient) with the gallery and the details side by side, "At a glance" under it, then
+   a hero band (soft gradient) with the gallery and the details side by side, "At a glance" under it, then
    "Technical details" next to the reviews; one column up to 768px. The motion timings come from productMotionVars()
    (lib/product-motion.js) on .product-detail; reduced motion turns every animation off at the end of this file. */
 .route-page.product-page { font: var(--type-body-md); }
@@ -32,7 +32,7 @@
 }
 
 /* Gallery: a square picture with round corners, the stock badge on its top left, and a 4-column strip under it
-   (SCRUM-197's thumbnails; the one shown has an --accent edge). */
+   (thumbnails; the one shown has an --accent edge). */
 .product-page .product-detail .product-gallery { display: grid; gap: var(--space-sm); align-content: start; }
 .product-page .product-detail .product-image-frame {
   position: relative; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius-product);

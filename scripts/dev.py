@@ -68,7 +68,7 @@ def run(command, env):
     if executable is None:
         raise ValueError(f"Required executable not found: {command[0]}. See docs/local-development.md.")
     # Start the file that which() found, not the bare name. On Windows npm is npm.cmd and CreateProcess does not
-    # search PATHEXT, so the bare name "npm" cannot be started although which() finds it (SCRUM-129).
+    # search PATHEXT, so the bare name "npm" cannot be started although which() finds it.
     # Secrets are passed through the child environment, never command-line arguments.
     try:
         subprocess.run([executable, *command[1:]], cwd=ROOT, env=env, check=True)

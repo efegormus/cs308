@@ -18,8 +18,8 @@ public static class ProductEndpoints
         // Public (guests can browse).
         // GET /api/products                       -> all active products
         // GET /api/products?categoryId=1          -> only that category
-        // GET /api/products?search=pixel          -> name or description contains the text (SCRUM-50)
-        // GET /api/products?sort=price&order=desc -> sorted by price or popularity (SCRUM-51)
+        // GET /api/products?search=pixel          -> name or description contains the text
+        // GET /api/products?sort=price&order=desc -> sorted by price or popularity
         // Supplying page or pageSize opts in to a paged response; no parameters retains the array contract.
         // Out-of-stock products are included; the UI blocks adding them to the cart.
         app.MapGet("/api/products", async (
@@ -147,7 +147,7 @@ public static class ProductEndpoints
             }
         }).AllowAnonymous();
 
-        // Public: one product for the detail page (SCRUM-45, section 5.1 of the API contract).
+        // Public: one product for the detail page (section 5.1 of the API contract).
         // Unknown or inactive product -> 404. Out-of-stock products are returned (inStock = false).
         // A non-integer id does not match the {id:long} route, so the framework answers 404.
         app.MapGet("/api/products/{id:long}", async (

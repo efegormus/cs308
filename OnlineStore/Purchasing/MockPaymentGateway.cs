@@ -2,7 +2,7 @@ namespace OnlineStore.Purchasing;
 
 public sealed record MockPaymentResult(bool Approved, string? Reference);
 
-// SCRUM-73 can replace this registration without changing the checkout transaction.
+// The payment gateway can be replaced without changing the checkout transaction.
 // This gateway is deliberately local and deterministic: no money is moved.
 public interface ICheckoutPaymentGateway
 {

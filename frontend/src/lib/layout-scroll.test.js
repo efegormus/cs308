@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const layout = readFileSync(new URL("../styles/layout.css", import.meta.url), "utf8");
 
-// SCRUM-266: the sticky header needs the scroll padding for anchor jumps, but a focused control inside the header must not
+// The sticky header needs the scroll padding for anchor jumps, but a focused control inside the header must not
 // be scrolled for: typing in the header search used to move the page up by about 50 px with every letter.
 test("anchor jumps keep their scroll padding below the sticky header", () => {
   assert.match(layout, /html \{ scroll-padding-top: var\(--header-height\); \}/);

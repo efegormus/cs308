@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { heartDisabled, heartLabel, heartRole, wishlistErrorText } from "./wishlist-heart.js";
 
-// SCRUM-184: the states of the card's heart (and the product page's, which shares them).
+// The states of the card's heart (and the product page's, which shares them).
 test("the heart knows guests, customers and staff once the account is known", () => {
   assert.equal(heartRole(null, false), "pending");
   assert.equal(heartRole({ role: "Customer" }, false), "pending");

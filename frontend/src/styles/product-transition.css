@@ -1,4 +1,4 @@
-/* The calm move from a product card to its product page (SCRUM-184, DESIGN.md Product card). Only under
+/* The calm move from a product card to its product page (DESIGN.md Product card). Only under
    html.product-transition, which lib/product-transition.js sets at a plain click (never with reduced motion or without
    the View Transitions API) and removes when the page's items have risen. The numbers are PRODUCT_TRANSITION's; a test
    compares them.

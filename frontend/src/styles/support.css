@@ -1,4 +1,4 @@
-/* The support agent workspace at /support (SCRUM-229, SCRUM-237). Scoped to .support-page; colors and type only from
+/* The support agent workspace at /support. Scoped to .support-page; colors and type only from
    tokens (DESIGN.md). Three columns on a wide screen (queue, chat, customer), one column under 900px. */
 .support-page .support-title { margin: var(--space-md) 0 var(--space-lg); font: var(--type-heading-lg); }
 .support-page .support-layout {

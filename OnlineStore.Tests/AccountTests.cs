@@ -168,7 +168,7 @@ public class AccountTests
         Assert.Contains("password", body);
     }
 
-    // SCRUM-203: the server checks the TC kimlik number and the email's domain, not only the browser form.
+    // The server checks the TC kimlik number and the email's domain, not only the browser form.
     [Theory]
     [InlineData("abc")]
     [InlineData("12345")]
@@ -419,7 +419,7 @@ public class AccountTests
     }
 
 
-    // SCRUM-192: "nobody is logged in" is a normal answer of the page's session check, not an error, so it is 200 with the
+    // "nobody is logged in" is a normal answer of the page's session check, not an error, so it is 200 with the
     // JSON value null. A browser prints every 401 in the console, whatever the page does with it.
     private static async Task AssertNoSessionAsync(HttpResponseMessage response)
     {

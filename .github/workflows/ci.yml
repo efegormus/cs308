@@ -1,4 +1,4 @@
-# Continuous integration for pull requests and for pushes to main (SCRUM-59, extended by SCRUM-106).
+# Continuous integration for pull requests and for pushes to main.
 # Jobs run in parallel. See docs/ci.md for what each one checks, which ones are required
 # and how to run the same commands locally.
 name: CI
@@ -251,7 +251,7 @@ jobs:
       - name: Verify that no route scrolls sideways
         run: python3 scripts/verify_responsive_browser.py --url http://127.0.0.1:5200
 
-      # SCRUM-243: every role and a guest against every protected page, /manage section and API role group.
+      # Every role and a guest against every protected page, /manage section and API role group.
       - name: Verify role access
         run: python3 scripts/verify_roles_browser.py --url http://127.0.0.1:5200
 
@@ -278,7 +278,7 @@ jobs:
         with:
           node-version: 22
 
-      # SCRUM-112: the React app in frontend/ (SCRUM-107). npm ci installs exactly what package-lock.json lists.
+      # The React app in frontend/. npm ci installs exactly what package-lock.json lists.
       - name: Install React dependencies
         working-directory: frontend
         run: npm ci

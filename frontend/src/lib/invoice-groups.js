@@ -1,4 +1,4 @@
-// Invoices grouped by day for the sales manager's Invoices screen (SCRUM-172). Pure, so Node can test it.
+// Invoices grouped by day for the sales manager's Invoices screen. Pure, so Node can test it.
 // A day is the manager's own calendar day (the browser's time zone, the same as the times shown on each row);
 // tests pass a time zone. The input order is kept: the dashboard lists invoices newest first.
 import { dayKey, formatDay } from "./admin-format.js";

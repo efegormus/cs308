@@ -19,7 +19,7 @@ public sealed record AddCartItemRequest(long ProductId, int Quantity);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SetCartItemQuantityRequest(int Quantity);
 
-// Shopping cart API (SCRUM-49). Guests and customers use the same routes:
+// Shopping cart API. Guests and customers use the same routes:
 // a customer's cart belongs to the account, a guest's cart is found through a random token
 // kept in an HttpOnly cookie (only its SHA-256 hash is stored in the database).
 public static class CartEndpoints

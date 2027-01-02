@@ -31,8 +31,8 @@ function SelectAll({ state, onChange }) {
     aria-label="Select all products shown" />;
 }
 
-// The sales manager's pricing screen (SCRUM-156; API: docs/sales-pricing-api.md), laid out as a work list in
-// SCRUM-172: a "Needs a price" / "All products" switch and a search, a table whose prices are edited in place (the
+// The sales manager's pricing screen (API: docs/sales-pricing-api.md), laid out as a work list in
+// A "Needs a price" / "All products" switch and a search, a table whose prices are edited in place (the
 // pencil; products with no price have the box open), and a bulk bar once products are ticked, whose "Create discount"
 // opens a side sheet with the form and a live preview. Running discounts are listed and cancelled on Discounts. The
 // server checks everything again: a row changes only after the server answered, and a write is never retried by itself.

@@ -43,7 +43,7 @@ export function stockStatus(stockQuantity) {
   return { inStock, text: inStock ? "In stock" : "Out of stock" };
 }
 
-// SCRUM-176: the tone of the stock pill, "out", "low" (1 to the dashboard's low-stock threshold) or "in". Anything that is
+// The tone of the stock pill, "out", "low" (1 to the dashboard's low-stock threshold) or "in". Anything that is
 // not a count above 0 is "out", the same as stockStatus. The card shows the tone, never the count.
 export function stockTone(stockQuantity) {
   if (!Number.isFinite(stockQuantity) || stockQuantity <= 0) return "out";
@@ -64,7 +64,7 @@ export function specRow(product) {
   return firstLine ? { kind: "description", text: firstLine } : null;
 }
 
-// SCRUM-126: the rating line of a product card. The API sends averageRating (null when nobody rated) and ratingCount.
+// The rating line of a product card. The API sends averageRating (null when nobody rated) and ratingCount.
 // Returns null for data that is not a sane rating, so the card shows "No ratings yet" instead of a wrong number.
 export function ratingSummary(product) {
   const average = product?.averageRating;

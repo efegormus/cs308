@@ -1,8 +1,8 @@
-// Why a checkout request failed, and what to tell the shopper (SCRUM-206).
+// Why a checkout request failed, and what to tell the shopper.
 // The API explains a 409 (or a 400 for the card) only in a ProblemDetails title. The title is compared here and never
 // shown: the messages below are owned by the frontend, so server text can change without leaking into the page.
 
-// The checkout's 409 for a legacy account without tax ID or address (CheckoutService.ValidateCustomer, SCRUM-103).
+// The checkout's 409 for a legacy account without tax ID or address (CheckoutService.ValidateCustomer).
 export const PROFILE_INCOMPLETE_TITLE = "Complete your customer profile before checkout.";
 
 const conflictReasons = new Map([

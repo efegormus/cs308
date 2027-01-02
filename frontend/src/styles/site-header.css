@@ -1,4 +1,4 @@
-/* The Siesta header (SCRUM-164). Tokens: design-system.css; rules: DESIGN.md, Header. Every rule starts with
+/* The Siesta header. Tokens: design-system.css; rules: DESIGN.md, Header. Every rule starts with
    .site-header (or .site-header-scrim, which lives in <body>), because all CSS files load at once.
    One dark row, sticky at the top: logo, Categories, search, then wishlist, account and cart. 72px, 56px while the
    visitor scrolls down. The <header> keeps its 72px in the page flow and only the bar inside it shrinks, so the page
@@ -172,7 +172,7 @@
   border: 1px solid var(--header-line); border-radius: var(--radius-field); color: var(--header-fg-soft);
   font: var(--type-caption); white-space: nowrap;
 }
-/* The × button (SCRUM-165): 44px inside the right end of the field, only while it has text. The browser's own clear
+/* The × button: 44px inside the right end of the field, only while it has text. The browser's own clear
    button of type="search" is hidden, so there is one. */
 .site-header .site-search .ui-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .site-header .site-search.has-text .ui-input { padding-right: var(--touch-target); }
@@ -212,7 +212,7 @@
   position: absolute; top: 2px; right: 0; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--radius-full);
   background: var(--header-accent); color: var(--header); font: var(--type-caption); line-height: 20px; text-align: center;
 }
-/* SCRUM-196: the wishlist count bumps when it changes (not on the first load); SCRUM-185: both bubbles bump when a
+/* The wishlist count bumps when it changes (not on the first load); both bubbles bump when a
    flight from the product page lands on them. Reduced motion turns it off below. */
 .site-header :is(.site-wishlist-count, .site-cart-count).is-bumping { animation: site-header-badge-bump 420ms var(--ease-standard); }
 @keyframes site-header-badge-bump {

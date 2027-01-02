@@ -1,4 +1,4 @@
-/* The site footer (SCRUM-123). Tokens: design-system.css; rules: DESIGN.md, Footer. Footer links use --footer-fg
+/* The site footer. Tokens: design-system.css; rules: DESIGN.md, Footer. Footer links use --footer-fg
    with rounded hover surfaces; --link is too dark on --footer. */
 .site-footer, .site-footer * { box-sizing: border-box; }
 .site-footer { background: var(--footer); color: var(--footer-fg); font: var(--type-body-sm); padding: var(--space-xl) var(--space-md); }
@@ -17,7 +17,7 @@
 .site-footer a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .site-footer .site-footer-legal { color: var(--footer-fg-soft); }
 
-/* SCRUM-254: the round chat launcher floats over the bottom right corner (44px + 16px margins), so on a phone the footer
+/* The round chat launcher floats over the bottom right corner (44px + 16px margins), so on a phone the footer
    keeps that much room under its last line and the launcher never covers a footer link or the copyright line. */
 @media (max-width: 480px) {
   .site-footer { padding-bottom: calc(var(--touch-target) + 2 * var(--space-md)); }

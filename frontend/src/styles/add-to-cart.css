@@ -1,11 +1,11 @@
-/* The "Add to cart" box of the product page (SCRUM-70). The quantity is the shared Input, the action the shared Button
+/* The "Add to cart" box of the product page. The quantity is the shared Input, the action the shared Button
    ("Out of stock" is the unavailable Button). Colors only from tokens.
-   SCRUM-185: [− quantity +] as one pill, then the button, which takes the rest of the row. */
+   [− quantity +] as one pill, then the button, which takes the rest of the row. */
 .add-to-cart { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin: 0; min-width: 0; }
 .add-to-cart-button { display: flex; flex: 1 1 160px; min-width: 0; }
 .add-to-cart-button .ui-button, .add-to-cart > .ui-button { width: 100%; flex: 1 1 160px; }
 .add-to-cart-ok, .add-to-cart-error, .add-to-cart-note { flex-basis: 100%; margin: 0; }
-/* SCRUM-163: shown while the typed amount is more than can be added. */
+/* Shown while the typed amount is more than can be added. */
 .add-to-cart-note { color: var(--muted); font: var(--type-body-sm); }
 .add-to-cart-error { color: var(--danger); }
 

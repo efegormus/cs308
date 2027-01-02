@@ -48,7 +48,6 @@ test("isLoadedProduct accepts a wrapped product and a wrapped not-found, nothing
   assert.equal(isLoadedProduct({}), false);
 });
 
-// SCRUM-185
 test("initialImageIndex keeps an index of the gallery and falls back to the cover", () => {
   assert.equal(initialImageIndex(0, 3), 0);
   assert.equal(initialImageIndex(2, 3), 2);
@@ -72,7 +71,7 @@ test("glanceItems gives Model, Warranty, Availability and Brand in this order", 
   assert.equal(glanceItems(null).length, 4);
 });
 
-test("cardHandoff takes the card's product only for the product the address asks for (SCRUM-184)", () => {
+test("cardHandoff takes the card's product only for the product the address asks for", () => {
   const product = { id: 5, name: "Atlas Desk Lamp", price: 49.9, stockQuantity: 3, imageUrl: "/a.jpg" };
   assert.deepEqual(cardHandoff({ product, shownImage: 2 }, 5), { product, shownImage: 2 });
   assert.deepEqual(cardHandoff({ product }, 5), { product, shownImage: 0 });

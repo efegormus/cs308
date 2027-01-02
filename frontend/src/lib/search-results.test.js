@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-// SCRUM-165 PR 3: the header search changes the results only on submit, has a × button, and /products shows a search
+// The header search changes the results only on submit, has a × button, and /products shows a search
 // results heading. The behaviour itself is in catalog-query.js (searchFieldReducer, searchSubmitPath), tested there.
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const strip = text => text.replace(/\/\*[\s\S]*?\*\//g, "");

@@ -5,7 +5,7 @@ using OnlineStore.Pricing;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-85 / SCRUM-233: wishlist customers are notified when the sales manager discounts a product (in-memory database).
+// Wishlist customers are notified when the sales manager discounts a product (in-memory database).
 // The notifier stores the in-app notifications and one email task (outbox row) per customer; sending is the dispatcher's job.
 public class WishlistDiscountNotifierTests
 {

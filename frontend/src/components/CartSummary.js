@@ -1,4 +1,4 @@
-// The order summary beside the cart lines (SCRUM-182): item count, what the shopper saves, the total and the
+// The order summary beside the cart lines: item count, what the shopper saves, the total and the
 // checkout action. The action is passed in because it depends on the login state.
 import { createElement as h } from "react";
 import { cartListTotal, cartSavings } from "../lib/cart-summary.js";

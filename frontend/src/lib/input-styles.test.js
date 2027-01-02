@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 // A field's hidden label is position: absolute. A field inside a table row sits in a scroll box (ui-table-scroll). The
 // absolute label is clipped by that box only when it has a positioned ancestor inside the box, so the field must be
-// positioned. Without it, on a phone the labels of the Stock screen's rows widened the whole page (SCRUM-78).
+// positioned. Without it, on a phone the labels of the Stock screen's rows widened the whole page.
 const css = readFileSync(new URL("../components/ui/Input.css", import.meta.url), "utf8");
 const rule = selector => css.match(new RegExp(`${selector.replace(/[.]/g, "\\.")}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
 

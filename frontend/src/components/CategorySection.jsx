@@ -4,7 +4,7 @@ import ProductCard from "./ProductCard.jsx";
 import Button from "./ui/Button.jsx";
 import Input from "./ui/Input.jsx";
 
-// One category section of /products (SCRUM-165, DESIGN.md Products page). The header holds the name, "· N products",
+// One category section of /products (DESIGN.md Products page). The header holds the name, "· N products",
 // the section's own sort and, for more than three products, "View all N" / "Show less". products arrive already sorted
 // (lib/catalog-sections.js, sortSection). The section id stays category-<id>, which tests and old links know.
 export default function CategorySection({ section, products, sort, onSortChange, expanded, onToggle, sortPending = false }) {

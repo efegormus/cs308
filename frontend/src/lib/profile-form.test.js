@@ -33,7 +33,7 @@ test("validateProfile reports empty and too long fields with the backend's limit
   assert.equal(validateProfile({ ...complete, name: ` ${"a".repeat(100)} ` }).name, "");
 });
 
-test("a changed tax ID must be a valid TC kimlik number, but the stored value is kept as it is (SCRUM-203)", () => {
+test("a changed tax ID must be a valid TC kimlik number, but the stored value is kept as it is", () => {
   const invalid = "Enter a valid 11-digit TC kimlik number.";
   for (const value of ["TAX-123", "12345", "abc", "00000000000", "1234567890a", "12345678901"]) {
     assert.equal(validateProfileTaxId(value, "10000000146"), invalid, value);
@@ -58,7 +58,7 @@ test("the request body holds the three fields, trimmed", () => {
   assert.deepEqual(body, { name: "Ada", taxId: "10000000146", homeAddress: "10 Street" });
 });
 
-test("the request body carries the version the page loaded, and only a text version (SCRUM-204)", () => {
+test("the request body carries the version the page loaded, and only a text version", () => {
   const values = { name: "Ada", taxId: "10000000146", homeAddress: "10 Street" };
   assert.deepEqual(profileRequestBody(values, "abc123"), { ...values, version: "abc123" });
   for (const version of [undefined, null, 5]) assert.deepEqual(profileRequestBody(values, version), values);

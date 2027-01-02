@@ -38,7 +38,7 @@ function markLineDone(event) {
   if (event.target.classList.contains("ri")) event.target.parentElement.classList.add("done");
 }
 
-// The options after loadingLabel are for forms of a signed-in visitor, such as the profile page (SCRUM-103). Their
+// The options after loadingLabel are for forms of a signed-in visitor, such as the profile page. Their
 // defaults keep the login and register behaviour.
 export function useAuthForm({
   returnUrl, idleLabel, loadingLabel, fillLabel = "Signing you in…", okLabel = "Signed in", redirectSignedIn = true

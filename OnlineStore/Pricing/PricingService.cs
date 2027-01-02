@@ -6,7 +6,7 @@ using OnlineStore.Purchasing;
 
 namespace OnlineStore.Pricing;
 
-// SCRUM-155: the sales manager sets list prices and creates, lists and cancels discount campaigns.
+// The sales manager sets list prices and creates, lists and cancels discount campaigns.
 // A campaign never edits Product.Price. Shoppers see the discounted price because every price read and
 // checkout go through ProductPricing (docs/pricing.md), so a campaign takes effect and ends on its own.
 public sealed class PricingService(StoreDbContext db, TimeProvider clock, WishlistDiscountNotifier? notifier = null)
@@ -80,7 +80,7 @@ public sealed class PricingService(StoreDbContext db, TimeProvider clock, Wishli
         };
         db.Discounts.Add(discount);
         await db.SaveChangesAsync(ct);
-        // SCRUM-85: tell the customers who wishlisted these products. This never fails the discount.
+        // Tell the customers who wishlisted these products. This never fails the discount.
         if (notifier is not null)
         {
             try { await notifier.NotifyAsync(discount.Id, ct); }

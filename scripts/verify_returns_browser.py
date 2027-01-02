@@ -2,9 +2,9 @@
 """Exercise wishlist discounts, partial returns and refund-aware reporting against a disposable local server.
 
 The check registers its own accounts, buys real seeded stock and reads the disposable Mailpit inbox. For the sales
-Overview (SCRUM-249) it also adds two products through the product manager's screen, one with a cost and one without,
+Overview it also adds two products through the product manager's screen, one with a cost and one without,
 and moves the dates of its OWN payments and refunds to an old, empty range with SQL: a sale cannot be made one
-microsecond before midnight on demand. Last (SCRUM-246) it follows one discounted order on every screen that shows it and
+microsecond before midnight on demand. Last it follows one discounted order on every screen that shows it and
 then moves that order's purchase date 31 days back with SQL to check the end of the return window. Nothing else is written
 with SQL. Never run it against the demonstration database.
 """
@@ -207,7 +207,7 @@ def verify(url, assembly, change_one, executable=None, smtp_url=None):
             row = sales_page.locator("tr, li, article").filter(has=sales_page.get_by_text(x["name"], exact=False)).filter(
                 has=sales_page.get_by_role("button", name="Approve")).first
             expect(row).to_be_visible()
-            # SCRUM-239: Approve opens a receipt confirmation. Cancelling sends nothing, and the refund button stays
+            # Approve opens a receipt confirmation. Cancelling sends nothing, and the refund button stays
             # disabled until the manager ticks that the product was physically received.
             row.get_by_role("button", name="Approve").click()
             dialog = sales_page.locator("dialog[open]")
@@ -295,7 +295,7 @@ def verify(url, assembly, change_one, executable=None, smtp_url=None):
 
 
 def verify_order_screens(contexts, url, product, price, buy, delivery_of, report, stock, change_one, get, post, errors):
-    """SCRUM-246: one discounted order on every screen that shows it, as it goes Processing → InTransit → Delivered →
+    """one discounted order on every screen that shows it, as it goes Processing → InTransit → Delivered →
     partial return → receipt confirmation → refund. Each screen is reloaded and must agree on the status, the items, the
     paid unit price, the units still returnable and the refund. The earlier steps check the same rules through the API."""
     assert money(get("buyer", f'/api/products/{product["id"]}').json()["price"]) == price, "The discount of step 1 ended."
@@ -446,7 +446,7 @@ def verify_order_screens(contexts, url, product, price, buy, delivery_of, report
 
 
 def verify_overview(browser, contexts, url, suffix, change_one, post, get, buy, advance, errors):
-    """SCRUM-249: any two dates, with numbers worked out by hand and compared with the API and everything on screen."""
+    """any two dates, with numbers worked out by hand and compared with the API and everything on screen."""
     def watch(page):
         page.on("pageerror", lambda error: errors.append(str(error)))
         return page

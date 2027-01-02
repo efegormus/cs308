@@ -193,14 +193,14 @@ test("a label that would touch the last day is left out", () => {
   assert.deepEqual(labelledDays(366, 5), [0, 92, 184, 276, 365]);
 });
 
-test("days carry the year only when the report runs over a new year (SCRUM-249)", () => {
+test("days carry the year only when the report runs over a new year", () => {
   const days = [day("2025-12-31", 10, 5), day("2026-01-01", 0, 0)];
   assert.equal(dayLabels(days)("2026-01-01"), "01.01.2026");
   assert.equal(dayLabels(report.days)("2026-11-09"), "09.11");
   assert.match(chartSummary({ ...report, days }), /from 31\.12\.2025 to 01\.01\.2026/);
 });
 
-test("a trend needs at least three days with sales; one or two days are one spike (SCRUM-191)", () => {
+test("a trend needs at least three days with sales; one or two days are one spike", () => {
   const quiet = day => (date => ({ date, revenue: 0, cost: 0, profit: 0 }))(day);
   const dates = ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"];
   assert.equal(MIN_TREND_DAYS, 3);

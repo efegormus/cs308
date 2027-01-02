@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the sales manager's invoice list by date range against the real API, database and PDF files (SCRUM-260).
+"""Check the sales manager's invoice list by date range against the real API, database and PDF files.
 
 Nothing is mocked. The check registers its own accounts, buys real stock and then moves its OWN invoices to an old
 two-day range with SQL, because an invoice cannot be issued one microsecond before midnight on demand. It also damages
