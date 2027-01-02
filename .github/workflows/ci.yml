@@ -247,7 +247,7 @@ jobs:
       - name: Verify the customer profile page
         run: python3 scripts/verify_profile_browser.py --url http://127.0.0.1:5200
 
-      # Signs in the demo accounts that the seed step wrote to .local/database/demo-accounts.json.
+      # Signs in the demo accounts that the seed step wrote to .local/db/demo-accounts.json.
       - name: Verify that no route scrolls sideways
         run: python3 scripts/verify_responsive_browser.py --url http://127.0.0.1:5200
 
@@ -339,7 +339,7 @@ jobs:
       - name: Prepare the store from a clean checkout
         run: |
           python3 scripts/dev.py setup --port 33306
-          test -s .local/database/demo-accounts.json
+          test -s .local/db/demo-accounts.json
           test -s frontend/dist/index.html
 
       - name: Check the hosted store and database

@@ -72,7 +72,7 @@ The full seed supplies:
 Account names are `customer@onlinestore.invalid`, `reviewer@onlinestore.invalid`,
 `productmanager@onlinestore.invalid`, `salesmanager@onlinestore.invalid` and
 `supportagent@onlinestore.invalid`. Random passwords are generated once in the
-ignored `.local/database/demo-accounts.json` file. See [existing installations](../database/local-setup.md#existing-installations) for older paths. Read that file locally for
+ignored `.local/db/demo-accounts.json` file. When upgrading, [move the existing profile](../database/local-setup.md#existing-installations) before seeding. Read that file locally for
 demo login; do not paste its contents into Jira or commit it. Existing passwords
 are never reset by reseeding. Keep the credential file and encryption keys with
 the database backup. Upgrading an existing four-account credential file adds only

@@ -12,6 +12,8 @@ An electronics store built for Sabancı University CS 308. Browse products as a 
 
 Use **.NET 8**, **Node.js 22.22+** with npm, **Python 3.9+** and **Docker Compose v2**. Run the following from the repository root for a fresh, isolated development store. Compose starts MySQL 8.4.13 on local port 3306.
 
+If you already have a local store, [check its private files](docs/database/local-setup.md#existing-installations) before running setup.
+
 **Already using MySQL?** Follow the [existing server instructions](docs/development/local-development.md#existing-mysql-route). The Compose launcher supplies its own credentials and overrides ASP.NET User Secrets.
 
 ```sh
@@ -21,7 +23,7 @@ python3 scripts/dev.py run
 
 Open [localhost:5200](http://localhost:5200). In a second terminal, run `python3 scripts/dev.py check` to verify that the catalog API can read MySQL. Stop the app with Ctrl+C and stop MySQL with `python3 scripts/dev.py stop`. The database volume persists.
 
-The [demo seed](docs/development/demo-data.md) creates five accounts across four roles. Find the generated passwords in `.local/database/demo-accounts.json`. Older installations keep their [existing private directory](docs/database/local-setup.md#existing-installations). Keep credentials and keys private. Checkout uses mock payments. See [invoice delivery](docs/api/invoices.md) for email configuration.
+The [demo seed](docs/development/demo-data.md) creates five accounts across four roles. Find the generated passwords in `.local/db/demo-accounts.json`. Keep credentials and keys private. Checkout uses mock payments. See [invoice delivery](docs/api/invoices.md) for email configuration.
 
 ## Explore the store
 
