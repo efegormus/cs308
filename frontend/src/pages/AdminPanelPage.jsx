@@ -3,8 +3,8 @@ import { DELIVERY_CHANGED, deliveryPreview, deliveryAction, deliveryAddress, isD
 import "../styles/order-status.css";
 import "../styles/product-operations.css";
 // The admin panel for product and sales managers at /manage and /manage/<section>. It replaces the small
-// landing page of Data comes from the existing APIs only (docs/api-contract-dashboards.md and the
-// deliveries API); the Reviews section uses the moderation API (docs/reviews.md).
+// landing page of Data comes from the existing APIs only (docs/api/dashboards.md and the
+// deliveries API); the Reviews section uses the moderation API (docs/api/reviews.md).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";

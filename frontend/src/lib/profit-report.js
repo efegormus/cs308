@@ -1,4 +1,4 @@
-// Client and chart geometry for the revenue / cost / profit chart (docs/profit-report-api.md). Pure, so Node can test it. Responses are checked before they
+// Client and chart geometry for the revenue / cost / profit chart (docs/api/profit-report.md). Pure, so Node can test it. Responses are checked before they
 // are drawn; nothing from an error body is forwarded.
 import { formatDay, formatMoney, formatShortDay, utcDay } from "./admin-format.js";
 const text = value => typeof value === "string";

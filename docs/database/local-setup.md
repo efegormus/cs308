@@ -1,6 +1,6 @@
 # Local database configuration
 
-For a new checkout, use [Compose or an existing MySQL server](../local-development.md). The private native helper is optional.
+For a new checkout, use [Compose or an existing MySQL server](../development/local-development.md). The private native helper is optional.
 
 ## Missing data keys
 
@@ -8,7 +8,7 @@ ASP.NET checks `ONLINESTORE_DATA_KEYS_FILE` first. Without that setting it searc
 
 - **Fresh database** — run `python3 scripts/init_data_keys.py` from the repository root before migrating.
 - **Existing data** — restore the matching key file from a private backup. Newly generated keys cannot decrypt old records.
-- **Published app** — use the private paths in the [release profile](../release-state.md). Keep keys outside the published files.
+- **Published app** — use the private paths in the [release profile](../development/release-state.md). Keep keys outside the published files.
 
 ## Private native helper
 
@@ -30,4 +30,4 @@ The commands below use that same executable and script.
 | `run` | Launch ASP.NET with the native database settings |
 | `test` | Run the backend suite against the separate disposable `onlinestore_tests` database |
 
-The [rehearsal reset](../demo-data.md#restore-a-clean-rehearsal) recreates local data. Use it only when intentionally discarding that rehearsal. Back up any chat attachments and custom storage separately.
+The [rehearsal reset](../development/demo-data.md#restore-a-clean-rehearsal) recreates local data. Use it only when intentionally discarding that rehearsal. Back up any chat attachments and custom storage separately.

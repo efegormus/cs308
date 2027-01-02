@@ -83,7 +83,7 @@ Behaviour the screen can rely on:
   "Waiting for approval".
 * The list can be filtered by `status`, so the same screen can show decided comments.
 * The admin screen `/manage/reviews` uses these endpoints (client: `frontend/src/lib/moderation-api.js`;
-  screen rules: `docs/ui-design.md`, Admin panel). It lists Pending comments and sends Approve or Reject without a note.
+  screen rules: `docs/design/README.md`, Admin panel). It lists Pending comments and sends Approve or Reject without a note.
 * Not in this version: changing a decision after it was made, editing a comment, and
   e-mailing the author about the result.
 

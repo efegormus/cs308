@@ -27,7 +27,7 @@ The period is half-open `[from, to)`, like `GET /api/sales/dashboard`.
   given back by refunds paid that day: the returned quantity for a return, the whole order for a cancellation.
 - An item's cost is its `UnitCost` snapshot (the product's own cost when it had one). Older orders have no
   snapshot, so the default applies: **50% of the paid price**. Later changes to `Product.Cost` do not change history.
-- The product manager may give a product's cost when adding it (docs/catalog-management.md). Left empty, the snapshot is
+- The product manager may give a product's cost when adding it (docs/api/catalog-management.md). Left empty, the snapshot is
   50% of the price paid, after any discount.
 - A refund gives back the price that was paid and the cost of the snapshot, also when the discount is over by then.
 - **Profit** = revenue - cost. A day with only refunds is negative.
@@ -41,7 +41,7 @@ asked for the same range, and once more for the previous range of the same lengt
 - The period is a chip (`/manage?days=7`, 30 or 90 days up to today) or any two days: `/manage?from=2026-11-09&to=2026-11-11`.
 - The two days are **UTC days and both are included**. The example is sent as the half-open range
   `from=2026-11-09T00:00:00.000Z&to=2026-11-12T00:00:00.000Z`. The browser's time zone plays no part.
-- The invoice list (docs/invoices.md) uses the manager's **local** days instead. In Türkiye (UTC+3) a sale between 00:00
+- The invoice list (docs/api/invoices.md) uses the manager's **local** days instead. In Türkiye (UTC+3) a sale between 00:00
   and 03:00 is on the day before in this report, so the same two dates can give slightly different sales on the two screens.
 - A missing, impossible or reversed date, or more than 366 days, is explained at the fields and nothing is requested.
 - An answer is only shown under the dates it was asked for. While new dates load, or when they fail, the cards show "—".

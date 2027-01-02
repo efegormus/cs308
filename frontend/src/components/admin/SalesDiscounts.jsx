@@ -58,7 +58,7 @@ const historyColumns = [
   { key: "products", header: "Products", align: "end", render: row => row.productIds.length }
 ];
 
-// The sales manager's Discounts screen (API: docs/sales-pricing-api.md). Running and scheduled discounts
+// The sales manager's Discounts screen (API: docs/api/sales-pricing.md). Running and scheduled discounts
 // are cards, running ones ending soonest first; expired and cancelled ones are the history table, newest first, with
 // older pages on request. A discount is created on Pricing, where its products are picked. Cancel asks first; the card
 // moves to the history only after the server answered, and the request is never retried by itself.

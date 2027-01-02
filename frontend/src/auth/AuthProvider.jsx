@@ -1,4 +1,4 @@
-// The React version of window.StoreAuth from wwwroot/js/auth.js. The API contract is in docs/authentication.md.
+// The React version of window.StoreAuth from wwwroot/js/auth.js. The API contract is in docs/api/authentication.md.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { fetchCurrentAccount, runHooks } from "../lib/auth-utils.js";
 import { mergeGuestCart } from "../lib/purchase-api.js";

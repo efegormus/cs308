@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that the four roles and guests only reach their own pages and API.
 
-Signs in the seeded demo accounts (docs/demo-data.md) and, for a guest, a customer, a sales manager, a product manager
+Signs in the seeded demo accounts (docs/development/demo-data.md) and, for a guest, a customer, a sales manager, a product manager
 and a support agent:
 
 * opens every protected page and every /manage section. The allowed role sees the page; a guest is sent to the login

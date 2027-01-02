@@ -13,7 +13,7 @@ import Table from "../ui/Table.js";
 
 const WRITE_TIMEOUT_MS = 15000;
 
-// The product manager's stock screen (API: docs/catalog-management.md). Each row shows the stock the server
+// The product manager's stock screen (API: docs/api/catalog-management.md). Each row shows the stock the server
 // last reported and a field for the new count. The save sends both counts, so a sale or a cancellation that happened
 // while the page was open is never overwritten: the server answers 409 and the row shows the new count. A row changes
 // only after the server answered, and a write is never retried by itself.

@@ -66,14 +66,14 @@ def development_environment(root=ROOT):
 def run(command, env):
     executable = shutil.which(command[0])
     if executable is None:
-        raise ValueError(f"Required executable not found: {command[0]}. See docs/local-development.md.")
+        raise ValueError(f"Required executable not found: {command[0]}. See docs/development/local-development.md.")
     # Start the file that which() found, not the bare name. On Windows npm is npm.cmd and CreateProcess does not
     # search PATHEXT, so the bare name "npm" cannot be started although which() finds it.
     # Secrets are passed through the child environment, never command-line arguments.
     try:
         subprocess.run([executable, *command[1:]], cwd=ROOT, env=env, check=True)
     except FileNotFoundError as error:
-        raise ValueError(f"Could not start {command[0]} ({executable}). See docs/local-development.md.") from error
+        raise ValueError(f"Could not start {command[0]} ({executable}). See docs/development/local-development.md.") from error
 
 
 def main(argv=None):
@@ -135,5 +135,5 @@ if __name__ == "__main__":
         sys.exit(1)
     except (OSError, subprocess.CalledProcessError, urllib.error.URLError):
         # Never print a raw environment/connection-string-bearing exception.
-        print("Local command failed. Check prerequisites, .local configuration, MySQL health and docs/local-development.md.", file=sys.stderr)
+        print("Local command failed. Check prerequisites, .local configuration, MySQL health and docs/development/local-development.md.", file=sys.stderr)
         sys.exit(1)

@@ -1,4 +1,4 @@
-// The customer's "Cancel order" action (API: POST /api/customer/orders/{id}/cancel, docs/purchasing.md).
+// The customer's "Cancel order" action (API: POST /api/customer/orders/{id}/cancel, docs/api/purchasing.md).
 // Only a paid order that is still Processing can be cancelled; the server decides again, this only hides the button.
 const id = value => Number.isSafeInteger(value) && value > 0;
 

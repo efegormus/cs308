@@ -29,7 +29,7 @@ is compatible with an already delivered order, not an in-transit shipment.
   after cancellation/delivery. DeliveredAt is recorded on delivery.
 - `Order.CanRequestReturn(utcTime)` requires delivery, confirmed payment, a known
   PurchasedAt, and an elapsed interval of no more than 30 days from purchase.
-  Delivery does not restart the clock. The [return service](returns.md) checks ownership and
+  Delivery does not restart the clock. The [return service](../api/returns.md) checks ownership and
   quantities before a manager can approve the request.
 - `OrderItem.Snapshot(product, quantity, paidUnitPrice)` copies name, final paid
   unit price and unit cost. The server supplies the optional discounted price;
@@ -38,8 +38,8 @@ is compatible with an already delivered order, not an in-transit shipment.
   Later product/discount changes do not change the purchase snapshot.
 
 Operation timestamps use UTC. The domain methods guard state transitions.
-[CheckoutService](../OnlineStore/Purchasing/CheckoutService.cs) coordinates payment, stock and order writes.
-[CancellationService](../OnlineStore/Purchasing/CancellationService.cs) restores inventory and records a completed mock refund for a paid cancellation.
+[CheckoutService](../../OnlineStore/Purchasing/CheckoutService.cs) coordinates payment, stock and order writes.
+[CancellationService](../../OnlineStore/Purchasing/CancellationService.cs) restores inventory and records a completed mock refund for a paid cancellation.
 The original payment remains confirmed for reporting. The order summary shows Refunded.
 
-See [checkout and delivery](purchasing.md) for the HTTP contract, locking and retries, and [database mappings](database/migration-notes.md) for storage.
+See [checkout and delivery](../api/purchasing.md) for the HTTP contract, locking and retries, and [database mappings](../database/migration-notes.md) for storage.

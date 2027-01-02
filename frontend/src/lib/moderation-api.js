@@ -1,4 +1,4 @@
-// Product manager moderation client (docs/reviews.md). Responses are checked before they are shown; nothing from an error body is forwarded.
+// Product manager moderation client (docs/api/reviews.md). Responses are checked before they are shown; nothing from an error body is forwarded.
 const id = value => Number.isSafeInteger(value) && value > 0;
 const text = value => typeof value === "string";
 const instant = value => text(value) && Number.isFinite(Date.parse(value));

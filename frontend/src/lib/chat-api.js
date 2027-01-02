@@ -1,4 +1,4 @@
-// The support chat client. REST starts a conversation; SignalR (/hubs/support, docs/support-chat.md) carries the
+// The support chat client. REST starts a conversation; SignalR (/hubs/support, docs/api/support-chat.md) carries the
 // live messages. Identity is the account cookie or the HttpOnly guest-chat cookie the browser sends by itself:
 // nothing about who the user is, and no guest credential, is read or stored here.
 import { HubConnectionBuilder, HttpTransportType, LogLevel } from "@microsoft/signalr";

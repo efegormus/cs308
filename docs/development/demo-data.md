@@ -97,7 +97,7 @@ PHONE-001 therefore starts with a 4.0/5 average from two ratings. TABLET-001 has
 should appear to other customers. Log in as
 customer and review AUDIO-002 from order DEMO-RATE-LIVE-001. Repeat with reviewer
 and LAPTOPS-002 (DEMO-REVIEWER-LIVE-001). Show immediate rating visibility and the
-author's pending state, then use the ProductManager [moderation screen](reviews.md) to approve a comment before showing it publicly.
+author's pending state, then use the ProductManager [moderation screen](../api/reviews.md) to approve a comment before showing it publicly.
 
 These fixtures provide real confirmed purchases and completed deliveries through
 the existing checkout/fulfillment services. They do not bypass eligibility checks
@@ -143,7 +143,7 @@ dotnet test cs308.sln
 
 The CI MySQL job already sets the disposable connection and runs these tests.
 Without the variable, MySQL tests are skipped; a unit-only pass is not database
-verification. See the [review checks](verification/reviews.md) for the user flow.
+verification. See the [review checks](../testing/reviews.md) for the user flow.
 
 ## Reporting, returns and support fixtures
 
@@ -156,7 +156,7 @@ inventory unchanged until actual processing. The old approved return stays intac
 
 A second support conversation, with stable public ID ending `000177`, waits for
 an agent and contains a customer message. The existing active conversation and
-PDF attachment are retained. See [chat attachments](support-chat.md) for access rules. Two campaigns cover the phone and tablet,
+PDF attachment are retained. See [chat attachments](../api/support-chat.md) for access rules. Two campaigns cover the phone and tablet,
 and the second customer has wishlist entries for both. Sold-out products and all
 required product fields remain in the original catalog.
 
@@ -170,7 +170,7 @@ campaign, time-sensitive examples age naturally; reseeding does not falsify hist
 
 ## Restore a clean rehearsal
 
-For an isolated final demo, use [the rehearsal setup](final-demo/setup.md). For an additive
+For an isolated final demo, use [the rehearsal setup](../final-demo/setup.md). For an additive
 update on a configured private native instance, use `python3 scripts/redesign_db.py seed`.
 
 After a rehearsal, an additive `--seed-demo` does **not** move Delivered orders

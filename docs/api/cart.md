@@ -13,7 +13,7 @@ shoppers and receive `403`.
   cookie behaves like an empty cart; reading the cart never creates one.
 - Moving a guest cart into the account cart after login is `POST /api/cart/merge`.
 
-## Concurrency (matches checkout, `docs/purchasing.md`)
+## Concurrency (matches checkout, `docs/api/purchasing.md`)
 
 On MySQL every add/remove runs in a ReadCommitted transaction. A customer's row is locked first,
 then the cart row (`SELECT ... FOR UPDATE`), and only an `Open` cart is changed. This is the same
@@ -32,7 +32,7 @@ unit tests has no row locks, so the locking itself is only exercised against rea
 | `POST /api/cart/merge` | Customer + CSRF, no body | `200` `{ cart, merged, conflicts }`. Moves the guest cart (found through the `OnlineStore.Cart` cookie) into the account cart. |
 
 Every `POST`/`DELETE` needs the CSRF header (`GET /api/auth/csrf`, header `X-CSRF-TOKEN`), as in
-`docs/authentication.md`. Fetch a fresh token after login or logout.
+`docs/api/authentication.md`. Fetch a fresh token after login or logout.
 
 ### Cart response
 
@@ -52,7 +52,7 @@ Adding to the cart never reduces stock; stock is checked again at checkout.
 
 ### Merging the guest cart at login
 
-The React auth provider calls `POST /api/cart/merge` after login/bootstrap (`docs/react-hosting.md`), after the
+The React auth provider calls `POST /api/cart/merge` after login/bootstrap (`docs/development/react-hosting.md`), after the
 session and the new CSRF token exist. The redirect can cut the request off, so it is safe to repeat: with no
 guest cart it only returns the account cart (`merged: false`).
 
@@ -84,5 +84,5 @@ a guest `401`, a customer with more than one open cart `409` (merge required, th
 | `400` | `quantity` not between 1 and 99, `productId` not positive, unknown JSON property, or missing/invalid CSRF token. |
 | `403` | A staff account calls the cart. |
 | `404` | The product does not exist or is not active. |
-| `409` | The product is out of stock; the cart would hold more units than are in stock; the cart already has 100 different products; the customer has more than one open cart (merge required, as in `docs/purchasing.md`); or the cart changed while locking. The cart is left unchanged. |
+| `409` | The product is out of stock; the cart would hold more units than are in stock; the cart already has 100 different products; the customer has more than one open cart (merge required, as in `docs/api/purchasing.md`); or the cart changed while locking. The cart is left unchanged. |
 | `503` | Database failure (generic message, no internal details). |

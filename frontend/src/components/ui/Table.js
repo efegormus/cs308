@@ -1,5 +1,5 @@
 // Data table. Plain JavaScript React elements, like RequestStates.js, so Node can render and test it; for the
-// same reason it does not import its stylesheet: a page that uses it imports "./ui/Table.css" (see docs/ui-design.md).
+// same reason it does not import its stylesheet: a page that uses it imports "./ui/Table.css" (see docs/design/README.md).
 //
 // columns: [{ key, header, render?(row), rowHeader?, align?: "end" }]. A column with rowHeader renders <th scope="row">.
 // While loading it shows skeleton rows inside a role="status" box named by loadingLabel; with no rows it shows emptyText

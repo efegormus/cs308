@@ -32,7 +32,7 @@ Customers read `GET /api/products/{id}` on the page `/product?id={id}`.
   manufacturer serial numbers.
 
 An existing database keeps the old values until `--sync-catalog` runs. **That command also resets the price and stock of
-every seeded product to the seed file.** Back up first (docs/demo-data.md).
+every seeded product to the seed file.** Back up first (docs/development/demo-data.md).
 
 ## Sample for the rehearsal
 

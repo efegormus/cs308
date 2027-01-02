@@ -1,4 +1,4 @@
-/* Design tokens for the whole store. The target and the reasons are in DESIGN.md; docs/ui-design.md records
+/* Design tokens for the whole store. The target and the reasons are in DESIGN.md; docs/design/README.md records
    what is built. Every value the pages and components share lives here, so a change is a one-place edit.
    Only custom properties sit on :root, so this file is safe to load before every other stylesheet.
    the light theme is the default for every visitor, whatever the system setting. The dark values only

@@ -33,7 +33,7 @@ function useWidth(ref) {
   return width;
 }
 
-// Net revenue per day as a stacked area chart (data: docs/profit-report-api.md). The
+// Net revenue per day as a stacked area chart (data: docs/api/profit-report.md). The
 // soft red band is cost, the green band on it is profit, and their top edge is net revenue. The Overview loads the
 // report and passes it in. Hover, touch or the arrow keys pick a day: the crosshair, the two points and the numbers
 // glide there in 260ms (at once with reduced motion). Every day is also in the table under the chart.

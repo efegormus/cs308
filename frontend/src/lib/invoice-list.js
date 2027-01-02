@@ -1,4 +1,4 @@
-// The sales manager's invoice list between two days, one page at a time (API: GET /api/sales/invoices, docs/invoices.md).
+// The sales manager's invoice list between two days, one page at a time (API: GET /api/sales/invoices, docs/api/invoices.md).
 // Pure apart from fetch, so Node can test it. The manager picks calendar days in their own time zone; the API gets the
 // half-open range [first day 00:00, the day after the last day 00:00) as UTC timestamps.
 import { dayKey } from "./admin-format.js";

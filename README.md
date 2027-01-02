@@ -2,13 +2,13 @@
 
 An electronics store built for **Sabancı University CS 308**. Customers can shop as guests, sign in to check out, track deliveries, review purchases and request returns. Store staff manage inventory, pricing and customer conversations in the same application.
 
-[Run locally](docs/local-development.md) · [Prepare the final demo](docs/final-demo/setup.md) · [Browse the docs](docs/README.md) · [Contribute](CONTRIBUTING.md)
+[Run locally](docs/development/local-development.md) · [Prepare the final demo](docs/final-demo/setup.md) · [Browse the docs](docs/README.md) · [Contribute](CONTRIBUTING.md)
 
 ## Run locally
 
 Use **.NET 8**, **Node.js 22.22+** with npm, **Python 3.9+** and **Docker Compose v2**. Run the following from the repository root for a fresh, isolated development store. Compose starts MySQL 8.4.13 on local port 3306.
 
-**Already using MySQL?** Follow the [existing server instructions](docs/local-development.md#existing-mysql-route). The Compose launcher supplies its own credentials and overrides ASP.NET User Secrets.
+**Already using MySQL?** Follow the [existing server instructions](docs/development/local-development.md#existing-mysql-route). The Compose launcher supplies its own credentials and overrides ASP.NET User Secrets.
 
 ```sh
 python3 scripts/dev.py init
@@ -23,7 +23,7 @@ python3 scripts/dev.py run
 
 Open [localhost:5200](http://localhost:5200). In a second terminal, run `python3 scripts/dev.py check` to verify that the catalog API can read MySQL. Stop the app with Ctrl+C and stop MySQL with `python3 scripts/dev.py stop`. The database volume persists.
 
-The [demo seed](docs/demo-data.md) creates five accounts across four roles. Find the generated passwords in `.local/db-redesign/demo-accounts.json`. Keep that file and the database keys private. Checkout uses mock payments. See [invoice delivery](docs/invoices.md) for email configuration.
+The [demo seed](docs/development/demo-data.md) creates five accounts across four roles. Find the generated passwords in `.local/db-redesign/demo-accounts.json`. Keep that file and the database keys private. Checkout uses mock payments. See [invoice delivery](docs/api/invoices.md) for email configuration.
 
 ## Explore the store
 
@@ -47,7 +47,7 @@ React and Vite build the storefront. ASP.NET Core serves the app and API on one 
 | [OnlineStore.Tests](OnlineStore.Tests/) | xUnit tests, including integration tests against disposable MySQL |
 | [SeedData](SeedData/) | Catalog fixtures and product metadata |
 | [scripts](scripts/README.md) | Local setup, browser checks and release tools |
-| [docs](docs/README.md) | Setup, API contracts, [ER diagrams](docs/database/er-diagrams.md), [course requirements](docs/project-requirements.md) and verification |
+| [docs](docs/README.md) | Setup, API contracts, [ER diagrams](docs/database/er-diagrams.md), [course requirements](docs/final-demo/requirements.md) and verification |
 | [.github](.github/workflows/ci.yml) | Build, test and security checks |
 
 ## Test locally
@@ -60,4 +60,4 @@ npm --prefix frontend test
 python3 -I -m unittest discover -s scripts -p 'test_*.py'
 ```
 
-Real MySQL tests skip when `ONLINESTORE_TEST_MYSQL` is unset. They delete rows, so use a [dedicated test database](docs/local-development.md#real-mysql-integration-tests). The [CI guide](docs/ci.md) covers browser tests, SMTP checks and the published build.
+Real MySQL tests skip when `ONLINESTORE_TEST_MYSQL` is unset. They delete rows, so use a [dedicated test database](docs/development/local-development.md#real-mysql-integration-tests). The [CI guide](docs/testing/ci.md) covers browser tests, SMTP checks and the published build.

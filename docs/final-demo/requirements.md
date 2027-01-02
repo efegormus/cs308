@@ -2,7 +2,7 @@
 
 Source: **Course Project.pdf**, Sabancı University CS 308, seven pages.
 SHA-256: `3eff444660da86493ebd87430b9c3ab2ca665887acb63195e61be63fa56ef5f0`.
-Use the [demo checklist](final-demo/evidence.md) for the screens and verification steps that correspond to each requirement.
+Use the [demo checklist](evidence.md) for the screens and verification steps that correspond to each requirement.
 
 | Requirement / PDF page | Required behavior |
 | --- | --- |

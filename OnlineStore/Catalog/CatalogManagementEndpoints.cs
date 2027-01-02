@@ -5,7 +5,7 @@ using OnlineStore.Purchasing;
 namespace OnlineStore.Catalog;
 
 // Attached to the /api/product-management group, so only the ProductManager role reaches these routes.
-// Every change needs the CSRF token. The contract is in docs/catalog-management.md.
+// Every change needs the CSRF token. The contract is in docs/api/catalog-management.md.
 public static class CatalogManagementEndpoints
 {
     public static void MapCatalogManagementEndpoints(this WebApplication app)

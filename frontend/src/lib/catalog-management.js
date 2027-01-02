@@ -1,4 +1,4 @@
-// Logic of the product manager's Catalog screen (API: docs/catalog-management.md). Pure, so Node can test it.
+// Logic of the product manager's Catalog screen (API: docs/api/catalog-management.md). Pure, so Node can test it.
 // The checks below match the server's, so most mistakes are caught before the request. The server checks everything again.
 
 export const LIMITS = Object.freeze({

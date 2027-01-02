@@ -1,5 +1,5 @@
 // What the login, register and profile forms share: the button, the requests and the motion.
-// The API contract is in docs/authentication.md, the motion rules in docs/ui-design.md.
+// The API contract is in docs/api/authentication.md, the motion rules in docs/design/README.md.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate } from "react-router";

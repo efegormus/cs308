@@ -1,5 +1,5 @@
 /* The home page. It has a hero, category cards, deals and popular products (rules at the end of this
-   file). The coverflow rules below are from the earlier one-coverflow-per-category page. Decisions: docs/ui-design.md.
+   file). The coverflow rules below are from the earlier one-coverflow-per-category page. Decisions: docs/design/README.md.
    The approved source is docs/design/home-coverflow-prototype.html. Every rule is scoped to .home-page.
    Keyframes cannot be scoped, so their names start with home-. */
 .home-page {

@@ -2,7 +2,7 @@
 """Check that no route of the React app scrolls sideways.
 
 Every route in frontend/src/App.jsx is opened at 375, 768, 1024 and 1280px wide, as a guest or as the seeded demo
-account that may see it (docs/demo-data.md), and the check asserts
+account that may see it (docs/development/demo-data.md), and the check asserts
 document.documentElement.scrollWidth <= clientWidth. /manage/:section? is opened for every section of
 frontend/src/lib/admin-menu.js. A route without a visit plan fails the run, so a new route cannot slip through.
 
@@ -330,7 +330,7 @@ def verify(url, accounts_file, executable=None, widths=WIDTHS, screenshot_dir=No
         # Real ids: the product with the longest name, and the customer's newest order.
         products = contexts[None].request.get(url + "/api/products").json()
         items = products["items"] if isinstance(products, dict) else products
-        assert items, "The catalog is empty: seed the demo data first (docs/demo-data.md)."
+        assert items, "The catalog is empty: seed the demo data first (docs/development/demo-data.md)."
         product = max(items, key=lambda item: (item["stockQuantity"] > 0, len(item["name"])))
         customer = context_for("customer")
         orders = customer.request.get(url + "/api/customer/orders").json()["orders"]

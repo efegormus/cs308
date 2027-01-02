@@ -1,4 +1,4 @@
-// Pure helpers for the support agent workspace. The server contract is docs/support-chat.md.
+// Pure helpers for the support agent workspace. The server contract is docs/api/support-chat.md.
 // No fetching and no React here, so the Node test runner covers all of it. Nothing from the server is trusted
 // beyond its documented shape, and message text is only ever rendered as text, never as HTML.
 

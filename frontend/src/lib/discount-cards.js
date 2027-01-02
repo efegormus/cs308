@@ -1,5 +1,5 @@
 // Logic of the sales manager's Discounts screen and the Overview's discount list. Pure, so Node can test
-// it. Statuses come from the server (docs/sales-pricing-api.md); this only arranges and words them.
+// it. Statuses come from the server (docs/api/sales-pricing.md); this only arranges and words them.
 import { plural } from "./admin-format.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;

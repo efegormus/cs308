@@ -8,7 +8,7 @@ namespace OnlineStore.Pricing;
 
 // The sales manager sets list prices and creates, lists and cancels discount campaigns.
 // A campaign never edits Product.Price. Shoppers see the discounted price because every price read and
-// checkout go through ProductPricing (docs/pricing.md), so a campaign takes effect and ends on its own.
+// checkout go through ProductPricing (docs/api/pricing.md), so a campaign takes effect and ends on its own.
 public sealed class PricingService(StoreDbContext db, TimeProvider clock, WishlistDiscountNotifier? notifier = null)
 {
     public const int PageSize = 50;

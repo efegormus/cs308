@@ -5,7 +5,7 @@ using OnlineStore.Purchasing;
 
 namespace OnlineStore.Returns;
 
-// Customer routes, the sales manager's queue and decisions. The contract is in docs/returns.md.
+// Customer routes, the sales manager's queue and decisions. The contract is in docs/api/returns.md.
 public static class ReturnEndpoints
 {
     public static void MapReturnEndpoints(this WebApplication app)

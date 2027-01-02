@@ -21,7 +21,7 @@ import Table from "../ui/Table.js";
 const WRITE_TIMEOUT_MS = 15000;
 const EMPTY_CATEGORY_FORM = { name: "", description: "", parentId: "" };
 
-// The product manager's catalog screen (API: docs/catalog-management.md). Categories and products are created,
+// The product manager's catalog screen (API: docs/api/catalog-management.md). Categories and products are created,
 // edited and removed here. The server checks everything again: a row changes on screen only after the server answered,
 // and a write is never retried by itself. "Remove" takes a product off sale, so old orders keep their product.
 export default function CatalogManagement() {

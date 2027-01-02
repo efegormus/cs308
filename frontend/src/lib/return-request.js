@@ -1,4 +1,4 @@
-// The customer's "Request a return" action (API: POST /api/customer/orders/{id}/returns, docs/returns.md).
+// The customer's "Request a return" action (API: POST /api/customer/orders/{id}/returns, docs/api/returns.md).
 // The server checks the 30-day window and the quantities again; this only decides what the form offers.
 const id = value => Number.isSafeInteger(value) && value > 0;
 const count = value => Number.isSafeInteger(value) && value >= 0;

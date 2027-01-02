@@ -1,4 +1,4 @@
-// The cart API client (contract in docs/api-contract-cart.md). Guests and customers use the same routes;
+// The cart API client (contract in docs/api/cart.md). Guests and customers use the same routes;
 // the guest cart is identified by an HttpOnly cookie the browser sends by itself.
 
 // The most one request may set, as in the API (CartEndpoints.MaxQuantityPerRequest).

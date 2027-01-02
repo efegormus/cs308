@@ -1,6 +1,6 @@
 # Passwords, sessions and roles
 
-Email, tax IDs and addresses are encrypted. A keyed HMAC index supports email lookup. The default address is stored in `Addresses`. See [storage mappings](database/migration-notes.md).
+Email, tax IDs and addresses are encrypted. A keyed HMAC index supports email lookup. The default address is stored in `Addresses`. See [storage mappings](../database/migration-notes.md).
 
 The registration and login pages use the same account service. The `Users` table holds identity and profile fields for all four roles.
 
@@ -81,7 +81,7 @@ through CancellationToken. Catalog/health endpoints explicitly allow guests.
 `GET /api/me` is the canonical current-account path for new clients;
 `GET /api/auth/me` remains a compatibility alias to the same database-backed
 handler. Both return the current role in `role` and a one-element `roles` array.
-See the [dashboard API contract](api-contract-dashboards.md) for dashboard and
+See the [dashboard API contract](dashboards.md) for dashboard and
 manager-list endpoints.
 
 Every POST and PUT requires the CSRF cookie and X-CSRF-TOKEN header. Fetch a fresh token
@@ -236,4 +236,4 @@ No demo staff passwords or real account credentials are seeded or committed.
 `AuthProvider` restores the signed-in Customer's guest cart using the fresh
 identity's CSRF token before allowing checkout. It exposes merge errors, conflicts
 and an explicit retry; the React cart refreshes when the merge completes.
-See [React hosting](react-hosting.md).
+See [React hosting](../development/react-hosting.md).

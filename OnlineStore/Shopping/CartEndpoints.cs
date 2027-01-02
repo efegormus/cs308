@@ -26,7 +26,7 @@ public static class CartEndpoints
 {
     public const string GuestCookie = "OnlineStore.Cart";
     public const int MaxQuantityPerRequest = 99;
-    // Checkout accepts carts with 1 to 100 product lines (docs/purchasing.md).
+    // Checkout accepts carts with 1 to 100 product lines (docs/api/purchasing.md).
     public const int MaxLines = 100;
     private static readonly TimeSpan GuestCartLifetime = TimeSpan.FromDays(30);
 
@@ -174,7 +174,7 @@ public static class CartEndpoints
         }).AllowAnonymous().AddEndpointFilter<CsrfFilter>();
 
         // POST /api/cart/merge -> moves the guest cart (found through the cookie) into the customer's cart.
-        // A hook runs it right after login (docs/authentication.md), and the redirect can cut it off, so
+        // A hook runs it right after login (docs/api/authentication.md), and the redirect can cut it off, so
         // repeating it is safe: without a guest cart it only returns the current cart.
         cart.MapPost("/merge", async (HttpContext context, StoreDbContext db, CancellationToken cancellationToken) =>
         {

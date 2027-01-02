@@ -1,4 +1,4 @@
-// Clients for the two manager dashboards (contract: docs/api-contract-dashboards.md).
+// Clients for the two manager dashboards (contract: docs/api/dashboards.md).
 // Responses are checked before they are shown; nothing from an error body is forwarded.
 const id = value => Number.isSafeInteger(value) && value > 0;
 const count = value => Number.isSafeInteger(value) && value >= 0;

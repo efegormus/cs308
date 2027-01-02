@@ -1,4 +1,4 @@
-// State and SignalR connection of the support agent workspace. The contract is docs/support-chat.md.
+// State and SignalR connection of the support agent workspace. The contract is docs/api/support-chat.md.
 // The browser keeps no chat store of its own: the server is the truth, History is reloaded after every reconnect and the
 // server's message id removes duplicates. Private data (messages, customer context) is dropped when another
 // conversation is opened and when the connection or the session ends.

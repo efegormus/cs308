@@ -1,5 +1,5 @@
 // The invoice of a delivery's order for the product manager (delivery department).
-// API: GET /api/product-management/invoices/{orderId} (docs/invoices.md). The fetching is shared: invoice-file.js.
+// API: GET /api/product-management/invoices/{orderId} (docs/api/invoices.md). The fetching is shared: invoice-file.js.
 import { fetchInvoiceFile, invoiceFileError } from "./invoice-file.js";
 
 const id = value => Number.isSafeInteger(value) && value > 0;

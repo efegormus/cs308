@@ -1,4 +1,4 @@
-// Client for the product manager's catalog API (contract: docs/catalog-management.md).
+// Client for the product manager's catalog API (contract: docs/api/catalog-management.md).
 // Responses are checked before they are shown; nothing from an error body is forwarded. Writes carry the CSRF token.
 const id = value => Number.isSafeInteger(value) && value > 0;
 const text = value => typeof value === "string";

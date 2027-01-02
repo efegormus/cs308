@@ -4,7 +4,7 @@ using OnlineStore.Catalog;
 
 namespace OnlineStore.Dtos;
 
-// What the product detail API returns (section 5.1 of docs/api-contract-catalog.md).
+// What the product detail API returns (section 5.1 of docs/api/catalog.md).
 // SKU, cost and isActive stay internal. Serial number is part of the required public product contract.
 // DistributorInformation is "Name · contact", or the name alone when both are the same text. EF Core
 // translates each mapping to SQL, so the rule is written out in both of them.
