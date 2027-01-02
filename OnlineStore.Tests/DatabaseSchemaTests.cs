@@ -35,7 +35,7 @@ public class PersonalDataProtectionTests
 }
 
 [Collection("MySql")]
-public class RedesignMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixture>
+public class DatabaseSchemaMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixture>
 {
     private async Task<(long Buyer, long Other, long Product, long Line)> PurchaseAsync()
     {
@@ -43,7 +43,7 @@ public class RedesignMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixtu
         await using var db = fixture.Create();
         var buyer = new User { Name = "Buyer", Email = "buyer@example.com", TaxId = "DEMO-TAX", HomeAddress = "İstanbul demo address", PasswordHash = "test-only" };
         var other = new User { Name = "Other", Email = "other@example.com", TaxId = "OTHER", HomeAddress = "Other address", PasswordHash = "test-only" };
-        var product = new Product { Sku = "REDESIGN", Name = "Çalışma ışığı X1", Description = "Şarj cihazı", Price = 100,
+        var product = new Product { Sku = "SCHEMA-1", Name = "Çalışma ışığı X1", Description = "Şarj cihazı", Price = 100,
             StockQuantity = 5, Category = new Category { Name = "Lights", Slug = "lights" } };
         CatalogFixture.CompleteDetails(product);
         db.Users.AddRange(buyer, other); db.Products.Add(product);

@@ -1,6 +1,6 @@
-# Updating an existing email outbox (SCRUM-257)
+# Updating an existing email outbox
 
-SCRUM-233 added wishlist deliveries to the fresh-install baseline. Databases that already applied that baseline
+The current baseline includes wishlist deliveries. Databases that already applied that baseline
 still need `20261222170000_WishlistOutboxUpgrade`. Do not delete migration history, recreate the database or
 rotate personal-data keys to apply it.
 

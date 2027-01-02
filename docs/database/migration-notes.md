@@ -1,20 +1,8 @@
-# SCRUM-119 implementation and migration notes
+# Application and database mappings
 
-## Applied strategy
-
-The user's final instruction was to build the **last merged 29-table design**,
-reset/reseed locally, and adapt the existing application. We implemented that
-scope. The optional `schema-future.sql` was not applied.
-
-This is an explicit **fresh database baseline**, `RedesignedStore`. The old chain
-is available in Git at `3acc716`; it is not an upgrade path for existing data.
-The native local helper `scripts/redesign_db.py reset --reset-local` backs up the database before recreating it.
-Do not run the new baseline over an existing 23-table database.
-
-`schema.sql` is embedded in the migration, rather than loaded from a mutable file
-at runtime. EF records the baseline in `__EFMigrationsHistory`. Applying the same
-migration twice is a no-op. Never bootstrap with standalone SQL and then attempt
-to apply the same EF baseline on top.
+The [migration guide](README.md#choose-a-migration-path) covers setup and forward upgrades.
+The initial EF migration embeds its SQL. EF records successful migrations in `__EFMigrationsHistory`.
+Applying a standalone script over a database that already has these objects can cause conflicts.
 
 ## Old → new mapping
 
@@ -24,7 +12,7 @@ to apply the same EF baseline on top.
 | Users.Email | AES-GCM `EmailEnc`; login and duplicate detection use `EmailBlindIndex` |
 | Users.TaxId | AES-GCM `TaxIdEnc`; customers still require a real value |
 | Users.HomeAddress | Default active row in Addresses; profile API keeps `homeAddress` |
-| Categories | ParentId, unique Slug and sibling-name uniqueness; seed has one root and seven leaves |
+| Categories | ParentId, unique Slug and sibling-name uniqueness; see the [current category hierarchy](../demo-data.md) |
 | Products.DistributorInformation | Distributors + DistributorId; detail API keeps distributorInformation |
 | Products.ImageUrl | Primary ProductImages row; existing API keeps imageUrl |
 | New catalog metadata | Brands, AttributeDefinitions and ProductAttributeValues |
@@ -44,11 +32,10 @@ to apply the same EF baseline on top.
 | Conversations.CartId | Not stored; authenticated customer context is obtained through CustomerUserId |
 | Notifications | Title, Body, DiscountId and ReadAt; in-app notices do not store SentAt |
 
-## Necessary difference from the proposal
+## Database constraints
 
-`EmailOutbox.LastAttemptAt DATETIME(6) NULL` was added to preserve retry diagnostics.
-The original notes explicitly identified this gap. The data dictionary, SQL and
-migration now agree. No optional future-extension table was introduced.
+The outbox stores `LastAttemptAt` for retry diagnostics and `DiscountId` for wishlist notifications.
+The [forward migration](outbox-upgrade.md) brings older installations up to date.
 
 The EF model cannot use nullable composite alternate keys for all parents.
 `Payments(CartId, UserId) → Carts(Id, UserId)` and
@@ -82,17 +69,6 @@ SQL `UX_*` constraint names.
 
 ## Seed and demo
 
-The catalog seed contains 8 categories, 25 products, 6 brands, one distributor,
-21 attribute definitions, 75 typed values and 25 primary images. Prices,
-quantities, serial numbers and technical specifications are fictional examples.
-
-`--seed` adds missing catalog rows and does not overwrite existing inventory.
-`--seed-demo` additionally creates four role accounts, three order states,
-invoices/outbox entries, a delivered review, a selective return/refund, a
-notification, wishlist and support conversation/attachment. It uses the actual
-account, checkout, delivery and invoice services; the future feature examples are
-inserted as valid demonstration records. It does not implement their missing UI.
-
-The local reset command backs up first, recreates the application database,
-applies the baseline and reseeds it. Existing local key/credential files are
-retained so demo passwords and ciphertext remain usable across resets.
+See [demo data](../demo-data.md) for the current fixtures, catalog synchronization and rehearsal reset.
+The application flag `--seed` adds missing products and preserves edits to existing stock and prices.
+`--seed-demo` includes accounts, orders and related scenarios. Both run only in Development.

@@ -1,7 +1,6 @@
 # ER diagrams (29 tables)
 
-Source of truth: `schema.sql`. Tags: **CORE** = required by a PDF requirement, **EXT** = catalog tables
-added for the "more diverse electronics" feedback. Mermaid renders on GitHub.
+See the [EF migrations](../../OnlineStore/Data/Migrations/) and [column definitions](data-dictionary.md).
 `||--o{` = one-to-many, `|o--o{` = optional one-to-many, `||--o|` = one-to-zero-or-one.
 
 ## 0. Overview
@@ -243,11 +242,15 @@ erDiagram
 
 ## 5. Invoices, e-mail outbox and delivery
 
+Each message has one recipient and exactly one source. Its kind determines which of the three optional foreign keys must be present.
+
 ```mermaid
 erDiagram
     Orders ||--o| Invoices : invoiced_as
-    Invoices ||--o{ EmailOutbox : mailed_by
-    Refunds ||--o{ EmailOutbox : notified_by
+    Users ||--o{ EmailOutbox : receives
+    Invoices |o--o{ EmailOutbox : mailed_by
+    Refunds |o--o{ EmailOutbox : notified_by
+    Discounts |o--o{ EmailOutbox : announced_by
     Orders ||--o{ Deliveries : shipped_in
     Deliveries ||--|{ DeliveryItems : lists
     OrderItems ||--o{ DeliveryItems : fulfilled_by
@@ -262,9 +265,11 @@ erDiagram
     EmailOutbox {
         bigint Id PK
         varchar DedupKey UK
-        varchar Kind "InvoiceEmail RefundNotice"
+        varchar Kind "InvoiceEmail RefundNotice WishlistDiscount"
+        bigint RecipientUserId FK
         bigint InvoiceId FK "set for InvoiceEmail"
         bigint RefundId FK "set for RefundNotice"
+        bigint DiscountId FK "set for WishlistDiscount"
         varchar Status "Pending Sending Sent Failed"
         int AttemptCount
         datetime LeaseExpiresAt

@@ -1,8 +1,8 @@
-# Keep private state across releases (SCRUM-258)
+# Keep private state across releases
 
 A release directory contains code and public assets, not the only copy of invoices, support files or database data keys.
 `scripts/release_state.py` uses one stable private data directory when starting any published release. It also backs up
-and restores the matching database and private files. Install `scripts/db_redesign/requirements.txt` in a virtualenv
+and restores the matching database and private files. Install `scripts/requirements-database.txt` in a virtualenv
 and make `dotnet`, `mysql` and `mysqldump` available (or set `mysqlBin`).
 
 Create an ignored profile, for example `.local/release-profile.json`, with mode 600. Supply your own local database
