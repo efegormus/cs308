@@ -140,6 +140,7 @@ public class DemoSeedMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixtu
                     OrderItemId = live.Id, Body = "Customer-written during the live demo", ApprovalStatus = ApprovalStatus.Pending });
                 await db.SaveChangesAsync();
             }
+            Assert.False(File.Exists(Path.Combine(root, ".local", "database", "demo-accounts.json")));
             Assert.False(File.Exists(Path.Combine(root, ".local", "db-redesign", "demo-accounts.json")));
             var originalCredentials = await File.ReadAllTextAsync(credentialFile);
             Assert.Equal(0, await DemoSeedCommand.RunAsync(app));

@@ -22,6 +22,7 @@ again afterwards. Run it against a disposable local server only.
 import argparse
 import json
 from pathlib import Path
+from local_database import database_directory
 import re
 import sys
 import time
@@ -30,7 +31,7 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "frontend" / "src" / "App.jsx"
 ADMIN_MENU = ROOT / "frontend" / "src" / "lib" / "admin-menu.js"
-DEFAULT_ACCOUNTS = ROOT / ".local" / "db-redesign" / "demo-accounts.json"
+DEFAULT_ACCOUNTS = database_directory(ROOT) / "demo-accounts.json"
 WIDTHS = (375, 768, 1024, 1280)
 TOUCH_TARGET = 44
 ACCOUNTS = {

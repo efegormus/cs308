@@ -57,7 +57,7 @@ dotnet run --project OnlineStore --launch-profile http -- --seed-demo
 
 With Compose use `python3 scripts/dev.py seed-demo`. The app flag `--seed` installs only the catalog. Both seed modes refuse
 non-Development environments. With the existing private native MySQL setup, use
-`.local/db-redesign/venv/bin/python scripts/redesign_db.py seed` instead.
+`python3 scripts/native_mysql.py seed` instead.
 
 The full seed supplies:
 
@@ -72,7 +72,7 @@ The full seed supplies:
 Account names are `customer@onlinestore.invalid`, `reviewer@onlinestore.invalid`,
 `productmanager@onlinestore.invalid`, `salesmanager@onlinestore.invalid` and
 `supportagent@onlinestore.invalid`. Random passwords are generated once in the
-ignored `.local/db-redesign/demo-accounts.json` file. Read that file locally for
+ignored `.local/database/demo-accounts.json` file. See [existing installations](../database/local-setup.md#existing-installations) for older paths. Read that file locally for
 demo login; do not paste its contents into Jira or commit it. Existing passwords
 are never reset by reseeding. Keep the credential file and encryption keys with
 the database backup. Upgrading an existing four-account credential file adds only
@@ -171,7 +171,7 @@ campaign, time-sensitive examples age naturally; reseeding does not falsify hist
 ## Restore a clean rehearsal
 
 For an isolated final demo, use [the rehearsal setup](../final-demo/setup.md). For an additive
-update on a configured private native instance, use `python3 scripts/redesign_db.py seed`.
+update on a configured private native instance, use `python3 scripts/native_mysql.py seed`.
 
 After a rehearsal, an additive `--seed-demo` does **not** move Delivered orders
 back to Processing/InTransit, remove manager-created products/categories or
@@ -180,7 +180,7 @@ To restore the repeatable fixture on the configured private native MySQL setup,
 stop the app, then run this one command from the repository root:
 
 ```sh
-.local/db-redesign/venv/bin/python scripts/redesign_db.py reset --reset-local
+python3 scripts/native_mysql.py reset --reset-local
 ```
 
 The helper first backs up the database, account/key files and invoice documents,

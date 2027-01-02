@@ -272,7 +272,7 @@ python3 scripts/configure_smtp.py --sender sender@gmail.com --recipient buyer@ex
 
 This prompts invisibly, verifies STARTTLS/login against `smtp.gmail.com:587`,
 then atomically saves the working settings in ignored `.local/smtp.json` (0600
-on Unix). Both `scripts/dev.py run` and `scripts/redesign_db.py run` load it;
+on Unix). Both `scripts/dev.py run` and `scripts/native_mysql.py run` load it;
 explicit process variables take precedence. `ONLINESTORE_SMTP_FILE` selects a
 private file outside the current checkout. Direct `dotnet` launches still need
 User Secrets or SMTP environment settings. The `--recipient` value is a setup

@@ -16,12 +16,13 @@ Run it against a disposable local server only. It changes nothing.
 import argparse
 import json
 from pathlib import Path
+from local_database import database_directory
 import sys
 import time
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_ACCOUNTS = ROOT / ".local" / "db-redesign" / "demo-accounts.json"
+DEFAULT_ACCOUNTS = database_directory(ROOT) / "demo-accounts.json"
 ACCOUNTS = {
     "Customer": "customer@onlinestore.invalid",
     "SalesManager": "salesmanager@onlinestore.invalid",

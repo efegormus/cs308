@@ -6,7 +6,7 @@ Run commands from the repository root. Choose the database setup before running 
 | --- | --- | --- |
 | Start MySQL in Compose or build React | [dev.py](dev.py) | [Local development](../docs/development/local-development.md) |
 | Create keys for a fresh database | [init_data_keys.py](init_data_keys.py) | [Keys and existing data](../docs/development/local-development.md#keys-and-existing-data) |
-| Manage an already configured private native MySQL instance | [redesign_db.py](redesign_db.py) | [Native helper](../docs/database/local-setup.md#private-native-helper) |
+| Manage an already configured private native MySQL instance | [native_mysql.py](native_mysql.py) | [Native helper](../docs/database/local-setup.md#private-native-helper) |
 | Prepare a clean rehearsal | [final_demo.py](final_demo.py) | [Final demo setup](../docs/final-demo/setup.md) |
 | Publish, back up and restore private state | [release_state.py](release_state.py) | [Release workflow](../docs/development/release-state.md) |
 | Configure SMTP locally | [configure_smtp.py](configure_smtp.py) | [Invoices and email](../docs/api/invoices.md) |

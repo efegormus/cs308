@@ -18,7 +18,7 @@ public sealed class PersonalDataProtector(byte[] encryptionKey, byte[] blindInde
         {
             for (var dir = new DirectoryInfo(Directory.GetCurrentDirectory()); dir is not null; dir = dir.Parent)
             {
-                var candidate = Path.Combine(dir.FullName, ".local", "db-redesign", "data-keys.json");
+                var candidate = Path.Combine(LocalDatabaseFiles.DirectoryFor(dir.FullName), "data-keys.json");
                 if (File.Exists(candidate)) { path = candidate; break; }
             }
         }

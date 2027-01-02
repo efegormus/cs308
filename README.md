@@ -21,7 +21,7 @@ python3 scripts/dev.py run
 
 Open [localhost:5200](http://localhost:5200). In a second terminal, run `python3 scripts/dev.py check` to verify that the catalog API can read MySQL. Stop the app with Ctrl+C and stop MySQL with `python3 scripts/dev.py stop`. The database volume persists.
 
-The [demo seed](docs/development/demo-data.md) creates five accounts across four roles. Find the generated passwords in `.local/db-redesign/demo-accounts.json`. Keep that file and the database keys private. Checkout uses mock payments. See [invoice delivery](docs/api/invoices.md) for email configuration.
+The [demo seed](docs/development/demo-data.md) creates five accounts across four roles. Find the generated passwords in `.local/database/demo-accounts.json`. Older installations keep their [existing private directory](docs/database/local-setup.md#existing-installations). Keep credentials and keys private. Checkout uses mock payments. See [invoice delivery](docs/api/invoices.md) for email configuration.
 
 ## Explore the store
 
@@ -63,6 +63,8 @@ flowchart LR
 See the [order lifecycle](docs/architecture/order-lifecycle.md), [database guide](docs/database/README.md) and [support protocol](docs/api/support-chat.md).
 
 ## Code and data
+
+Siesta is the storefront name. The .NET projects use the `OnlineStore` namespace and `cs308.sln` is the course solution.
 
 | Directory | Contents |
 | --- | --- |

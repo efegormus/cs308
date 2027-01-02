@@ -8,7 +8,7 @@ and the API from the same origin. See [React hosting](react-hosting.md).
 ## Keys and existing data
 
 Run commands from the repository root. For a **new** database, `python3 scripts/init_data_keys.py`
-creates `.local/db-redesign/data-keys.json`. For existing data, restore the original file or
+creates `.local/database/data-keys.json`. Older installations retain their [existing profile](../database/local-setup.md#existing-installations). For existing data, restore the original file or
 set `ONLINESTORE_DATA_KEYS_FILE` to its private path. Replacing keys makes existing encrypted
 values unreadable. Keep matching keys, files and [database backups](release-state.md) together.
 
@@ -23,7 +23,7 @@ Keep the original database intact and prepare a separate empty instance for the 
 | Compose created by `scripts/dev.py setup` | `.local/dev.json` and `.local/mysql-password` | `python3 scripts/dev.py run` |
 | An existing MySQL server configured with ASP.NET User Secrets | `ConnectionStrings:DefaultConnection` in User Secrets | `dotnet run --project OnlineStore --launch-profile http` |
 
-If this machine uses `.local/db-redesign/connection.json` with `redesign_db.py`, see the
+If this machine uses `.local/database/connection.json` with `native_mysql.py`, see the
 [private native helper](../database/local-setup.md#private-native-helper) before choosing a launcher.
 
 The database commands in `dev.py` always inject the Compose connection string

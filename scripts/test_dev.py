@@ -140,6 +140,16 @@ class SetupTests(unittest.TestCase):
             dev.setup()
         self.assertEqual(dev.run.call_count, 1)
 
+    def test_fresh_setup_uses_database_and_legacy_launchers_keep_their_directory(self):
+        from local_database import database_directory
+        local = self.root / ".local"
+        self.assertEqual(database_directory(self.root), local / "database")
+        legacy = local / "db-redesign"
+        legacy.mkdir(parents=True)
+        dev.setup()
+        self.assertTrue((legacy / "data-keys.json").is_file())
+        self.assertFalse((local / "database").exists())
+
     def test_missing_tool_does_not_create_state(self):
         dev.shutil.which.return_value = None
         with self.assertRaisesRegex(ValueError, "Missing dotnet"):

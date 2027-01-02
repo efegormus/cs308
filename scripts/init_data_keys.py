@@ -5,11 +5,12 @@ import base64
 import json
 import os
 from pathlib import Path
+from local_database import database_directory
 import secrets
 
 
 def default_keys_file(root):
-    return root / ".local" / "db-redesign" / "data-keys.json"
+    return database_directory(root) / "data-keys.json"
 
 
 def initialize(path):
