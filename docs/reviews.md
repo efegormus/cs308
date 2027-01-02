@@ -1,12 +1,10 @@
-# Product ratings and comments (SCRUM-80)
+# Product ratings and comments
 
 Course Project requirement 5: only a customer who purchased and received a product
 may review it. Ratings are public immediately. Written comments start Pending;
-only Approved comments are returned publicly. The moderator API is SCRUM-81
-(section below), its admin screen is SCRUM-141, and the full customer form is
-SCRUM-137. The product detail page already reads the public average supplied here.
+only Approved comments are returned publicly. The product detail page shows the public average.
 
-## API for SCRUM-137
+## Customer API
 
 All IDs are JSON integers, dates are UTC ISO-8601 strings, and responses use
 camelCase. Public and private review responses have `Cache-Control: no-store`.
@@ -14,7 +12,7 @@ camelCase. Public and private review responses have `Cache-Control: no-store`.
 * `GET /api/products/{productId}/reviews?afterId=0` is public. Returns
   `{productId, averageRating, ratingCount, ratingDistribution, comments, nextAfterId}`.
   An unrated product has `averageRating: null`, `ratingCount: 0`. `ratingDistribution`
-  (SCRUM-195) counts the ratings per star, `{"1": 0, "2": 1, "3": 1, "4": 3, "5": 7}`:
+  counts the ratings per star, `{"1": 0, "2": 1, "3": 1, "4": 3, "5": 7}`:
   all five keys are always sent and add up to `ratingCount`. The average, count and
   distribution cover all ratings, independently of the comment page. Only approved comments
   appear, each `{id, authorName, body, createdAt}`. Comments are ordered by ascending
@@ -53,11 +51,10 @@ comment/author values as React text, never injected HTML. Do not interpret user
 text as markup. Public comments contain only approved text; the private response
 is the source for an author's waiting-for-approval message.
 
-## Moderation API for SCRUM-141 (SCRUM-81)
+## Moderation API
 
 Only the ProductManager role can call these. Guests get 401. Customers, SalesManager and
-SupportAgent get 403. Responses have `Cache-Control: no-store`. They are the only moderation
-endpoints, so SCRUM-141 should not add its own.
+SupportAgent get 403. Responses have `Cache-Control: no-store`.
 
 * `GET /api/product-management/comments?status=Pending&afterId=0` returns
   `{status, comments, nextAfterId}`. `status` is `Pending` (default), `Approved` or
@@ -85,7 +82,7 @@ Behaviour the screen can rely on:
   The author's private response shows the new status, and the UI shows Pending as
   "Waiting for approval".
 * The list can be filtered by `status`, so the same screen can show decided comments.
-* The admin screen `/manage/reviews` uses these endpoints since SCRUM-141 (client: `frontend/src/lib/moderation-api.js`;
+* The admin screen `/manage/reviews` uses these endpoints (client: `frontend/src/lib/moderation-api.js`;
   screen rules: `docs/ui-design.md`, Admin panel). It lists Pending comments and sends Approve or Reject without a note.
 * Not in this version: changing a decision after it was made, editing a comment, and
   e-mailing the author about the result.
@@ -105,7 +102,7 @@ Run `dotnet test cs308.sln` with `ONLINESTORE_TEST_MYSQL` configured for a dispo
 local `_tests` database. Without it, MySQL tests skip and do not prove integrity.
 `npm test` in frontend covers public response validation and safe error handling.
 
-## Customer and product-manager screens (SCRUM-145)
+## Customer and product-manager screens
 
 Delivered order cards at `/orders` link to each product's `#reviews` section.
 The product page shows the public average and approved comments, with cursor
@@ -116,14 +113,14 @@ public summary after success, keeps failed mutations explicit, and clears privat
 views when the session expires or the identity/product changes.
 
 Product managers use `/manage/reviews`. `GET /api/product-management/comments?afterId=0`
-uses the shared SCRUM-81 queue contract `{status,comments,nextAfterId}`, 20 pending
+uses the shared queue contract `{status,comments,nextAfterId}`, 20 pending
 comments per page. Each comment contains `id`, `productId`, `productName`,
 `authorName`, nullable `rating`, `body`, `status`, `createdAt`, moderation metadata
 and an opaque string `version`. The React client maps authorName to its customer
 column. No email, tax ID or address is exposed.
 `POST /api/product-management/comments/{id}/moderation` requires ProductManager
 and CSRF, with `{status:"Approved"|"Rejected",version}`. It returns `{id,status,version}`.
-Both this versioned UI action and SCRUM-81’s `/decision` action share
+Both this versioned UI action and the `/decision` action share
 `ModerationService`; there is one queue route and one locking/decision implementation.
 A row lock and version check prevent competing decisions from overwriting each
 other. An exact repeated decision succeeds; an opposite terminal decision or

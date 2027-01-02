@@ -1,21 +1,11 @@
-## Jira task
-
-SCRUM-XX: <task title>
-
 ## What changed
 
--
+<!-- Link the Jira card, describe the problem and explain the change. -->
 
-## How to test
+## How to verify
 
-1.
+<!-- Give repeatable steps, expected results and test outcomes. Mention anything skipped. -->
 
-## Checklist
+## Review notes
 
-- [ ] Branch name starts with the Jira key (`SCRUM-XX-short-name`)
-- [ ] `dotnet build` passes
-- [ ] `dotnet test` passes
-- [ ] All CI checks are green (backend, MySQL, browser, frontend)
-- [ ] New code has unit tests (if applicable)
-- [ ] I merged the latest `main` into my branch before opening this PR
-- [ ] No passwords, tokens or connection strings are committed
+<!-- Optional. Include screenshots for UI changes or rollout and migration notes. Remove this section if unused. -->

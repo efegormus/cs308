@@ -1,4 +1,4 @@
-# Shopping cart API contract (SCRUM-49)
+# Shopping cart API contract
 
 Guests and customers use the same routes. All answers are JSON (camelCase) and are sent with
 `Cache-Control: no-store`. Staff accounts (sales manager, product manager, support agent) are not
@@ -11,7 +11,7 @@ shoppers and receive `403`.
   (random 64-character token, `SameSite=Lax`, 30 days, `Secure` outside Development). Only the
   SHA-256 hash of the token is stored (`Carts.GuestTokenHash`). A missing, malformed or unknown
   cookie behaves like an empty cart; reading the cart never creates one.
-- Moving a guest cart into the account cart after login is `POST /api/cart/merge` (SCRUM-100, below).
+- Moving a guest cart into the account cart after login is `POST /api/cart/merge`.
 
 ## Concurrency (matches checkout, `docs/purchasing.md`)
 
@@ -48,9 +48,9 @@ Every `POST`/`DELETE` needs the CSRF header (`GET /api/auth/csrf`, header `X-CSR
 ```
 
 `available` is false when the product was deactivated or its stock is now lower than `quantity`.
-Adding to the cart never reduces stock; stock is checked again at checkout (SCRUM-72).
+Adding to the cart never reduces stock; stock is checked again at checkout.
 
-### Merging the guest cart at login (SCRUM-100)
+### Merging the guest cart at login
 
 The React auth provider calls `POST /api/cart/merge` after login/bootstrap (`docs/react-hosting.md`), after the
 session and the new CSRF token exist. The redirect can cut the request off, so it is safe to repeat: with no

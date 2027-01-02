@@ -1,4 +1,4 @@
-# Concurrency check (SCRUM-244, requirement 18)
+# Concurrency check (requirement 18)
 
 `OnlineStore.Tests/ConcurrencyMySqlTests.cs` runs these races on real MySQL. Set `ONLINESTORE_TEST_MYSQL`
 (see [ci.md](../ci.md)) and run `dotnet test --filter FullyQualifiedName~ConcurrencyMySql`.

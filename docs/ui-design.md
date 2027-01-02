@@ -1,8 +1,6 @@
 # UI design
 
-This records the SCRUM-56 design decisions, so cart, catalog and later pages use the
-same look. The login page (SCRUM-68) is the first page built with it. The source is
-`frontend/src/styles/`.
+These notes describe how the [frontend](../frontend/README.md) uses the [shared styles](../frontend/src/styles/).
 
 ## Change a color in one place
 
@@ -33,7 +31,7 @@ Give the page its wrapper class, as described in [Shared rules](#shared-rules).
 | --- | --- | --- | --- |
 | `--bg` | Page background | `#f6f7f9` | `#0e131a` |
 | `--surface` | Card, input, footer | `#ffffff` | `#18202c` |
-| `--header` | Header bar (dark in both themes since SCRUM-164) | `#0a0f17` | `#0a0f17` |
+| `--header` | Header bar (dark in both themes) | `#0a0f17` | `#0a0f17` |
 | `--header-fg` | Header text | `#ffffff` | `#ffffff` |
 | `--header-fg-soft` | Secondary header text, panel and menu links | `#cfd5df` | `#cfd5df` |
 | `--header-hover` | Header hover fill, panel highlight pill | `rgba(255, 255, 255, 0.12)` | same |
@@ -68,14 +66,14 @@ Give the page its wrapper class, as described in [Shared rules](#shared-rules).
 | `--btn-glow` | Button spotlight | `rgba(255, 255, 255, 0.28)` | same |
 | `--ring-glow` | Button hover ring | `rgba(23, 74, 139, 0.22)` | `rgba(77, 132, 224, 0.35)` |
 
-Motion tokens (SCRUM-164): `--ease-standard` `cubic-bezier(0.4, 0, 0.2, 1)`, `--dur-fast` 200ms and
+Motion tokens: `--ease-standard` `cubic-bezier(0.4, 0, 0.2, 1)`, `--dur-fast` 200ms and
 `--dur-base` 320ms. The header uses them; see [Header motion](#header-motion).
 
-Since SCRUM-255 every page opens with the light theme, for guests and every role, even when
+Every page opens with the light theme, for guests and every role, even when
 the visitor's system is set to dark. The dark values only apply when `<html>` has
 `data-theme="dark"`; nothing sets it yet, so the dark theme is kept for a later switch. In that
 theme the login and register pages
-(`.auth-page`), the home page, the cart page and, since SCRUM-123, the catalog pages
+(`.auth-page`), the home page, the cart page and the catalog pages
 (`products.css`: product list, product page, wishlist) use the dark background; the
 purchase pages (`purchases.css`) have no dark theme yet.
 
@@ -121,7 +119,7 @@ and the fill, and the final state is shown immediately. The masks must also come
 that mode: with no animation there is no `animationend`, so `.done` is never added and
 the mask would clip the focus ring.
 
-On product cards (SCRUM-184) nothing flies, the heart does not shrink when pressed, the guest
+On product cards nothing flies, the heart does not shrink when pressed, the guest
 note leaves after 3.6s without fading, and a card's link opens the product page without the
 view transition, the `product-transition` class or the rising items.
 
@@ -154,7 +152,7 @@ the color tokens above. `products.css` uses them too, except the plain button bo
 The product card uses the scale: name 20px 600 Poppins, spec row 14px Open Sans, price
 24px 500 Poppins, stock 12px 600 Open Sans. The rest of the catalog, the purchase pages, the product page, wishlist,
 dashboard and support page use the scale too (`body-md` text, `heading-lg` titles, `heading-md` section titles,
-`body-sm` product count) since SCRUM-134.
+`body-sm` product count).
 
 ### Spacing
 
@@ -174,7 +172,7 @@ dashboard and support page use the scale too (`body-md` text, `heading-lg` title
 | Pattern | Rule |
 | --- | --- |
 | Primary button (login, register, profile) | The shared `Button` (44px, radius 4px, `--accent`, Poppins 16px 500, light hover `--accent-hover`), full width, plus the spotlight, ring glow, spinner and success fill from `auth.css` |
-| Category links (catalog) | The secondary `Button`'s values: 44px, radius 4px, `--surface` background, 1px `--field-line` edge drawn inside, text `--link`, Poppins 16px 500. Every button on a page is the shared `Button`; the old plain-button rule is gone (SCRUM-134) |
+| Category links (catalog) | The secondary `Button`'s values: 44px, radius 4px, `--surface` background, 1px `--field-line` edge drawn inside, text `--link`, Poppins 16px 500. Every button on a page is the shared `Button`; the old plain-button rule is gone |
 | Checkout button (cart) | A link with the shared `Button` classes (`ui-button`): 44px, radius 4px, `--accent`, Poppins 16px 500 |
 | Coverflow arrow | 44px circle, `--surface`, 1px `--line` border, fills with `--accent` on hover |
 | Login card | `Card` with `variant="form"`: max-width 420px, radius 10px, 1px `--line` border, `--shadow` |
@@ -199,28 +197,28 @@ file next to it, and its classes start with `ui-`. The header search uses `Butto
 | `Input` | Label, input and optional field error. 44px, 6px corners, 1px `--field-line`, 16px Open Sans, padding 0 12px, focus 3px `--focus` offset 2px. With `error`: `aria-invalid`, `aria-describedby`, 2px `--danger` border, 13px 600 message. `hideLabel` keeps the label for screen readers only. `multiline` renders a textarea (at least 88px, padding 10px 12px, vertical resize); `hint` adds a `body-sm` `--muted` note (id `<id>-note`) the field points to; `errorRole` sets the message's role; read-only inputs get `--bg` and `--muted`. Login, register and profile use it. `select` renders a `<select>` with its children as options in the same 44px frame; the review form's rating uses it |
 | `Card` | DESIGN.md's `card-product`: `--surface`, 16px corners, padding 20px, `--shadow-product`, flex column. `as` picks the element. `variant="form"` is the form card: 1px `--line`, `--shadow`, 10px corners, padding 36px 32px (28px 20px up to 480px); login, register and the profile cards use it. The wishlist items use the default (product) card |
 | `Badge` | Discount badge: `--sale-bg`, `--sale-fg`, 3px corners, padding 4px 8px, Open Sans 14px 600 |
-| `Table` | Data table (SCRUM-124). Plain `createElement` like `RequestStates.js`, so Node tests render it; the page imports `ui/Table.css`. Columns `{ key, header, render?, rowHeader?, align? }`; `th scope="col"`, `th scope="row"` for a `rowHeader` column. `loading`: skeleton rows (1.2s shimmer) in a `role="status"` box named by `loadingLabel`. No rows: `emptyText` in a `role="status"` box; with `failed` (the read failed, SCRUM-245) no rows render nothing, so the error above is not followed by an empty state that says there is no data. Wide tables scroll inside a focusable, named region; the page never scrolls sideways |
-| `Modal` | SCRUM-134. `<Modal open onClose title footer>`: a `<dialog>` opened with `showModal()`, `aria-modal`, named by its title. The parent owns `open`; Escape, the 44px close button and a click on the `--backdrop` veil call `onClose`. Focus starts on the first field or action, Tab stays inside (`modal-focus.js`, tested in Node) and returns to the opener. Form card look (`--surface`, 1px `--line`, 10px, `--shadow-menu`), up to 480px wide. Panel rises 8px in 200ms; none with reduced motion. No page uses it yet |
-| `Toast` | SCRUM-134. `const toasts = useToasts(); toasts.show(text, { tone, duration })` and one `<ToastRegion toasts={toasts.items} onDismiss={toasts.dismiss} />`. Tones info, success, error (3px `--accent`, `--ok-fg`, `--danger` line on a `--surface` card). Bottom right, up to 360px, at most three. Closes after 5s, paused on hover or focus; `duration: 0` stays. Polite live region; an error's text is `role="alert"`. 44px close button. List logic in `toast-queue.js`, tested in Node. No page uses it yet |
+| `Table` | Data table. Plain `createElement` like `RequestStates.js`, so Node tests render it; the page imports `ui/Table.css`. Columns `{ key, header, render?, rowHeader?, align? }`; `th scope="col"`, `th scope="row"` for a `rowHeader` column. `loading`: skeleton rows (1.2s shimmer) in a `role="status"` box named by `loadingLabel`. No rows: `emptyText` in a `role="status"` box; with `failed` (the read failed) no rows render nothing, so the error above is not followed by an empty state that says there is no data. Wide tables scroll inside a focusable, named region; the page never scrolls sideways |
+| `Modal` | `<Modal open onClose title footer>`: a `<dialog>` opened with `showModal()`, `aria-modal`, named by its title. The parent owns `open`; Escape, the 44px close button and a click on the `--backdrop` veil call `onClose`. Focus starts on the first field or action, Tab stays inside (`modal-focus.js`, tested in Node) and returns to the opener. Form card look (`--surface`, 1px `--line`, 10px, `--shadow-menu`), up to 480px wide. Panel rises 8px in 200ms; none with reduced motion. No page uses it yet |
+| `Toast` | `const toasts = useToasts(); toasts.show(text, { tone, duration })` and one `<ToastRegion toasts={toasts.items} onDismiss={toasts.dismiss} />`. Tones info, success, error (3px `--accent`, `--ok-fg`, `--danger` line on a `--surface` card). Bottom right, up to 360px, at most three. Closes after 5s, paused on hover or focus; `duration: 0` stays. Polite live region; an error's text is `role="alert"`. 44px close button. List logic in `toast-queue.js`, tested in Node. No page uses it yet |
 
 ### Header and footer
 
 `components/Header.jsx` with `CategoryMenu.jsx` (Categories button and panel), `HeaderSearch.jsx` (search, hint,
 Ctrl K) and `AccountMenu.jsx` (name pill and menu), `styles/site-header.css`, and the pure helpers
 `lib/site-header.js` (scroll state, initials, list keys), `lib/search-hints.js` (hint terms and typewriter steps)
-and `accountMenuLinks` / `canUseWishlist` in `lib/role-routes.js` (SCRUM-164). `components/Footer.jsx` and
-`styles/site-footer.css` (SCRUM-123). DESIGN.md's Header and Footer sections hold the full rules.
+and `accountMenuLinks` / `canUseWishlist` in `lib/role-routes.js`. `components/Footer.jsx` and
+`styles/site-footer.css`. DESIGN.md's Header and Footer sections hold the full rules.
 
 | Part | Rule |
 | --- | --- |
 | Layout | One dark row: Siesta wordmark, Categories button, search (up to 560px), then Deliveries (product manager), wishlist, account and cart. Sticky; the bar is 72px and 56px while scrolling down (the `<header>` keeps 72px in the flow). Up to 1024px the Categories label is visually hidden and the pill shows only the avatar; up to 768px the search is a second row and the height stays; up to 480px Categories is a 44px icon |
-| Categories panel | `#category-button` (`aria-expanded`, `aria-controls="category-panel"`) opens a full-width panel with a scrim (in `<body>`). Left: every top-level category of `GET /api/categories` as buttons (one Tab stop; Up/Down/Home/End; focus activates; hover activates after 150ms; Enter or click opens `/products?categoryId=<id>`, which filters the page (SCRUM-165); on touch the first tap on another item only activates it), a sliding highlight pill and "All products". Middle: "All <category>" and its subcategories. Right (from 1025px): the category's best seller from `GET /api/products?categoryId=<id>&sort=popularity&pageSize=1`, asked only while open and cached per category; no product, no card. Escape or the scrim close it and refocus the button |
-| Search | `Input` (44px, 10px corners, `--field-line` edge, `--header-accent` focus edge and ring) and a `--header-accent` submit `Button`; opens `/products?search=<text>` only on submit (button or Enter; `searchFieldReducer`, SCRUM-165), and the product list passes `search` to `useCatalog`. While the field has text, a 44px × (`.site-search-clear`, "Clear search") empties it, refocuses it and drops `search` from `/products` (other filters stay); the browser's own clear button is hidden. A typing hint "Search <term>" (`aria-hidden`) shows while empty and unfocused; the placeholder stays for screen readers. Ctrl+K / Cmd+K focuses it; a "Ctrl K" chip shows from 769px |
+| Categories panel | `#category-button` (`aria-expanded`, `aria-controls="category-panel"`) opens a full-width panel with a scrim (in `<body>`). Left: every top-level category of `GET /api/categories` as buttons (one Tab stop; Up/Down/Home/End; focus activates; hover activates after 150ms; Enter or click opens `/products?categoryId=<id>`, which filters the page; on touch the first tap on another item only activates it), a sliding highlight pill and "All products". Middle: "All <category>" and its subcategories. Right (from 1025px): the category's best seller from `GET /api/products?categoryId=<id>&sort=popularity&pageSize=1`, asked only while open and cached per category; no product, no card. Escape or the scrim close it and refocus the button |
+| Search | `Input` (44px, 10px corners, `--field-line` edge, `--header-accent` focus edge and ring) and a `--header-accent` submit `Button`; opens `/products?search=<text>` only on submit (button or Enter; `searchFieldReducer`), and the product list passes `search` to `useCatalog`. While the field has text, a 44px × (`.site-search-clear`, "Clear search") empties it, refocuses it and drops `search` from `/products` (other filters stay); the browser's own clear button is hidden. A typing hint "Search <term>" (`aria-hidden`) shows while empty and unfocused; the placeholder stays for screen readers. Ctrl+K / Cmd+K focuses it; a "Ctrl K" chip shows from 769px |
 | Account area | Guest: `#auth-link` Login. Signed in: the name pill `#user-name` ("Account menu, <name>"), which opens the account menu joined under it: My orders, Wishlist, Profile for a customer; the panel and shortcuts for staff; then `#logout` "Sign out" |
-| Wishlist, cart | 44px round icons for guests and customers. Cart count in a `--header-accent` bubble with `--header` text (hidden at 0). The count reloads on page change, login, logout and the `cart-changed` event that `cart-api.js` sends after every change. SCRUM-196: a signed-in customer's wishlist link has the same bubble (`.site-wishlist-count`, `useWishlistCount`), reloaded on page change, login, logout and the `wishlist-changed` event of `wishlist-api.js`; both bubbles stop at "99+" and both links say the count ("Wishlist, 3 items", `countLinkLabel` in `lib/site-header.js`). When the wishlist count changes the bubble bumps (`site-header-badge-bump`, 420ms, scale 1.35 then 0.9, `--ease-standard`); not on the first load, and not with reduced motion |
+| Wishlist, cart | 44px round icons for guests and customers. Cart count in a `--header-accent` bubble with `--header` text (hidden at 0). The count reloads on page change, login, logout and the `cart-changed` event that `cart-api.js` sends after every change. A signed-in customer's wishlist link has the same bubble (`.site-wishlist-count`, `useWishlistCount`), reloaded on page change, login, logout and the `wishlist-changed` event of `wishlist-api.js`; both bubbles stop at "99+" and both links say the count ("Wishlist, 3 items", `countLinkLabel` in `lib/site-header.js`). When the wishlist count changes the bubble bumps (`site-header-badge-bump`, 420ms, scale 1.35 then 0.9, `--ease-standard`); not on the first load, and not with reduced motion |
 | Current page | 2px `--header-accent` line (inset shadow) and `aria-current="page"` |
 | Footer | `--footer` background, store name "Siesta", Products / Cart / Orders (Cart and Orders for guests and customers), copyright in `--footer-fg-soft`. Links `--footer-fg`, underlined, 44px high. No support link until the customer chat exists |
-| Requests | The header and the page share one `GET /api/categories` when they load together (`fetchCategories`). The hint needs no request; the featured card asks only while the panel is open. The wishlist count shares one `GET /api/customer/wishlist` with the page's hearts (`lib/wishlist-store.js`, SCRUM-184) |
+| Requests | The header and the page share one `GET /api/categories` when they load together (`fetchCategories`). The hint needs no request; the featured card asks only while the panel is open. The wishlist count shares one `GET /api/customer/wishlist` with the page's hearts (`lib/wishlist-store.js`) |
 
 #### Header motion
 
@@ -247,24 +245,24 @@ and `accountMenuLinks` / `canUseWishlist` in `lib/role-routes.js` (SCRUM-164). `
 
 ### Product card
 
-`components/ProductCard.jsx` and the product grid rules in `styles/products.css` (SCRUM-123).
+`components/ProductCard.jsx` and the product grid rules in `styles/products.css`.
 DESIGN.md's Product card section holds the full rules.
 
 | Part | Rule |
 | --- | --- |
-| Grid | Beside the sidebar: 3 columns, 2 up to 1024px, 1 up to 480px; 20px gap (SCRUM-165) |
+| Grid | Beside the sidebar: 3 columns, 2 up to 1024px, 1 up to 480px; 20px gap |
 | Frame | `Card` as `<article class="product-card">`, full height of the row |
 | Image | 1:1, `object-fit: contain`, `--bg`, 8px corners; "No image available" when missing or broken |
 | Text | Name `h3` (link to `/product?id=<id>`), spec row (`specRow`: brand, else the first description line, one line with "…"), price, stock status (`stockStatus`: "In stock" in `--ok-fg`, "Out of stock" in `--danger`) |
-| Add to cart | Full-width `Button`, one unit, `withCsrfRetry` (one retry after a 400). Success: `role="status"` "Added to your cart. View cart"; failure: `role="alert"` with `addToCartError`. Out of stock: disabled "Out of stock". Staff: no button. SCRUM-184: a 48px copy of the picture flies to the header's cart (`flyPicture` in `lib/fly.js`, the product page's too) and the cart bubble bumps once when it lands; a failed add stops it |
+| Add to cart | Full-width `Button`, one unit, `withCsrfRetry` (one retry after a 400). Success: `role="status"` "Added to your cart. View cart"; failure: `role="alert"` with `addToCartError`. Out of stock: disabled "Out of stock". Staff: no button. A 48px copy of the picture flies to the header's cart (`flyPicture` in `lib/fly.js`, the product page's too) and the cart bubble bumps once when it lands; a failed add stops it |
 | Alignment | Price, stock, message and button sit at the bottom, so they line up across a row |
 | Actions row | `.product-card-actions`: "Add to cart" (the heart is on the picture) |
-| Heart (SCRUM-184) | `ProductCardHeart.jsx` in `.product-media`, top right: 44px target, 40px disc of 55% `--header`, `--header-fg` outline, `--heart` fill when saved. `aria-label` "Save/Remove <name> … wishlist", `aria-pressed`. Behaviour shared with the product page's heart (`hooks/useWishlistHeart.js`): customer saves or removes, the saved heart flies to the header's wishlist and the bubble bumps once; guest gets the login note (absolute in the picture frame, `role="status"`, 3.6s, paused on hover or focus); staff: no heart. Failures show in the same bubble (`role="alert"`) |
-| Wishlist request (SCRUM-184) | `lib/wishlist-store.js`: the header's count and every heart share one `GET /api/customer/wishlist` per page (keyed by account; the header's call shares a request under 2s old) and one more after each `wishlist-changed` |
+| Heart | `ProductCardHeart.jsx` in `.product-media`, top right: 44px target, 40px disc of 55% `--header`, `--header-fg` outline, `--heart` fill when saved. `aria-label` "Save/Remove <name> … wishlist", `aria-pressed`. Behaviour shared with the product page's heart (`hooks/useWishlistHeart.js`): customer saves or removes, the saved heart flies to the header's wishlist and the bubble bumps once; guest gets the login note (absolute in the picture frame, `role="status"`, 3.6s, paused on hover or focus); staff: no heart. Failures show in the same bubble (`role="alert"`) |
+| Wishlist request | `lib/wishlist-store.js`: the header's count and every heart share one `GET /api/customer/wishlist` per page (keyed by account; the header's call shares a request under 2s old) and one more after each `wishlist-changed` |
 | Rating stars | `.review-stars` in `--star` (the product page's gold); the shared `.review-stars` rule in `reviews.css` stays |
-| To the product page (SCRUM-184) | The title link has `state={{ product, shownImage }}`; ProductPage draws that product at once (when its id matches the address), opens on `shownImage` and, coming from a card, at the top (`useLayoutEffect`). A plain left click runs `startProductTransition` (`lib/product-transition.js`): the clicked card's picture gets `view-transition-name: product-image-<id>` through a ref, `<html>` gets `product-transition`, and `document.startViewTransition` navigates and waits for the page (at most 1s). The name goes after the transition or 1.5s; the class after the page's items have risen. The app's `<BrowserRouter>` ignores `<Link viewTransition>`, so the card starts the transition itself. Modified clicks, reduced motion and no API: a plain link |
+| To the product page | The title link has `state={{ product, shownImage }}`; ProductPage draws that product at once (when its id matches the address), opens on `shownImage` and, coming from a card, at the top (`useLayoutEffect`). A plain left click runs `startProductTransition` (`lib/product-transition.js`): the clicked card's picture gets `view-transition-name: product-image-<id>` through a ref, `<html>` gets `product-transition`, and `document.startViewTransition` navigates and waits for the page (at most 1s). The name goes after the transition or 1.5s; the class after the page's items have risen. The app's `<BrowserRouter>` ignores `<Link viewTransition>`, so the card starts the transition itself. Modified clicks, reduced motion and no API: a plain link |
 
-### Products page (SCRUM-165)
+### Products page
 
 `pages/ProductsPage.jsx`, `components/CatalogSidebar.jsx`, `components/CategorySection.jsx` and the page rules in
 `styles/products.css`. DESIGN.md's Products page section holds the full rules.
@@ -279,7 +277,7 @@ DESIGN.md's Product card section holds the full rules.
 | Search results | `h1.catalog-search-title`: `<strong>“query”</strong> search results` (the query 600, the rest 400); `#catalog-status` reads "N results" (not "N products in M sections"); breadcrumb ends with the quoted query; sidebar hides categories without a match. No match: `#catalog-status` "No results for “xyz”." and `.empty-hint` "Check the spelling, try a shorter or more general word, or clear the filters." |
 | Checks | `scripts/verify_catalog_browser.py` covers the sections, sidebar counts, View all, every per-section sort against the API, the sidebar and header category links, old hash links, chips, In stock only, price and brand, and the search: no request while typing, Enter and the button, the results heading and counts, ×, no results, Ctrl+K and the hint; `verify_responsive_browser.py` finds no control under 44px on `/products` |
 
-### Product list data (SCRUM-165)
+### Product list data
 
 The category sections of `/products` (sidebar, sections with their own sort, search results) are built from the
 existing endpoints; the API contract does not change. The pure logic is in `lib/catalog-sections.js`, the URL and
@@ -313,25 +311,25 @@ search helpers in `lib/catalog-query.js`, the loaders in `lib/catalog-api.js` an
 
 ## Admin panel
 
-`pages/AdminPanelPage.jsx`, `components/admin/` (`AdminShell`, `KpiCard`, `ReviewApprovalRow`; since SCRUM-172 also
+`pages/AdminPanelPage.jsx`, `components/admin/` (`AdminShell`, `KpiCard`, `ReviewApprovalRow`,
 `ProfitChart`, `InvoiceRow`, `SalesPricing`, `SalesDiscounts` and `icons.jsx`), `components/ui/Sheet.jsx`,
 `styles/admin.css`, and the pure helpers `lib/admin-menu.js`, `lib/admin-api.js`, `lib/count-up.js`,
-`lib/approval-row.js`, `lib/moderation-api.js` and `lib/motion.js` (SCRUM-124, SCRUM-141), plus `lib/admin-format.js`,
+`lib/approval-row.js`, `lib/moderation-api.js` and `lib/motion.js`, plus `lib/admin-format.js`,
 `lib/sales-overview.js`, `lib/profit-report.js`, `lib/invoice-groups.js`, `lib/discount-cards.js` and
-`lib/sales-pricing.js` (SCRUM-172). It replaces the SCRUM-130 landing page at `/manage`;
+`lib/sales-pricing.js`. The panel opens at `/manage`.
 DESIGN.md's Admin panel section holds the rules.
 
 | Part | Rule |
 | --- | --- |
-| Routes | `/manage` (Overview) and `/manage/<section>`. Product manager: `deliveries`, `reviews`, `low-stock`. Sales manager: `invoices`, `pricing`, `discounts`; the Overview takes `?days=7` or `?days=90` (30, the default, is not written), or two UTC days, `?from=2026-11-01&to=2026-11-30` (SCRUM-249, `docs/profit-report-api.md`). Another role's section sends back to `/manage`; other roles get the `PurchaseAccess` message |
-| Data | `GET /api/product-management/dashboard` (one request serves Overview and Low stock), the moderation API for Reviews (below), `GET /api/product-management/deliveries` (the Deliveries table, read-only; status changes stay on `/deliveries`), `GET /api/sales/dashboard` and `GET /api/sales/reports/profit` for the chosen period and for the previous period of the same length (the KPI badges), whole UTC days with an explicit `Z`; `GET /api/sales/products` and `/api/sales/discounts` for Pricing and Discounts (`docs/sales-pricing-api.md`) |
+| Routes | The [manager menu](../frontend/src/lib/admin-menu.js) starts at `/manage`. Product managers have Deliveries, Reviews, Stock and Catalog. Sales managers have Invoices, Pricing, Discounts and Returns. Stock includes a low-stock filter. The old low-stock route remains available for bookmarks. |
+| Data | `GET /api/product-management/dashboard` (one request serves Overview and Low stock), the moderation API for Reviews (below), `GET /api/product-management/deliveries` (the Deliveries table and status actions live at `/manage/deliveries`), `GET /api/sales/dashboard` and `GET /api/sales/reports/profit` for the chosen period and for the previous period of the same length (the KPI badges), whole UTC days with an explicit `Z`; `GET /api/sales/products` and `/api/sales/discounts` for Pricing and Discounts (`docs/sales-pricing-api.md`) |
 | Menu | 240px from 768px up; below 768px a 44px "Menu" disclosure (`aria-expanded`), closed by a choice or Escape. Hover: 3px `--accent` inset line; current page: the line, `aria-current="page"` and `color-mix(in srgb, var(--accent) 10%, var(--surface))` |
-| KPI cards | `Card`; product manager: low-stock products, pending deliveries, reviews to approve; sales manager (SCRUM-172): gross revenue, refunds, net revenue and profit, each with an icon, a change badge against the previous period ("▲ 12% vs prev. 30 days"; "New" when the previous value was 0) and, for net revenue and profit, a daily sparkline. tr-TR numbers, TRY amounts in whole lira. A list at the API's cap says "The first N are shown." |
-| Sales chart | `ProfitChart` (SCRUM-172): stacked areas, cost at the bottom and profit above it, revenue as the line on top; monotone curves; profit only above the cost edge, so a loss day shows no green. 300px high (220px below 448px wide, with the numbers in a fixed row instead of a tooltip). Hover, arrow keys, Home and End pick a day; Escape clears it. Summary as the `img` name, the day in a live region, a "Show the numbers as a table" fallback |
-| Invoices | Grouped by the manager's calendar day (`groupInvoicesByDay`), a header per day with count and total, `InvoiceRow` rows. The toolbar's left side is kept for SCRUM-154's date filter |
+| KPI cards | `Card`; product manager: low-stock products, pending deliveries, reviews to approve; sales manager: gross revenue, refunds, net revenue and profit, each with an icon, a change badge against the previous period ("▲ 12% vs prev. 30 days"; "New" when the previous value was 0) and, for net revenue and profit, a daily sparkline. tr-TR numbers, TRY amounts in whole lira. A list at the API's cap says "The first N are shown." |
+| Sales chart | `ProfitChart`: stacked areas, cost at the bottom and profit above it, revenue as the line on top; monotone curves; profit only above the cost edge, so a loss day shows no green. 300px high (220px below 448px wide, with the numbers in a fixed row instead of a tooltip). Hover, arrow keys, Home and End pick a day; Escape clears it. Summary as the `img` name, the day in a live region, a "Show the numbers as a table" fallback |
+| Invoices | Grouped by the manager's calendar day (`groupInvoicesByDay`), a header per day with count and total, `InvoiceRow` rows. The toolbar filters invoices by date range |
 | Pricing | "Needs a price" / "All products", search, checkbox column with a mixed-state header box, price edited in place (pencil, Save, Escape), bulk bar with "Create discount" opening the `Sheet` with name, rate chips 10/15/20, dates and a preview. Writes are never retried; results are toasts |
 | Discounts | Cards for running and scheduled discounts (status badge, rate, start-to-end bar with today, time left, products, Cancel), a History `Table` with "Load older discounts" (`beforeId`), and a cancel `Modal` ("Keep discount" focused, "Cancel discount" in `--danger`). After a cancel the card moves to History and focus to its heading |
-| Review moderation | Since SCRUM-141 the Reviews section uses the moderation API (`docs/reviews.md`): `GET /api/product-management/comments?status=Pending&afterId=…`, 20 a page, oldest first, "Load more reviews" with `nextAfterId`, rows merged by ID. A row shows product, author, stars ("No rating" when none), text and date, as React text only. Approve (primary) and Reject (secondary: `--surface` fill, `--link` text) `POST …/comments/{id}/decision` with `X-CSRF-TOKEN`; the row changes only after the 200, both buttons are blocked while one waits (15s limit). 401 ends the session; 403 says a product manager account is required; 404 closes the row; 409 says another manager decided first and reloads the list, never retrying; 400 and network errors leave the row with a message. A decided comment is dropped from the dashboard at once and the dashboard reloads, so the Overview stays in step |
+| Review moderation | The Reviews section uses the moderation API (`docs/reviews.md`): `GET /api/product-management/comments?status=Pending&afterId=…`, 20 a page, oldest first, "Load more reviews" with `nextAfterId`, rows merged by ID. A row shows product, author, stars ("No rating" when none), text and date, as React text only. Approve (primary) and Reject (secondary: `--surface` fill, `--link` text) `POST …/comments/{id}/decision` with `X-CSRF-TOKEN`; the row changes only after the 200, both buttons are blocked while one waits (15s limit). 401 ends the session; 403 says a product manager account is required; 404 closes the row; 409 says another manager decided first and reloads the list, never retrying; 400 and network errors leave the row with a message. A decided comment is dropped from the dashboard at once and the dashboard reloads, so the Overview stays in step |
 
 ### Admin motion
 
@@ -364,8 +362,8 @@ button, or to the heading when the list is empty.
 ## Customer profile
 
 `pages/ProfilePage.jsx`, `components/ProfileStates.js`, `lib/profile-form.js`, `lib/customer-profile-api.js` and
-`styles/profile.css` (SCRUM-103). The page has both `auth-page` and `profile-page`, so `auth.css` gives it the
-heading, banner, button and motion; the cards are `Card` (form) and the fields `Input` (SCRUM-134); `profile.css`
+`styles/profile.css`. The page has both `auth-page` and `profile-page`, so `auth.css` gives it the
+heading, banner, button and motion; the cards are `Card` (form) and the fields `Input`; `profile.css`
 only adds the column, the gap between the cards and the note. DESIGN.md's Customer profile section holds the rules.
 
 | Part | Rule |
@@ -390,7 +388,7 @@ only adds the column, the gap between the cards and the note. DESIGN.md's Custom
 
 With reduced motion nothing animates, the masks come off and the check shows at once without the fill.
 
-## Home page (SCRUM-143)
+## Home page
 
 After TA feedback that the home page was long and not appealing, `pages/HomePage.jsx` shows, top to bottom:
 
@@ -410,7 +408,7 @@ are kept for now.
 
 ## Home page coverflow
 
-The home page (SCRUM-56) stacks one row per category, and each row sorts on its own. The
+The home page stacks one row per category, and each row sorts on its own. The
 approved source for its behavior and motion is the
 [prototype](design/home-coverflow-prototype.html), a single file to open in a browser. The
 code is `components/CategoryCoverflow.jsx`, `components/ViewCursor.jsx`, `lib/coverflow.js`
@@ -541,7 +539,7 @@ sits on the pointer (lerp 1).
 
 They sit on `.home-page` in `home.css`. `--home-ok` is separate from `--ok` because `--ok`
 is a button fill. On a dark card, `#238636` is too dim for 12px text. The shared `--ok-fg`
-(SCRUM-123) has the same values; the home page keeps its own token for now.
+has the same values; the home page keeps its own token for now.
 
 | Token | Purpose | Light | Dark |
 | --- | --- | --- | --- |

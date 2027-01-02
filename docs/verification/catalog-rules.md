@@ -1,4 +1,4 @@
-# Catalog search, sorting, counts and out-of-stock rules (SCRUM-263)
+# Catalog search, sorting, counts and out-of-stock rules
 
 `scripts/verify_catalog_rules_browser.py` checks requirements 1, 3 and 7 against a disposable server with nothing mocked.
 Unlike `verify_catalog_browser.py`, which reads whatever is seeded, it adds its own data through the product manager's API
@@ -30,4 +30,4 @@ Never run it against the demonstration database. CI runs it in the `Browser end-
 
 - Refunds taking units off the popularity count (in the catalog contract) are not repeated here; they are part of the return flow.
 - "In stock only" is a screen filter on the `inStock` flag; the API has no such parameter, so the API check uses the flag.
-- Keyboard and screen reader checks of these pages belong to SCRUM-252.
+- Check keyboard and screen reader behavior separately.

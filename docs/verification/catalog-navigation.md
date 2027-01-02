@@ -1,4 +1,4 @@
-# SCRUM-146 navigation regression coverage — 26 November 2026
+# Navigation regression coverage — 26 November 2026
 
 Category links now share categoryProductsPath: selecting a category fetches its
 inventory rather than scrolling to a partial global page. Tests verify pagination

@@ -1,4 +1,4 @@
-# Sales manager pricing and discount API (SCRUM-155)
+# Sales manager pricing and discount API
 
 Requirement 11: the sales manager sets product prices and discounts. When a discount
 is created for a list of products, the new price takes effect on its own.
@@ -59,13 +59,10 @@ Sets `CancelledAt`, so the list price applies again at once. A campaign that alr
 ended stays `Expired` and is returned unchanged; cancelling twice returns the first
 cancellation time.
 
-## Not in this task
+## Related features
 
-- The React screen is SCRUM-156; SCRUM-172 split it into Pricing (prices and creating a discount) and
-  Discounts (the cards, the history and cancelling).
-- Notifying wishlist users about a discount is SCRUM-85. It will hook into
-  `PricingService.CreateDiscountAsync` using the existing `WishlistDiscount` notification kind.
-- Revenue, cost and profit reporting is SCRUM-152.
+The sales panel separates Pricing (set prices and create discounts) from Discounts (review and cancel campaigns).
+The wishlist notification flow below covers in-app notices and queued email. See the [profit report](profit-report-api.md) for revenue and cost calculations.
 
 ## Tests
 
@@ -73,7 +70,7 @@ cancellation time.
 the product list and paging, list price changes, creating, scheduling, cancelling and
 listing campaigns, overlapping rates and the status calculation.
 
-## Products without a price stay hidden (SCRUM-83)
+## Products without a price stay hidden
 
 A new product has a list price of 0 until the sales manager sets one. A product with `Price = 0` is
 not sold or shown:
@@ -86,7 +83,7 @@ not sold or shown:
   the products that still need a price. Those rows have `listPrice` 0.
 - `PUT /api/sales/products/{id}/price` (price above 0) makes the product visible at once.
 
-## Wishlist discount notifications (SCRUM-85)
+## Wishlist discount notifications
 
 When `POST /api/sales/discounts` creates a campaign, `WishlistDiscountNotifier` looks up the active
 customers who have a discounted product on their wishlist.
@@ -96,7 +93,7 @@ customers who have a discounted product on their wishlist.
 - `DeduplicationKey` is `wishlist-discount:{discountId}:{productId}:{userId}`. Running the notifier again
   for the same discount stores nothing new.
 
-### Durable email delivery (SCRUM-233)
+### Durable email delivery
 
 The notifier never sends mail itself. In the same transaction as the notifications it stores one
 `WishlistDiscount` row per customer in the email outbox (`EmailOutbox`, `DiscountId` set, dedup key
@@ -118,4 +115,4 @@ The notifier never sends mail itself. In the same transaction as the notificatio
 - Invoice and refund delivery are unchanged. Tests: `WishlistDiscountNotifierTests` (in memory),
   `WishlistDiscountSmtpTests` (disposable SMTP server inside the test, no credentials),
   `WishlistDiscountMySqlTests` (set `ONLINESTORE_TEST_MYSQL`).
-- The database needs the new `EmailOutbox.DiscountId` column: recreate the local database with the redesigned migration.
+- For an existing installation, follow the [outbox upgrade](database/outbox-upgrade.md) to add `EmailOutbox.DiscountId` without losing queued messages.

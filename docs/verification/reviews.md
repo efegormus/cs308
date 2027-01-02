@@ -1,4 +1,4 @@
-# Delivered-only ratings and moderated comments (SCRUM-262)
+# Delivered-only ratings and moderated comments
 
 `scripts/verify_reviews_browser.py` checks requirement 5 against a disposable server with nothing mocked. It registers
 three customers and one account each for the product manager, sales manager and support agent, buys real seeded stock and
@@ -29,4 +29,4 @@ Never run it against the demonstration database. CI runs it in the `Browser end-
 - Edited or deleted reviews and an email to the author are not part of this version.
 - Mobile layout of these pages is in `verify_purchasing_browser.py` and `verify_responsive_browser.py`; the older admin
   check (`verify_admin_browser.py`) still uses controlled responses for queue paging and error states on purpose.
-- The broad role audit of every admin screen belongs to SCRUM-243.
+- The [role checks](../../scripts/verify_roles_browser.py) exercise access across screens.

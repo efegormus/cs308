@@ -1,12 +1,20 @@
-> SCRUM-119 uses a fresh 29-table baseline. Existing 23-table databases need the
-> backed-up reset using `scripts/redesign_db.py reset --reset-local`; do not apply it as an in-place upgrade.
+# Local development
 
-# Reproducible local development (SCRUM-53)
-
-Prerequisites: Git, the .NET 8 SDK, Python 3.9+, and either **Docker with Compose
+Install Git, the .NET 8 SDK, Python 3.9+, and either **Docker with Compose
 v2 and a running engine**, or an existing local MySQL 8.0.16+ server.
 Install Node.js 22.22+ and npm for React. ASP.NET Core serves the built React app
 and the API from the same origin. See [React hosting](react-hosting.md).
+
+## Keys and existing data
+
+Run commands from the repository root. For a **new** database, `python3 scripts/init_data_keys.py`
+creates `.local/db-redesign/data-keys.json`. For existing data, restore the original file or
+set `ONLINESTORE_DATA_KEYS_FILE` to its private path. Replacing keys makes existing encrypted
+values unreadable. Keep matching keys, files and [database backups](release-state.md) together.
+
+The 29-table baseline supports forward migrations, including the [wishlist outbox update](database/outbox-upgrade.md).
+Stop workers and back up before migrating. The old 23-table schema has no in-place conversion.
+Keep the original database intact and prepare a separate empty instance for the new schema.
 
 ## Choose the route that owns your database
 
@@ -14,6 +22,9 @@ and the API from the same origin. See [React hosting](react-hosting.md).
 | --- | --- | --- |
 | Compose created by `scripts/dev.py init` | `.local/dev.json` and `.local/mysql-password` | `python3 scripts/dev.py run` |
 | An existing MySQL server configured with ASP.NET User Secrets | `ConnectionStrings:DefaultConnection` in User Secrets | `dotnet run --project OnlineStore --launch-profile http` |
+
+If this machine uses `.local/db-redesign/connection.json` with `redesign_db.py`, see the
+[private native helper](database/local-setup.md#private-native-helper) before choosing a launcher.
 
 The database commands in `dev.py` always inject the Compose connection string
 into the child process. Environment configuration overrides User Secrets. Do not
@@ -24,32 +35,12 @@ password files or reset a database to fix this configuration mix-up.
 `frontend-build`, `frontend` and `check` do not load database credentials and can
 be used with either route.
 
-## Docker route: fresh clone
+## Docker Compose
 
-From the repository root:
-
-```sh
-python3 scripts/dev.py init
-python3 scripts/init_data_keys.py
-python3 scripts/dev.py database
-dotnet restore cs308.sln
-python3 scripts/dev.py migrate
-python3 scripts/dev.py seed
-python3 scripts/dev.py frontend-build
-python3 scripts/dev.py run
-```
-
-Open http://localhost:5200/products. React routes such as `/checkout` can be refreshed directly. In another terminal:
-
-```sh
-python3 scripts/dev.py check
-dotnet test cs308.sln
-python3 -m unittest discover -s scripts -p 'test_*.py'
-```
-
-`check` queries database-backed categories/products, not only `/api/health`.
-After seeding a fresh database the sample has 10 top-level departments, 10 subcategories and 129 products,
-including sold-out examples. A second seed run adds 0/0 and keeps existing rows.
+Use the [fresh clone commands](../README.md#run-locally). The full demo uses
+`python3 scripts/dev.py seed-demo`. Use `python3 scripts/dev.py seed` instead for just the catalog.
+After the initial setup, start MySQL with `python3 scripts/dev.py database` and ASP.NET with
+`python3 scripts/dev.py run`. Run `python3 scripts/dev.py migrate` when new migrations arrive.
 
 The helper creates independent random application/root passwords in ignored
 `.local/` files with private permissions. It passes the application connection
@@ -86,8 +77,65 @@ volume. No database/user credentials or staff passwords are committed.
 
 ## Existing MySQL route
 
-Use the database/user provisioning and User Secrets instructions in the
-[README](../README.md#mysql-setup-and-configuration). Then:
+Use MySQL 8.0.16 or later, InnoDB tables, `utf8mb4`, and strict SQL mode. The
+schema uses `utf8mb4_0900_ai_ci` and enforced check constraints; MariaDB
+is not supported by this schema.
+
+Have a local MySQL administrator create a dedicated development database named
+`onlinestore` with character set `utf8mb4` and collation `utf8mb4_0900_ai_ci`.
+Create a separate database user with privileges on that database only. Applying
+the initial migration requires permission to create tables and indexes,
+references, and migration-history records; subsequent application access needs
+SELECT, INSERT, UPDATE, and DELETE. Rolling a migration back (`Down`) also needs
+the DROP privilege. Do not point development migration commands
+at a shared or production database.
+
+For a local server reached over TCP at `127.0.0.1`, an administrator can run
+the following once. Replace both placeholders locally; these are not real
+credentials. Reuse existing accounts and databases when available.
+
+```sql
+CREATE DATABASE onlinestore CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER '<db-user>'@'127.0.0.1' IDENTIFIED BY '<db-password>';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES, CREATE VIEW
+    ON onlinestore.* TO '<db-user>'@'127.0.0.1';
+```
+
+Store your connection string outside the repository using ASP.NET Core User
+Secrets. The project already has a `UserSecretsId`; no `init` command is needed.
+Replace the placeholders below locally; do not commit the actual value:
+
+```sh
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=127.0.0.1;Port=3306;Database=onlinestore;User ID=<db-user>;Password=<db-password>" --project OnlineStore
+```
+
+User Secrets loads in the Development environment and stores values in your
+user profile, outside Git. It is a local development facility, not an encrypted
+production secret store. You can also use your IDE's Manage User Secrets UI to
+avoid placing a real password in shell history.
+
+For deployment or other environments, supply `ConnectionStrings__DefaultConnection`
+through the environment or your platform's secret configuration. The tracked
+`appsettings.json` contains an empty connection string.
+
+`MySql:ServerVersion` is the SQL feature target, set to `8.0.16` in `appsettings.json`, the schema's
+minimum version. Set it to your team's actual server version using configuration
+or `MySql__ServerVersion`. Keep the same target when generating and applying
+migrations. An explicit version avoids connecting to MySQL during migration
+generation. The application registers the existing `StoreDbContext` as a scoped
+service using Pomelo 8.0.3 and EF Core 8.0.32. Missing connection configuration,
+malformed strings, missing database names, and unsupported server-version settings stop
+startup with a configuration error.
+
+The connection is configured with `DateTimeKind=Utc` to materialize database
+timestamps as UTC. Write UTC `DateTime` values. Sensitive-data logging is not
+enabled. Registering the context does not open a connection or apply migrations;
+database operations connect when needed.
+
+### Migrate and run
+
+For a fresh database, initialize the keys first. For an existing database, use the matching keys
+as described [above](#keys-and-existing-data) and skip the first line.
 
 ```sh
 python3 scripts/init_data_keys.py
@@ -95,35 +143,22 @@ dotnet tool restore
 dotnet restore cs308.sln
 dotnet ef database update --project OnlineStore -- --environment Development
 dotnet run --project OnlineStore --launch-profile http -- --seed-demo
-npm --prefix frontend ci
-npm --prefix frontend run build
+python3 scripts/dev.py frontend-build
 dotnet run --project OnlineStore --launch-profile http
-python3 scripts/dev.py check
 ```
+
+Leave the server running and use `python3 scripts/dev.py check` in another terminal.
+It reads the categories and products from MySQL. `/api/health` only checks application liveness.
 
 The `http` launch profile selects Development and loads this project's User
 Secrets. The migration command explicitly selects the same environment. Start
 the existing MySQL service separately; these commands do not start Docker or
-create a database/user. Provision the empty database/user first, as in the
-README. `--seed-demo` installs the full role/order fixtures; `--seed` installs
+create a database/user. Provision the empty database/user first, as shown above. `--seed-demo` installs the full role/order fixtures; `--seed` installs
 only the catalog. Keep the data-key file with its database: do not regenerate
 keys for existing encrypted data.
 
-After pulling the real-product catalog, back up the database and preview the
-catalog sync using the **same User Secrets route**:
-
-```sh
-dotnet run --project OnlineStore --launch-profile http -- --sync-catalog --dry-run
-dotnet run --project OnlineStore --launch-profile http -- --sync-catalog
-npm --prefix frontend ci
-npm --prefix frontend run build
-dotnet run --project OnlineStore --launch-profile http
-```
-
-The sync preserves product IDs, orders and reviews. It updates matching catalog
-prices, stock, images and specifications, adds missing seed SKUs and hides old
-`DEMO-` products. It does not reset the database. Rebuilding React packages the
-new image files. See [demo data](demo-data.md) for the sync contract and backups.
+For updates to existing product images, see [catalog sync](demo-data.md).
+Back up before applying it. Sync can change edited prices and stock.
 If a shell already exports `ConnectionStrings__DefaultConnection`, remove that
 stale override before using User Secrets; do not paste connection strings into
 issues, screenshots or shared commands.
@@ -135,6 +170,31 @@ manager/environment. Do not use the helper against a shared or production server
 On Windows the helper starts the file it finds on the PATH (for example `npm.cmd`), so
 `py scripts/dev.py frontend-build` works the same as `npm --prefix frontend run build`.
 Migrations are explicit; ordinary startup does not create tables or seed data.
+
+## EF Core migrations
+
+The initial migration and `StoreDbContextModelSnapshot` are included under
+`OnlineStore/Data/Migrations`. Do not create a second initial migration.
+With configuration supplied, these commands inspect the model without a live
+MySQL connection:
+
+```sh
+dotnet ef dbcontext info --project OnlineStore --context StoreDbContext -- --environment Development
+dotnet ef migrations has-pending-model-changes --project OnlineStore --context StoreDbContext -- --environment Development
+```
+
+To inspect the current SQL, follow [Generate SQL](database/README.md#generate-sql). For an intentional schema change, generate a new migration from the repository root.
+
+```sh
+dotnet ef migrations add <DescriptiveName> --project OnlineStore --context StoreDbContext --output-dir Data/Migrations -- --environment Development
+```
+
+Review the generated SQL before running `database update`. Startup does not call
+`EnsureCreated` or automatically run migrations. See
+[the schema documentation](database/README.md) for tables, constraints,
+relationships, and database verification steps. Database reads/writes and
+constraint enforcement need a running MySQL instance; generating a script or
+calling `/api/health` does not validate them.
 
 ## Real MySQL integration tests
 
@@ -149,7 +209,7 @@ give a test-only user migration/read/write permissions on that database. Set
 configuration, then run:
 
 ```sh
-dotnet test cs308.sln --filter FullyQualifiedName~MySqlIntegrationTests
+dotnet test cs308.sln --filter FullyQualifiedName~MySql
 ```
 
 These tests **delete rows** from the named database. They refuse non-local hosts
@@ -173,27 +233,7 @@ the variable is absent, so a normal unit run cannot be mistaken for MySQL proof.
 | Staff permission denied | Use the trusted role command (`python3 scripts/dev.py role email@example.com ProductManager`), then log in again |
 | Browser API blocked by CORS | Open the page from ASP.NET Core, not file:// or an unrelated static server. Same-origin development needs no CORS |
 
-For schema design, auth contracts and future work see the other documents linked
-from the README. Never copy actual `.local` secrets into issues or commits.
+## React development and publishing
 
-## React development and publishing (SCRUM-108)
-
-For hot reload, keep the backend on port 5200 in one terminal and run
-`python3 scripts/dev.py frontend` in a second after installing frontend dependencies.
-Open http://localhost:5173. Vite proxies `/api` to ASP.NET, preserving same-origin
-session/CSRF cookies.
-
-For a demo with one server, run `python3 scripts/dev.py frontend-build`, then
-start with the command for your route: `python3 scripts/dev.py run` for Compose,
-or `dotnet run --project OnlineStore --launch-profile http` for User Secrets.
-Use port 5200. Rebuild/restart after changing
-frontend source. The frontend helper commands do not read or pass database secrets.
-
-`dotnet publish OnlineStore -c Release -o .local/publish` runs the locked npm build and
-packages it under `wwwroot/spa`. Start `dotnet OnlineStore.dll` from the `.local/publish` output
-directory with your normal environment configuration. Node is needed at build
-time, not on the runtime host. CI can reuse an already built frontend with
-`/p:SkipFrontendBuild=true`; missing `dist/index.html` then fails publishing.
-
-Every page, including `/login`, is a React route. Without a React build, API
-endpoints still work and storefront routes return a safe 503.
+For hot reload, keep the backend on port 5200 and start [Vite](../frontend/README.md) in a
+second terminal. For one-server builds, publishing and route fallback see [React hosting](react-hosting.md).

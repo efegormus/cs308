@@ -1,17 +1,18 @@
 ---
 version: alpha
 name: Siesta
-description: The design system of Siesta, the CS 308 online store. A light catalog UI under a dark header, on a pale gray page with white surfaces, one blue action color (#024ad8), Poppins for headings, buttons and the header, Open Sans for text and forms, and an unchanged dark theme. It adapts parts of an HP design analysis (docs/design/reference-hp-DESIGN.md) to the project's existing tokens; HP brand elements are not used. This file is the target. The code does not fully match it yet; see "Migration status".
+description: The design system of Siesta, the CS 308 online store. A light catalog UI under a dark header, on a pale gray page with white surfaces, one blue action color (#024ad8), Poppins for headings, buttons and the header, Open Sans for text and forms, and an unchanged dark theme. It adapts parts of an HP design analysis (docs/design/reference-hp-DESIGN.md) to the project's existing tokens; HP brand elements are not used. The React styles define the implemented values.
 
 # Labels used in the comments below:
 #   [HP]         taken from the HP reference as is
 #   [Proje]      the project's current value, kept
 #   [Uyarlandı]  adapted: an HP idea fitted to the project, or a decided value that is new to the project
 #   [Belirsiz]   not decided yet
-# Every color key is the name of the CSS custom property without "--" (accent -> --accent).
+# Color keys match the CSS custom properties without "--", except for the primary alias.
 # Light theme values only. Dark values are in the Colors section.
 
 colors:
+  primary: "{colors.accent}"  # Design tool alias for the CSS accent token
   accent: "#024ad8"           # [HP] primary; primary button fill, active nav underline
   accent-hover: "#0e3191"     # [HP] primary-deep; pressed and hover fill (light theme), link hover
   accent-fg: "#ffffff"        # [Proje] text on accent
@@ -28,7 +29,7 @@ colors:
   danger-fg: "#7a1f0d"        # [Proje] error banner text
   ok: "#1a7f37"               # [Proje] success fill
   ok-fg: "#1a7f37"            # [Uyarlandı] new; success text such as "In stock" (dark #3fb950)
-  header: "#0a0f17"           # [Uyarlandı] dark nav bar in both themes since SCRUM-164 (the dark theme's value)
+  header: "#0a0f17"           # [Uyarlandı] dark nav bar in both themes (the dark theme's value)
   header-fg: "#ffffff"        # [Uyarlandı] header text
   header-fg-soft: "#cfd5df"   # [Uyarlandı] secondary header text, panel links
   header-hover: "rgba(255, 255, 255, 0.12)"  # [Uyarlandı] hover fill and the panel's highlight pill
@@ -41,9 +42,9 @@ colors:
   footer-fg-soft: "#e5e7eb"   # [Uyarlandı] new; the old light --header-fg-soft value
   sale-bg: "#b3262b"          # [Uyarlandı] new; HP bloom-deep as the discount badge fill
   sale-fg: "#ffffff"          # [Uyarlandı] new; discount badge text
-  star: "#c27c0e"             # [Uyarlandı] new (SCRUM-185); gold of the rating stars and bars (dark #f5b82e)
-  heart: "#c4283a"            # [Uyarlandı] new (SCRUM-185); the saved wishlist heart (dark #ff7a8a)
-  warn: "#9a6700"             # [Uyarlandı] new (SCRUM-185); edge and tint of "Waiting for approval" (dark #e3b341)
+  star: "#c27c0e"             # [Uyarlandı] new; gold of the rating stars and bars (dark #f5b82e)
+  heart: "#c4283a"            # [Uyarlandı] new; the saved wishlist heart (dark #ff7a8a)
+  warn: "#9a6700"             # [Uyarlandı] new; edge and tint of "Waiting for approval" (dark #e3b341)
 
 typography:
   heading-lg:                 # [Uyarlandı] page title (h1)
@@ -51,79 +52,79 @@ typography:
     fontSize: 32px
     fontWeight: 600
     lineHeight: 1.2
-    letterSpacing: 0
+    letterSpacing: 0px
   heading-md:                 # [Uyarlandı] section title (h2)
     fontFamily: Poppins
     fontSize: 24px
     fontWeight: 600
     lineHeight: 1.2
-    letterSpacing: 0
+    letterSpacing: 0px
   heading-sm:                 # [Uyarlandı] card and sub-section title (h3)
     fontFamily: Poppins
     fontSize: 20px
     fontWeight: 600
     lineHeight: 1.2
-    letterSpacing: 0
+    letterSpacing: 0px
   body-md:                    # [Uyarlandı] default text; line height [Proje]
     fontFamily: Open Sans
     fontSize: 16px
     fontWeight: 400
     lineHeight: 1.5
-    letterSpacing: 0
+    letterSpacing: 0px
   body-sm:                    # [Uyarlandı] secondary text, spec rows
     fontFamily: Open Sans
     fontSize: 14px
     fontWeight: 400
     lineHeight: 1.5
-    letterSpacing: 0
+    letterSpacing: 0px
   label:                      # [Proje] form label, error banner
     fontFamily: Open Sans
     fontSize: 14px
     fontWeight: 600
     lineHeight: 1.5
-    letterSpacing: 0
+    letterSpacing: 0px
   caption:                    # [Uyarlandı] stock line, fine print
     fontFamily: Open Sans
     fontSize: 12px
     fontWeight: 600
     lineHeight: 1.5
-    letterSpacing: 0
+    letterSpacing: 0px
   field-error:                # [Proje] 13px is outside the scale, see Open questions
     fontFamily: Open Sans
     fontSize: 13px
     fontWeight: 600
     lineHeight: 1.5
-    letterSpacing: 0
+    letterSpacing: 0px
   logo:                       # [Proje]
     fontFamily: Poppins
     fontSize: 23px
     fontWeight: 600
     lineHeight: 1.2
-    letterSpacing: 0
+    letterSpacing: 0px
   nav-link:                   # [Proje]
     fontFamily: Poppins
     fontSize: 16px
     fontWeight: 500
     lineHeight: 1.5
-    letterSpacing: 0
+    letterSpacing: 0px
   button:                     # [Proje] weight and size; no uppercase, no tracking
     fontFamily: Poppins
     fontSize: 16px
     fontWeight: 500
     lineHeight: 1.2
-    letterSpacing: 0
+    letterSpacing: 0px
   price:                      # [Uyarlandı] 24px decided; weight [Proje] (coverflow price)
     fontFamily: Poppins
     fontSize: 24px
     fontWeight: 500
     lineHeight: 1.2
-    letterSpacing: 0
+    letterSpacing: 0px
   badge:                      # [Uyarlandı] 14px bold; 600 is the heaviest loaded weight
     fontFamily: Open Sans
     fontSize: 14px
     fontWeight: 600
     lineHeight: 1.2
-    letterSpacing: 0
+    letterSpacing: 0px
 
 rounded:
   badge: 3px                  # [HP] sm; discount badge
@@ -146,7 +147,7 @@ spacing:
   xl: 24px                    # [Proje]
   xxl: 32px                   # [Proje] header side padding, gap between home rows
   form-card-y: 36px           # [Proje] form card padding top and bottom
-  header-height: 72px         # [Uyarlandı] header bar height (SCRUM-164)
+  header-height: 72px         # [Uyarlandı] header bar height
   header-height-compact: 56px # [Uyarlandı] header bar while scrolling down
   touch-target: 44px          # [Uyarlandı] minimum touch target
   form-max: 420px             # [Proje] form card max width
@@ -214,7 +215,7 @@ components:
   card-product-price:         # [Uyarlandı]
     textColor: "{colors.fg}"
     typography: "{typography.price}"
-  stock-in:                   # [Uyarlandı] ok-fg since SCRUM-123
+  stock-in:                   # [Uyarlandı] ok-fg
     textColor: "{colors.ok-fg}"
     typography: "{typography.caption}"
   stock-out:                  # [Proje]
@@ -226,7 +227,7 @@ components:
     typography: "{typography.badge}"
     rounded: "{rounded.badge}"
     padding: 4px 8px
-  nav-bar:                    # [Uyarlandı] SCRUM-164: dark, one row, 56px while scrolling down
+  nav-bar:                    # [Uyarlandı] dark, one row, 56px while scrolling down
     backgroundColor: "{colors.header}"
     textColor: "{colors.header-fg}"
     typography: "{typography.nav-link}"
@@ -235,25 +236,25 @@ components:
   nav-logo:                   # [Proje]
     textColor: "{colors.header-fg}"
     typography: "{typography.logo}"
-  nav-user-name:              # [Uyarlandı] the name in the account pill (SCRUM-164)
+  nav-user-name:              # [Uyarlandı] the name in the account pill
     textColor: "{colors.header-fg}"
     typography: "{typography.label}"
   nav-logout-hover:           # [Proje] a hovered account menu entry: the header-hover fill over header-panel
     backgroundColor: "{colors.header-panel}"
     textColor: "{colors.header-fg}"
-  nav-signout:                # [Uyarlandı] SCRUM-164 "Sign out" in the account menu
+  nav-signout:                # [Uyarlandı] "Sign out" in the account menu
     backgroundColor: "{colors.header-panel}"
     textColor: "{colors.header-danger}"
     typography: "{typography.nav-link}"
-  nav-divider:                # [Uyarlandı] SCRUM-164 header bottom line, pill and button edges, menu divider
+  nav-divider:                # [Uyarlandı] header bottom line, pill and button edges, menu divider
     backgroundColor: "{colors.header-line}"
-  nav-highlight:              # [Uyarlandı] SCRUM-164 hover fill and the categories panel's highlight pill
+  nav-highlight:              # [Uyarlandı] hover fill and the categories panel's highlight pill
     backgroundColor: "{colors.header-hover}"
-  nav-panel:                  # [Uyarlandı] SCRUM-164 categories panel and account menu
+  nav-panel:                  # [Uyarlandı] categories panel and account menu
     backgroundColor: "{colors.header-panel}"
     textColor: "{colors.header-fg-soft}"
     typography: "{typography.nav-link}"
-  nav-avatar:                 # [Uyarlandı] SCRUM-164 initials avatar, 34px circle
+  nav-avatar:                 # [Uyarlandı] initials avatar, 34px circle
     backgroundColor: "{colors.header-accent}"
     textColor: "{colors.header}"
     typography: "{typography.caption}"
@@ -299,16 +300,16 @@ components:
   success-fill:               # [Proje] login and register success
     backgroundColor: "{colors.ok}"
     textColor: "{colors.accent-fg}"
-  rating-fill:                # [Uyarlandı] SCRUM-185; gold of the stars and distribution bars (on line-colored ones)
+  rating-fill:                # [Uyarlandı] gold of the stars and distribution bars (on line-colored ones)
     backgroundColor: "{colors.star}"
     textColor: "{colors.fg}"
-  wishlist-heart-saved:       # [Uyarlandı] SCRUM-185; the saved heart on the product page
+  wishlist-heart-saved:       # [Uyarlandı] the saved heart on the product page
     backgroundColor: "{colors.surface}"
     textColor: "{colors.heart}"
     rounded: "{rounded.button}"
     width: 44px
     height: 44px
-  review-pending-edge:        # [Uyarlandı] SCRUM-185; edge of "Waiting for approval" (the pill: 16% warn tint, fg text)
+  review-pending-edge:        # [Uyarlandı] edge of "Waiting for approval" (the pill: 16% warn tint, fg text)
     backgroundColor: "{colors.warn}"
     textColor: "{colors.surface}"
     typography: "{typography.badge}"
@@ -317,10 +318,10 @@ components:
 
 # Siesta design system
 
-This file describes how the store should look. It is the target for the React frontend in
-`frontend/`. It does not change any code: the "Migration status" table at the end lists every
-place where the code still differs. `docs/ui-design.md` stays the record of what is built today,
-including the home page coverflow, which this file does not change.
+This is the design reference for the [React storefront](frontend/README.md). See the
+[implementation notes](docs/ui-design.md) for page behavior and [design-system.css](frontend/src/styles/design-system.css)
+for the values applied by the application. The [responsive browser checks](scripts/verify_responsive_browser.py)
+exercise the rendered layouts and report controls smaller than 44px.
 
 Every section and token carries a label:
 
@@ -343,7 +344,7 @@ on a screen. Headings, buttons and the header use Poppins; text, labels and inpu
 Buttons are nearly square (4px corners) while product cards are soft (16px corners). Depth comes
 from borders and one light shadow, not from heavy elevation.
 
-- The header is a dark bar (SCRUM-164) with the Siesta wordmark, a Categories panel and the search. The footer is dark
+- The header is a dark bar with the Siesta wordmark, a Categories panel and the search. The footer is dark
   too.
 - The home page keeps its coverflow rows exactly as they are [Proje].
 - The `/products` grid uses the HP product card layout [Uyarlandı].
@@ -372,11 +373,11 @@ from borders and one light shadow, not from heavy elevation.
 | `--danger-fg` | `#7a1f0d` | [Proje] | Error banner text |
 | `--ok` | `#1a7f37` | [Proje] | Success fill |
 | `--ok-fg` | `#1a7f37` (dark `#3fb950`) | Matches; in-stock text on the product list and product page, approved review status | `design-system.css`, `products.css`, `product-detail.css`, `reviews.css` |
-| `--header` | `#0a0f17` | [Uyarlandı] | Header bar. Dark in both themes since SCRUM-164 (the dark theme's value) |
+| `--header` | `#0a0f17` | [Uyarlandı] | Header bar. Dark in both themes (the dark theme's value) |
 | `--header-fg` | `#ffffff` | [Uyarlandı] | Header text |
 | `--header-fg-soft` | `#cfd5df` | [Uyarlandı] | Secondary header text, panel and menu links, search hint label |
 | `--header-hover` | `rgba(255, 255, 255, 0.12)` | [Uyarlandı] | Hover fill in the header, the panel's highlight pill |
-| `--header-panel` | `#111826` | [Uyarlandı] | New (SCRUM-164). Categories panel, search field, open account pill and menu |
+| `--header-panel` | `#111826` | [Uyarlandı] | New. Categories panel, search field, open account pill and menu |
 | `--header-line` | `#2f3b50` | [Uyarlandı] | New. Header bottom line, Categories button and name pill edge, panel dividers |
 | `--header-accent` | `#3b78f5` | [Uyarlandı] | New. Search focus edge, avatar, cart count, search button, active lines in the header |
 | `--header-accent-ring` | `rgba(59, 120, 245, 0.28)` | [Uyarlandı] | New. The 3px ring around the focused search field, the logo's sun |
@@ -387,12 +388,12 @@ from borders and one light shadow, not from heavy elevation.
 | `--footer-fg-soft` | `#e5e7eb` | [Uyarlandı] | New. Footer secondary text |
 | `--sale-bg` | `#b3262b` | [Uyarlandı] | New. Discount badge fill (HP bloom-deep) |
 | `--sale-fg` | `#ffffff` | [Uyarlandı] | New. Discount badge text |
-| `--star` | `#c27c0e` | [Uyarlandı] | New (SCRUM-185). Gold of the rating stars, the distribution bars and the chosen stars of the review form; 3.4:1 on `--surface`. The empty stars are `--line` (display) or `--field-line` (form) |
-| `--heart` | `#c4283a` | [Uyarlandı] | New (SCRUM-185). The saved (filled) wishlist heart and its edge; 5.66:1 on `--surface` |
-| `--warn` | `#9a6700` | [Uyarlandı] | New (SCRUM-185). Edge of the "Waiting for approval" pill, which has a 16% `--warn` tint and `--fg` text |
-| `--chart-revenue` | `#2563eb` | [Uyarlandı] | New (SCRUM-172). Revenue drawn as its own line (the prototype's overlapping mode). The stacked chart draws revenue as the profit band's top edge in `--chart-profit`, so nothing uses this token yet |
-| `--chart-cost` | `#dc5b5b` | [Uyarlandı] | New (SCRUM-172). The sales chart's cost band and line. Softer than `--danger`: a cost is not an error |
-| `--chart-profit` | `#16a34a` | [Uyarlandı] | New (SCRUM-172). The sales chart's profit band, above the cost edge only |
+| `--star` | `#c27c0e` | [Uyarlandı] | New. Gold of the rating stars, the distribution bars and the chosen stars of the review form; 3.4:1 on `--surface`. The empty stars are `--line` (display) or `--field-line` (form) |
+| `--heart` | `#c4283a` | [Uyarlandı] | New. The saved (filled) wishlist heart and its edge; 5.66:1 on `--surface` |
+| `--warn` | `#9a6700` | [Uyarlandı] | New. Edge of the "Waiting for approval" pill, which has a 16% `--warn` tint and `--fg` text |
+| `--chart-revenue` | `#2563eb` | [Uyarlandı] | New. Revenue drawn as its own line (the prototype's overlapping mode). The stacked chart draws revenue as the profit band's top edge in `--chart-profit`, so nothing uses this token yet |
+| `--chart-cost` | `#dc5b5b` | [Uyarlandı] | New. The sales chart's cost band and line. Softer than `--danger`: a cost is not an error |
+| `--chart-profit` | `#16a34a` | [Uyarlandı] | New. The sales chart's profit band, above the cost edge only |
 | `--chart-fill-top` | `0.32` | [Uyarlandı] | New. Top opacity of a band's fade (to 0 at the bottom) |
 | `--glow-corner` | `0.10` | [Uyarlandı] | New. Strength of the Net revenue card's corner glow (Overview only; see Elevation) |
 | `--glow-halo` | `0.35` | [Uyarlandı] | New. Strength of the halo behind Overview icons and sparklines and of the hover shadow |
@@ -405,9 +406,9 @@ and the home page's `--halo` are tints of the old accent `#174a8b`; see Open que
 ### Dark theme [Proje]
 
 The dark values stay as they are. They live in `frontend/src/styles/design-system.css` with every
-other token (moved from `auth.css` in SCRUM-123). Since SCRUM-255 the light theme is the default on every
+other token (moved from `auth.css`). The light theme is the default on every
 page, whatever the visitor's system setting; the dark values only apply under `[data-theme="dark"]`,
-which nothing sets yet. Since SCRUM-164 the header
+which nothing sets yet. The header
 is dark in both themes: the light `--header`, `--header-fg`, `--header-fg-soft` and `--header-hover`
 now hold the dark values below, and the new `--header-*` tokens have one value for both themes.
 
@@ -440,8 +441,8 @@ now hold the dark values below, and the new `--header-*` tokens have one value f
 | `--footer-fg` | `#ffffff` | [Uyarlandı] New |
 | `--footer-fg-soft` | `#cfd5df` | [Uyarlandı] New |
 | `--sale-bg`, `--sale-fg` | `#b3262b`, `#ffffff` | [Uyarlandı] New; same as light, see Open questions |
-| `--star`, `--heart`, `--warn` | `#f5b82e`, `#ff7a8a`, `#e3b341` | [Uyarlandı] New (SCRUM-185); 9.19:1, 6.56:1 and 8.42:1 on `--surface` |
-| `--chart-revenue`, `--chart-cost`, `--chart-profit` | `#6d8cff`, `#f47c7c`, `#3fb950` | [Uyarlandı] New (SCRUM-172) |
+| `--star`, `--heart`, `--warn` | `#f5b82e`, `#ff7a8a`, `#e3b341` | [Uyarlandı] New; 9.19:1, 6.56:1 and 8.42:1 on `--surface` |
+| `--chart-revenue`, `--chart-cost`, `--chart-profit` | `#6d8cff`, `#f47c7c`, `#3fb950` | [Uyarlandı] New |
 | `--chart-fill-top`, `--glow-corner`, `--glow-halo` | `0.42`, `0.18`, `0.55` | [Uyarlandı] New; stronger than light, where the glow would look washed out |
 
 Never use `#024ad8` on a dark surface: it measures 2.64:1 on `--bg` `#0e131a`, 2.32:1 on
@@ -593,7 +594,7 @@ The product card shadow is the token `--shadow-product`. It has no dark value ye
 theme uses the same value; see Open questions. HP's modal level
 (`0 8px 24px`) is not used: the Modal takes `--shadow-menu` over the `--backdrop` veil.
 
-**The Overview exception (SCRUM-172).** "Depth comes from borders and one light shadow" holds everywhere except
+**The Overview exception.** "Depth comes from borders and one light shadow" holds everywhere except
 the sales manager's Overview, the one dashboard screen. There, and only under `.admin-overview`, cards get a soft
 glow in their own KPI color (`--kpi-c`): a 1px hairline of light along the top edge, a radial corner glow on the
 Net revenue card (`--glow-corner`), a blurred halo behind the icon boxes and the sparklines (`--glow-halo`), and
@@ -634,7 +635,7 @@ Buttons stay nearly square, product cards stay soft. That split comes from HP.
   [Proje].
 
 **Secondary button.** Height 44px, 4px corners, `--surface` fill, `--link` text [Proje colors].
-Its edge is 1px `--field-line`, drawn inside so the height stays 44px; hover and pressed show `--bg` and a `--link` edge. It is the shared `Button` with `variant="secondary"` (SCRUM-134).
+Its edge is 1px `--field-line`, drawn inside so the height stays 44px; hover and pressed show `--bg` and a `--link` edge. It is the shared `Button` with `variant="secondary"`.
 
 ### Inputs and forms [Proje]
 
@@ -671,8 +672,7 @@ From `cart.css`, `purchases.css` and `docs/ui-design.md`:
 
 ### Header [Uyarlandı]
 
-SCRUM-164 replaced SCRUM-123's white two-row header (logo, search and account, then a category bar
-that wrapped onto two lines) with the Siesta header: one dark row, with every category in a panel.
+The Siesta header uses a single dark row and groups all categories in one panel.
 `components/Header.jsx`, `CategoryMenu.jsx`, `HeaderSearch.jsx`, `AccountMenu.jsx` and
 `styles/site-header.css`.
 
@@ -698,7 +698,7 @@ that wrapped onto two lines) with the Siesta header: one dark row, with every ca
     item has a highlight pill (`--header-hover` with a 3px `--header-accent` line) that slides to it
     (`top`, 240ms). The items are one Tab stop: Up, Down, Home and End move (wrapping), focus makes an
     item active at once, Enter or a click opens `/products?categoryId=<id>`, which filters the page to
-    that category (SCRUM-165; it used to scroll to a section). Hovering makes an item
+    that category. Hovering makes an item
     active after 150ms, and leaving it cancels that, so a quick pass changes nothing. On a touch screen
     the first tap on another item with subcategories only makes it active, so its links can be reached;
     a tap on the active item opens it. The current category keeps `aria-current="page"` and an
@@ -717,10 +717,10 @@ that wrapped onto two lines) with the Siesta header: one dark row, with every ca
   submitting `/products?search=<text>`, the current search shown on `/products`. 44px, 10px corners,
   `--header-panel` fill, 1px `--field-line` edge; focus: a `--header-accent` edge and a 3px
   `--header-accent-ring` ring. The submit button is 44px with `--header-accent`.
-  - **Submit only (SCRUM-165).** The results change only when the search is submitted (the button or
+  - **Submit only.** The results change only when the search is submitted (the button or
     Enter), never while typing. A submit opens a fresh search: `/products?search=<text>` without the
     other filters (the sidebar narrows it afterwards).
-  - **× button (SCRUM-165).** While the field has text, a 44px × button ("Clear search",
+  - **× button.** While the field has text, a 44px × button ("Clear search",
     `--header-fg-soft`, `--header-fg` on hover) sits inside its right end; the field's right padding
     grows to 44px. It empties the field, puts the focus back in it and, on `/products`, removes the
     search and keeps the other filters. The browser's own clear button of `type="search"` is hidden.
@@ -754,9 +754,9 @@ that wrapped onto two lines) with the Siesta header: one dark row, with every ca
   to log in; the cart API answers 403 to staff). The cart count sits in a `--header-accent` bubble with
   dark `--header` text (hidden at 0; the link's label says the count) and reloads on every page change,
   login, logout and cart change. A signed-in customer's wishlist link has the same bubble with the number of saved
-  products (SCRUM-196; a guest's has none, since the wishlist needs an account). Both bubbles stop at "99+", and both
+  products (a guest's has none, since the wishlist needs an account). Both bubbles stop at "99+", and both
   links say the count ("Wishlist, 3 items"). When the wishlist count changes, its bubble bumps: 420ms, up to 1.35
-  and back over 0.9, `--ease-standard`; never on the first load and never with reduced motion. SCRUM-185: when a
+  and back over 0.9, `--ease-standard`; never on the first load and never with reduced motion. when a
   copy flies from the product page to the wishlist or cart icon, that bubble bumps when the copy lands instead
   (`useBadgeBump`, `lib/fly.js`); the cart bubble bumps only then, never on a plain count change.
 - **Current page.** A header link of the current page has a 2px `--header-accent` line under it (an
@@ -791,8 +791,7 @@ and `home.css`. HP's hero, chevrons and category icon cards are not used on the 
 
 ### Products page [Uyarlandı]
 
-SCRUM-165 replaced the filter form, the wrapping category buttons, the global "Sort by" / "Order"
-selects and the pagination of `/products` with a filter sidebar beside category sections.
+The `/products` page has a filter sidebar beside category sections.
 `pages/ProductsPage.jsx`, `components/CatalogSidebar.jsx`, `CategorySection.jsx`,
 `lib/catalog-sections.js`, `lib/catalog-query.js`, `styles/products.css`.
 
@@ -832,7 +831,7 @@ selects and the pagination of `/products` with a filter sidebar beside category 
 - **Up to 768px** the sidebar sits above the sections. From 481px the category list has two columns
   (reading down each column, so a subcategory stays under its parent) and Brand and Price sit side
   by side.
-- **Search results (SCRUM-165):** the title is the quoted query in bold followed by "search
+- **Search results:** the title is the quoted query in bold followed by "search
   results" in normal weight (`heading-lg` at 400, the query at 600); the line under it reads "N
   results" in `--muted` instead of "N products in M sections"; the breadcrumb ends with the quoted
   query. Only sections with a match appear, and the sidebar counts the matches and leaves out
@@ -869,9 +868,9 @@ Top to bottom:
 5. Stock line, `caption`: "In stock" or "Out of stock", without the count (see Stock).
 6. "Add to cart", the shared primary `Button`, full width and 44px high, pinned to the bottom
    of the card. It adds one unit. Its description (`aria-describedby`) is the product name.
-   SCRUM-184: a 48px copy of the picture shown flies to the header's cart, as on the product page.
+   A 48px copy of the picture shown flies to the header's cart, as on the product page.
 
-SCRUM-184 [Karar verildi]:
+Cart animation
 
 - **Heart.** On the picture's top right (in `.product-media`, under nothing but the discount badge on the left): a
   40px round button of 55% `--header` over the picture, inside a 44px touch target, with a `--header-fg` outline
@@ -897,7 +896,7 @@ SCRUM-184 [Karar verildi]:
 The card is the shared `Card`: `--surface`, 16px corners, shadow `0 2px 8px rgba(26, 26, 26,
 0.08)`, padding 20px [Proje]. Cards in a row have equal heights, and the price, stock line and
 button line up at the bottom. Beside the sidebar the grid has 3 columns, 2 up to 1024px and 1 up
-to 480px, with a 20px gap (SCRUM-165).
+to 480px, with a 20px gap.
 
 - Out-of-stock products are still shown and still found by search (requirement 7), but their
   card offers no add-to-cart action: the button is disabled and reads "Out of stock", as on the
@@ -950,7 +949,7 @@ From `components/RequestStates.js` and `styles/request-states.css`:
 Loading, error and empty coverflow rows keep the height of a row with cards, so the page does not
 jump.
 
-### Order status badges [Karar verildi: SCRUM-178]
+### Order status badges
 
 Processing, in-transit and delivered (requirement 3), plus cancelled and returned. Three options were compared
 (dot and outlined pill, tinted pill with icon, connected step line); the team chose a **tinted pill with an icon** for
@@ -965,7 +964,7 @@ the status and a **connected step line** for the way to delivery (`components/Or
 - Skeleton and empty states of the customer lists (`SkeletonState`, `EmptyState` in `RequestStates.js`): the
   skeleton shimmer stops under `prefers-reduced-motion`.
 
-### Product page [Karar verildi: SCRUM-185]
+### Product page
 
 `/product?id=<id>` (`components/ProductDetail.jsx`, `styles/product-detail.css`):
 
@@ -973,18 +972,18 @@ the status and a **connected step line** for the way to delivery (`components/Or
   `--surface` at the top left, `--surface` in the middle, 4% at the bottom right. Gallery left, details right, two
   equal columns; one column up to 768px. From 769px the gallery is sticky under the header.
 - **Gallery.** A square picture with 16px corners and a 1px `--line` frame, the stock status as a pill on its top
-  left (`--ok-fg` or `--danger` text on a 12% tint, 55% edge; the count stays in the stock line on the right).
-  SCRUM-197's thumbnails sit under it as a 4-column strip of square, 44px-or-larger buttons (`aria-pressed`, the
+  left (in stock, low stock or out of stock). The badge and the count use the same [stock rules](frontend/src/lib/product-display.js).
+  The thumbnails sit under it as a 4-column strip of square, 44px-or-larger buttons (`aria-pressed`, the
   shown one with an `--accent` edge and ring); a product with one picture has no strip. The large picture (or the
   placeholder) alone carries `view-transition-name: product-image-<id>` for the card-to-page transition (see Product
-  card, SCRUM-184).
+  card).
   `initialImage` picks the first picture shown; an index outside the gallery means the cover.
-- **Details.** Category link and brand on one line (caption type, `--muted`, lowercase, 0.08em spacing), the title
+- **Details.** Category pill and brand on one line, the title
   (`heading-lg`), the description (`--muted`), the price (`Price`, with the struck list price when discounted) and the
   stock line with its count. Then one row: the quantity pill, "Add to cart" taking the rest, and the square heart.
   Up to 480px the pill and the heart share the first row and "Add to cart" fills the second.
-- **Quantity pill.** − number + in one 44px pill with a `--field-line` edge; the number box still takes typing
-  (SCRUM-163). − stops at 1 and + at the most that can be added; a button at its limit is disabled at 35% opacity.
+- **Quantity pill.** − number + in one 44px pill with a `--field-line` edge; the number box accepts typed quantities.
+  − stops at 1 and + at the most that can be added; a button at its limit is disabled at 35% opacity.
   A pressed button shrinks to 0.88 (120ms); after a step the number slides in from below (more) or above (less) in
   180ms. A visually hidden live region says "Quantity 3" after a step.
 - **Heart.** A 44px square icon button with a 4px corner and a `--field-line` edge, `aria-label="Save to wishlist"`
@@ -1003,7 +1002,7 @@ the status and a **connected step line** for the way to delivery (`components/Or
 - **Technical details and reviews.** Two columns (2 : 3), one column up to 1024px. Technical details is
   `specRows` as a zebra table (every other row 4% `--fg` on `--surface`) in a 10px-corner frame.
 
-### Rating stars and reviews [Karar verildi: SCRUM-185]
+### Rating stars and reviews
 
 Requirement 5. The reviews section (`components/ProductReviews.jsx`, `ProductRatingSummary.jsx`, `styles/reviews.css`)
 puts a summary next to the reviews once it is 600px wide (a container query), otherwise above them.
@@ -1011,7 +1010,7 @@ puts a summary next to the reviews once it is 600px wide (a container query), ot
 - **Stars.** Five `--line` stars with five `--star` stars on top, cut at the average's share (4.8 → 96%). They are
   decoration (`aria-hidden`); the number next to them is the value.
 - **Summary card.** The average (Poppins 48px), large stars, "Based on N ratings", then a bar per star from 5 to 1
-  (`ratingDistribution`, SCRUM-195): an 8px `--line` track with a `--star` fill, the count beside it. The bars grow
+  (`ratingDistribution`): an 8px `--line` track with a `--star` fill, the count beside it. The bars grow
   from the left (700ms, 70ms apart). Without ratings it is a card saying "No ratings yet". Under it: only customers
   with a delivered order can rate and review; ratings show at once, comments after approval.
 - **Review cards.** A 40px avatar with the initials (14% `--accent` tint), the name, the date ("7 Dec 2026") and a
@@ -1025,21 +1024,21 @@ puts a summary next to the reviews once it is 600px wide (a container query), ot
   delivered purchase."
 - **Loading.** Gray skeleton blocks for the summary and the list; a failed load shows the shared `ErrorState`.
 
-### Wishlist [Belirsiz]
+### Wishlist
 
-Requirements 11 and 14. The wishlist page is not decided yet. The product page's heart and the product card's heart
-are decided (see Product page and Product card).
+Requirements 11 and 14. The [wishlist page](frontend/src/pages/WishlistPage.jsx) displays saved products and prices.
+The heart on a product card or detail page indicates whether the product is saved. Removing a product keeps keyboard focus in the list when possible.
 
 ### Admin panel [Uyarlandı]
 
-The product and sales managers' panel at `/manage` (SCRUM-124; requirements 8, 11 and 12). The sales manager's
-four screens were redesigned in SCRUM-172: Overview, Invoices, Pricing and Discounts.
+The product and sales managers' panel at `/manage` (requirements 8, 11 and 12). The sales manager's
+four screens were redesigned: Overview, Invoices, Pricing and Discounts.
 
 - **Frame.** From 768px up, a 240px menu on the left (`--surface`, 1px `--line`, 8px corners) and the
   content on the right. Page titles `heading-lg` (Poppins), text `body-md` (Open Sans). Inner width up to
   1280px.
-- **Menu.** Product manager: Overview, Deliveries, Reviews, Low stock, Stock, Catalog. Sales manager: Overview, Invoices,
-  Pricing, Discounts. Every item is 44px high. Hover shows a 3px `--accent` line on the left (an inset shadow, 200ms).
+- **Menu.** Product managers see Overview, Deliveries, Reviews, Stock and Catalog. Stock includes a low-stock filter.
+  Sales managers see Overview, Invoices, Pricing, Discounts and Returns. Every item is 44px high. Hover shows a 3px `--accent` line on the left (an inset shadow, 200ms).
   The current page keeps `aria-current="page"`, the same line and a light `--accent` tint,
   `color-mix(in srgb, var(--accent) 10%, var(--surface))` (light `#e6edfb`, dark `#1a283c`). The tint is
   mixed from tokens, not a new token.
@@ -1049,7 +1048,7 @@ four screens were redesigned in SCRUM-172: Overview, Invoices, Pricing and Disco
   header's Categories panel.
 - **KPI cards.** `Card` with a 1px `--line` border, `--shadow` and 10px corners; label in `label`, value in
   `heading-md` with tabular numbers, tr-TR format (amounts in TRY, whole lira). 4 columns, 2 up to 1024px, 1 up
-  to 480px. No "name · role" line sits above the content any more (SCRUM-172); the header's account pill
+  to 480px. No "name · role" line sits above the content any more; the header's account pill
   already says who is signed in.
 - **Table.** The shared `Table` (`components/ui/Table.js`): an outline frame (1px `--line`, `--surface`,
   8px corners), a `label` caption, `th scope="col"` headers in `--muted`, a `th scope="row"` first column,
@@ -1060,14 +1059,14 @@ four screens were redesigned in SCRUM-172: Overview, Invoices, Pricing and Disco
   turns into a 44px `--ok` circle with a white tick and `aria-label` "Review approved", waits, then the row
   fades and closes; the list is `aria-live="polite"` and announces it. A failure brings the button back and
   shows a `--danger` message under the row. The fill is `--ok`, not `--ok-fg`: white on the dark `--ok-fg`
-  is 2.54:1. "Reject" (SCRUM-141) sits next to it as the secondary button (`--surface` fill, `--link` text,
+  is 2.54:1. "Reject" sits next to it as the secondary button (`--surface` fill, `--link` text,
   1px `--field-line` inset ring) with the same timings: a 44px `--muted` circle with a `--surface` cross and
   `aria-label` "Review rejected". Only the chosen button stays visible while the row waits.
 
-- **Sales Overview (SCRUM-172).** A title with the period under it ("The last 30 days, 05.11.2026 to 04.12.2026 (UTC).")
+- **Sales Overview.** A title with the period under it ("The last 30 days, 05.11.2026 to 04.12.2026 (UTC).")
   and three period chips, 7 / 30 / 90 days, in a `role="group"` named "Period"; the chosen chip has
   `aria-pressed="true"`. The period is in the URL as `?days=7` or `?days=90`; 30 is the default and leaves the
-  URL as `/manage`. Next to the chips are From, To and Show (SCRUM-249) with a note that the days are UTC; picked dates
+  URL as `/manage`. Next to the chips are From, To and Show with a note that the days are UTC; picked dates
   go in the URL as `?from=…&to=…` and no chip is pressed. Dates that are not valid get the field error style and hide the
   cards and the chart. A card shows "—" while its period loads or after it failed. Then four KPI cards: Gross revenue, Refunds, Net revenue and Profit. Each has an icon in a
   36px tinted box, a badge against the previous period of the same length ("▲ 12% vs prev. 30 days", words
@@ -1076,7 +1075,7 @@ four screens were redesigned in SCRUM-172: Overview, Invoices, Pricing and Disco
   current one is above 0 and no badge when both are 0; a previous value below 0 shows no badge. Then the
   chart, and two panels side by side (one column below 768px): the five latest invoices and the running
   discounts, each with "See all".
-- **Sales chart (SCRUM-172).** A stacked area chart of the period's days in a `Card`: the cost band
+- **Sales chart.** A stacked area chart of the period's days in a `Card`: the cost band
   (`--chart-cost`) at the bottom, the profit band (`--chart-profit`) on top of it, so the band's top edge is
   revenue, drawn as a 2px `--chart-profit` line (the legend's "Net revenue"); a 2px `--chart-cost` line marks
   the cost edge. Curves are monotone, so they never overshoot a day's value. Each
@@ -1087,12 +1086,12 @@ four screens were redesigned in SCRUM-172: Overview, Invoices, Pricing and Disco
   profit, kept inside the card. Below 448px wide the chart is 220px high and the numbers sit in a fixed row
   above the plot instead of a tooltip. The chart is an `img` with a summary as its name, the chosen day is
   announced in a live region, and "Show the numbers as a table" opens the same data as a `Table`.
-- **Invoices (SCRUM-172).** One card. A toolbar with a summary on the right ("10 invoices · ₺X"); its left side
-  is kept for SCRUM-154's date filter. The invoices are grouped by the manager's own calendar day under a
+- **Invoices.** One card. A toolbar with a summary on the right ("10 invoices · ₺X"); its left side
+  is kept for the date filter. The invoices are grouped by the manager's own calendar day under a
   header with the day, the count and the total. A row has a document icon, the invoice number in a monospace
   font, "Order #N · 19:51" and the total on the right; hover tints the row with a 3px `--accent` inset line.
-  Opening, printing and downloading an invoice are SCRUM-154's.
-- **Pricing (SCRUM-172).** A switch, "Needs a price (n)" / "All products", and a search over name and model.
+  See the [invoice actions](docs/invoices.md).
+- **Pricing.** A switch, "Needs a price (n)" / "All products", and a search over name and model.
   The table has a checkbox column (the header box selects every product shown and shows the mixed state),
   the product with its model, and the price: "No price" as an amber pill, or the list price struck through,
   the price now and "−10%", and a 44px pencil. The pencil opens a price box in the same cell (Save, and a
@@ -1100,7 +1099,7 @@ four screens were redesigned in SCRUM-172: Overview, Invoices, Pricing and Disco
   once. Ticking products shows a bar, "2 products selected", with Clear and "Create discount", which opens
   the side sheet: name, the rate with 10 / 15 / 20% chips, start and end, and a preview of the new prices.
   Products that are inactive or have no price cannot be ticked. Results come as toasts.
-- **Discounts (SCRUM-172).** The title with "2 running · 1 scheduled" under it and "Create discount", a link
+- **Discounts.** The title with "2 running · 1 scheduled" under it and "Create discount", a link
   to Pricing. Running and scheduled discounts are cards in a grid (`minmax(270px, 1fr)`), running ones ending
   soonest first: a status badge, the name, the rate in `heading-lg` `--ok-fg`, a bar from start to end with
   today marked, the dates, the time left ("9 days left", "Starts in 11 days") and the number of products, and
@@ -1136,8 +1135,7 @@ Motion is listed under "Motion and reduced motion".
 
 ### Product manager operations [Uyarlandı]
 
-SCRUM-173: the compact operations option was chosen on 4 December 2026 before
-implementation. ProductManager uses three aligned workload cards and quick links
+ProductManager uses three aligned workload cards and quick links
 to deliveries, comments, stock and catalog. Dashboard preview counts are labelled
 as a preview rather than totals for unloaded data. Overview tables share white
 surfaces, spacing and borders; narrow screens use the shared accessible table
@@ -1147,14 +1145,13 @@ is reused; a conflict requires refresh and a write is never retried automaticall
 Reviews keep their approval/rejection behavior; stock/catalog retain their forms,
 validation and data APIs. New rules live in product-operations.css under the
 admin-product role scope, preserving the sales layout and theme tokens. Motion
-on quick links is disabled for prefers-reduced-motion. Screenshots and validation:
-docs/review/product-manager/README.md.
+on quick links is disabled for prefers-reduced-motion. See the [admin browser checks](scripts/verify_admin_browser.py).
 
 ### Customer profile [Uyarlandı]
 
-The customer's `/profile` page (SCRUM-103), where name, tax ID and home address are corrected. It is built
+The customer's `/profile` page, where name, tax ID and home address are corrected. It is built
 from the login and register parts (`.auth-page`, `useAuthForm`): a `heading-lg` (32px) title and the shared 44px
-`Button` with 4px corners, as on login (SCRUM-134).
+`Button` with 4px corners, as on login.
 
 - **Layout.** One column up to 420px (`--form-max`): the title, one line of `--muted` text, then two form cards in
   one form, "Account" and "Invoice and delivery", 24px apart, and one full-width "Save changes" button under them.
@@ -1181,7 +1178,7 @@ from the login and register parts (`.auth-page`, `useAuthForm`): a `heading-lg` 
 
 ### Live chat [Uyarlandı]
 
-The support chat for guests and customers (requirement 13, SCRUM-228). `ChatLauncher` sits in the shared `Layout`, so it is on
+The support chat for guests and customers (requirement 13). `ChatLauncher` sits in the shared `Layout`, so it is on
 every route and keeps its conversation while the customer moves between pages. Staff accounts do not get it.
 
 - **Launcher.** A round button, fixed 16px from the bottom right corner: `--accent` fill, `--accent-fg` text, `--shadow-menu`,
@@ -1201,7 +1198,7 @@ every route and keeps its conversation while the customer moves between pages. S
 
 ### Modal [Uyarlandı]
 
-The shared `Modal` (`components/ui/Modal.jsx`, SCRUM-134), for a question or a short form that must be answered
+The shared `Modal` (`components/ui/Modal.jsx`), for a question or a short form that must be answered
 before the page goes on. The order cancel and the Discounts cancel use it; use it only where a page really needs one.
 
 - **Frame.** The form card lifted over the page: `--surface`, 1px `--line`, 10px corners (`rounded.card`) and
@@ -1225,7 +1222,7 @@ before the page goes on. The order cancel and the Discounts cancel use it; use i
 
 ### Side sheet [Uyarlandı]
 
-The shared `Sheet` (`components/ui/Sheet.jsx`, SCRUM-172), for a form that needs more room than a Modal while the
+The shared `Sheet` (`components/ui/Sheet.jsx`), for a form that needs more room than a Modal while the
 page behind stays in view: Pricing's "Create discount". It shares the Modal's behaviour (`useDialog.js`):
 `<dialog>` with `showModal()`, focus kept inside and returned to the opener, Escape, the close button and the veil
 close it.
@@ -1239,9 +1236,9 @@ close it.
 
 ### Toast [Uyarlandı]
 
-The shared `Toast` (`components/ui/Toast.jsx`, SCRUM-134): `useToasts()` keeps the list and `ToastRegion` shows it.
+The shared `Toast` (`components/ui/Toast.jsx`): `useToasts()` keeps the list and `ToastRegion` shows it.
 For a short notice that does not need an answer. Pricing and Discounts use it for saved prices and created or
-cancelled discounts (SCRUM-172); other pages keep their inline `role="status"` lines, which stay on screen.
+cancelled discounts; other pages keep their inline `role="status"` lines, which stay on screen.
 
 - **Look.** A `--surface` card with a 1px `--line` border, 6px corners (`rounded.field`), `--shadow-menu` and a 3px
   line on the left (an inset shadow, as on the profile note): `--accent` for information, `--ok-fg` for success,
@@ -1270,35 +1267,35 @@ cancelled discounts (SCRUM-172); other pages keep their inline `role="status"` l
   the success fill. Values in `docs/ui-design.md`.
 - Home: row and card entrances, coverflow transitions and the VIEW cursor. Values in
   `docs/ui-design.md`.
-- Admin panel (SCRUM-124): section content enters 8px from above (220ms), KPI cards rise one after another
+- Admin panel: section content enters 8px from above (220ms), KPI cards rise one after another
   (220ms, 80ms apart) and count from 0 (700ms, easeOutCubic), skeleton rows shimmer (1.2s), and the
   review approval runs 200ms (button to circle), 120ms + 250ms (tick), 800ms (hold) and 250ms (close).
   The values live in `frontend/src/lib/motion.js`; keyframes start with `admin-`.
-- Sales manager screens (SCRUM-172): the chart draws in from the left, a clip widening over 1.1s on
+- Sales manager screens: the chart draws in from the left, a clip widening over 1.1s on
   `cubic-bezier(0.85, 0, 0.15, 1)`, again when the period changes. The crosshair, dots, tooltip and numbers
   glide to another day in 260ms (easeOutCubic, from where they are), and a changed tooltip number rolls up
   8px (220ms). Axis labels near the date pill fade (200ms). Overview cards lift 2px on hover (200ms). The side
   sheet slides in 24px (240ms). The values live in `frontend/src/lib/motion.js`.
-- Modal and Toast (SCRUM-134): the panel and a new toast rise 8px and fade in (200ms, the entrance curve); the
+- Modal and Toast: the panel and a new toast rise 8px and fade in (200ms, the entrance curve); the
   veil fades in (200ms). Closing has no animation. Keyframes start with `ui-`.
-- Customer profile (SCRUM-103): the login and register motion (masked reveal of the title, text, note, every field
+- Customer profile: the login and register motion (masked reveal of the title, text, note, every field
   and the button; shake; spotlight; spinner; the 0.95s `--ok` fill and the check), plus the two cards rising 24px
   in 0.85s on the same curve, 140ms apart (`profile-card-in`). After a save the check and "Saved" stay about 1.8s,
   then the button reads "Save changes" again.
-- Header (SCRUM-164): the tokens `--ease-standard` `cubic-bezier(0.4, 0, 0.2, 1)`, `--dur-fast` 200ms and
+- Header: the tokens `--ease-standard` `cubic-bezier(0.4, 0, 0.2, 1)`, `--dur-fast` 200ms and
   `--dur-base` 320ms (`design-system.css`) drive every header transition; the header's own steps are custom
   properties on `.site-header` in `site-header.css`. Bar height 240ms; Categories chevron 200ms; panel reveal
   (`clip-path`) 260ms; scrim fade 240ms; highlight pill `top` 240ms; panel links 8px up and a fade, 240ms, 35ms
   apart; link hover 4px, 200ms; featured card rise and image zoom 320ms; search focus ring 200ms; typing hint
   65ms / 1.5s / 28ms with a 1s caret blink; name pill width 320ms and name 240ms after 80ms; account menu reveal
   200ms and its entries 220ms, 50ms apart from 60ms. Keyframes start with `site-header-`.
-- Product page (SCRUM-185): flights to the header 800ms (heart) and 850ms (48px picture to the cart), x ease-in
+- Product page: flights to the header 800ms (heart) and 850ms (48px picture to the cart), x ease-in
   `cubic-bezier(0.55, 0, 1, 0.45)` and y ease-out `cubic-bezier(0, 0.55, 0.45, 1)`; the bubble bump on landing; the
   guest note's 3.6s life with a 900ms fade; the quantity slide 180ms and button press 120ms; rating bars 700ms, 70ms
   apart; review cards 260ms, 40ms apart; the chosen star's bounce 300ms. The values live in
   `frontend/src/lib/product-motion.js` and reach CSS as custom properties on `.product-detail`; keyframes start with
   `product-` and `reviews-`.
-- Product card (SCRUM-184): the card's heart and Add to cart use the product page's flights and note. Card to product
+- Product card: the card's heart and Add to cart use the product page's flights and note. Card to product
   page: a view transition under `html.product-transition` (`styles/product-transition.css`): the picture's group
   650ms `cubic-bezier(.65, 0, .35, 1)`, the old page fading out in 300ms and the new one in, then the page's items
   rising 16px in 420ms (`cubic-bezier(0.22, 1, 0.36, 1)`), 380ms after it is drawn and 90ms apart. The numbers live in
@@ -1316,7 +1313,7 @@ cancelled discounts (SCRUM-172); other pages keep their inline `role="status"` l
   flies, the quantity changes without sliding, the bars and review cards are there at once, the stars do not bounce,
   and the guest note leaves after its 3.6s without fading. The product card's heart and Add to cart fly nothing, its
   note leaves without fading, and a card's link moves to the product page without the view transition or the rising
-  items (SCRUM-184).
+  items.
 
 ## Accessibility patterns [Proje]
 
@@ -1375,7 +1372,7 @@ cancelled discounts (SCRUM-172); other pages keep their inline `role="status"` l
   to 480px), and the `/products` sidebar goes above the sections up to 768px; other grids use `auto-fit`.
 - Existing max widths stay (see Layout) [Proje].
 - Thresholds that belong to a component stay as they are: the coverflow's 700px track width and
-  733px status height [Proje]. Other current thresholds are in "Migration status".
+  733px status height [Proje].
 - `scripts/verify_responsive_browser.py` opens every route of `App.jsx` at 375, 768, 1024 and 1280px, as a
   guest or as the demo account that may see it, and fails when the page is wider than the window. CI runs it.
   It also lists controls under 44px, for information.
@@ -1393,7 +1390,7 @@ cancelled discounts (SCRUM-172); other pages keep their inline `role="status"` l
    color, its contrast ratio.
 4. When a [Belirsiz] item is decided, replace its "Decision pending" note and remove it from Open
    questions.
-5. When a row of "Migration status" is done, update its current value in the same PR.
+5. Update the relevant component notes when changing a design rule.
 6. Run `npx --yes @google/design.md lint DESIGN.md` after editing this file.
 7. Keep `docs/ui-design.md` in step: it describes what is built, this file what is wanted.
 
@@ -1417,12 +1414,12 @@ Mistakes in it, corrected here:
 
 ## Open questions
 
-1. **Product card details.** Decided in SCRUM-123: "Add to cart" (disabled "Out of stock" when
+1. **Product card details.** Current behavior includes "Add to cart" (disabled "Out of stock" when
    there is none), the spec row shows the brand or the first line of the description, and the
    padding stays 20px [Proje] (24px in HP). Model and warranty can join the spec row when the
-   list API returns them. The number stays so the numbers below do not change.
+   list API returns them.
 2. **Input size.** Inputs stay 44px high with 6px corners [Proje]; HP uses 4px corners, the same
-   as buttons. The 40px sort select differs too (purchase inputs match since SCRUM-134).
+   as buttons. The 40px sort select differs too (purchase inputs match).
 3. **`--danger` and `--sale-bg`.** Keep two reds (`#a32b12` for errors, `#b3262b` for discounts)
    or merge them into one.
 4. **`--link`.** Stays `#174a8b` [Proje]; HP uses the primary color for links. Changing it to
@@ -1433,136 +1430,29 @@ Mistakes in it, corrected here:
    `#f7f7f7`, `--line` `#dce0e6` vs HP hairline `#e8e8e8`, `--muted` `#505966` vs HP graphite
    `#636363` / charcoal `#3d3d3d`. All kept [Proje].
 7. **Dark theme for new parts.** The product card shadow has no dark value: on the dark `--bg`
-   it is barely visible, and the card stands out by its `--surface` fill alone (SCRUM-123
-   screenshots). The discount badge uses the light colors and its edge is 2.52:1 on the dark
+   it is barely visible, and the card stands out by its `--surface` fill alone. The discount badge uses the light colors and its edge is 2.52:1 on the dark
    surface.
 8. **Dark theme button hover.** The fill stays `--accent` and the ring shows hover. A separate
    pressed token for dark could come later.
-9. **Secondary button border.** Decided in SCRUM-134: a 1px `--field-line` edge drawn inside (4.83:1), as on the admin panel's Reject button; HP's 1px primary border is not used. The number stays so the numbers below do not change.
+9. **Secondary button border.** A 1px `--field-line` edge drawn inside (4.83:1), as on the admin panel's Reject button; HP's 1px primary border is not used.
 10. **Sizes outside the scale.** Field errors are 13px and home text 15px [Proje]; the scale is
     16 / 14 / 12.
 11. **Badge weight.** "Bold" is written as 600, the heaviest loaded weight. 700 would need another
     font weight in `index.html`.
-12. **Body line height.** 1.5 [Proje]; the login lead and the catalog text use it since SCRUM-134 (they had 1.55 and 1.6). HP's 1.38 is not used. The number stays so the numbers below do not change.
+12. **Body line height.** 1.5 [Proje]; the login lead and the catalog text use it (they had 1.55 and 1.6). HP's 1.38 is not used.
 13. **Breakpoints in the code.** The cart switches at 576px (36rem); keep it or move it to 480. The
-    product detail moved from 700px to 768px in SCRUM-134.
-14. **Touch targets under 44px.** The home sort select (40px). The cart quantity and Remove buttons
-    are 44px since SCRUM-138, the header's controls since SCRUM-123 (the SCRUM-164 header keeps them at
-    44px). The full list is in
-    "Migration status" (Touch targets).
-15. **Header search and mega menu.** Decided in SCRUM-123 (two rows, a 200px search, a panel per
-    top-level category) and replaced in SCRUM-164: one dark row, a search up to 560px and one Categories
-    panel (see Header). The number stays so the numbers below do not change.
-18. **Header colors and the avatar.** SCRUM-164 makes the header dark in both themes with new
+    product detail moved from 700px to 768px.
+14. **Touch targets under 44px.** Check the size report from `scripts/verify_responsive_browser.py`.
+15. **Header search and mega menu.** The header uses one dark row, a search up to 560px and one Categories panel.
+16. **Header colors and the avatar.** The header is dark in both themes with
     `--header-*` tokens and `#3b78f5` as the header's blue. White initials on `#3b78f5` would be 4.05:1,
     so the avatar and the cart count use dark `--header` text (4.75:1). Open: whether the light theme
     should get a light header back one day, and whether `#3b78f5` should become the dark theme's
     `--accent`.
-16. **Manrope.** Could be considered later; nothing planned.
-17. **Disabled button look.** Decided in SCRUM-134 (option A): an unavailable action such as "Out of
+17. **Disabled button look.** An unavailable action such as "Out of
     stock" is the `Button` with `unavailable`, a `--line` fill with `--muted` text at full opacity
     (5.35:1 light, 5.59:1 dark), no new token. A busy button ("Adding…") keeps the `--accent` fill at
-    opacity 0.7. The number stays so the numbers below do not change.
-
-## Migration status
-
-Target is this file. "Current" is what the code has on this branch. SCRUM-123 moved every token to
-`frontend/src/styles/design-system.css`, added the type scale (`--type-*`), spacing (`--space-*`) and
-corner (`--radius-*`) tokens and the shared `Button`, `Input`, `Card` and `Badge`, and rebuilt the
-header, footer and `/products` product card on them. SCRUM-134 moved the remaining pages (login,
-register, profile, cart, checkout, order confirmation, orders, deliveries, product page, wishlist,
-dashboard, support and the `/products` page itself) to the tokens and shared parts, added `Modal`,
-`Toast`, the secondary and unavailable `Button` and the form `Card`, and added
-`scripts/verify_responsive_browser.py`. SCRUM-164 renamed the store to Siesta and rebuilt the header
-(dark single row, Categories panel, typing search hint, name pill) with the motion tokens. What is still open
-is the home page (SCRUM-126) and the items DESIGN.md marks [Belirsiz]; the rows below say which.
-
-### Colors
-
-| Token | Target (light) | Current (light) | File |
-| --- | --- | --- | --- |
-| `--accent` | `#024ad8` | `#024ad8` | `design-system.css` |
-| `--accent-hover` | `#0e3191` | `#0e3191` | `design-system.css` |
-| `--accent-fg` | `#ffffff` | `#ffffff` | `design-system.css` |
-| `--bg` | `#f6f7f9` | `#f6f7f9` | `design-system.css`, `products.css` |
-| `--surface` | `#ffffff` | `#ffffff` | `design-system.css`, `products.css`, `purchases.css`, `cart.css`, `orders.css` |
-| `--fg` | `#222222` | `#222222` | `design-system.css`, `products.css` |
-| `--muted` | `#505966` | `#505966` | `design-system.css`, `products.css`, `purchases.css`, `cart.css`, `orders.css` |
-| `--line` | `#dce0e6` | `#dce0e6` | `design-system.css`, `products.css`, `purchases.css`, `cart.css`, `orders.css` |
-| `--field-line` | `#6b7280` | `#6b7280` | `design-system.css`, `components/ui/Button.css`, `products.css` |
-| `--link` | `#174a8b` | `#174a8b` | `design-system.css`, `products.css` |
-| `--focus` | `#b66d00` | `#b66d00` | `design-system.css`, `products.css` |
-| `--danger` | `#a32b12` | `#a32b12` | `design-system.css`, `products.css`, `orders.css` |
-| `--ok` | `#1a7f37` | `#1a7f37` | `design-system.css` |
-| `--ok-fg` | `#1a7f37` (dark `#3fb950`) | Matches; in-stock text on the product list, product page and wishlist | `design-system.css`, `products.css` |
-| `--header` | `#0a0f17` (both themes, SCRUM-164) | `#0a0f17` | `design-system.css`, `site-header.css` |
-| `--header-fg` | `#ffffff` | `#ffffff` | `design-system.css`, `site-header.css` |
-| `--header-fg-soft` | `#cfd5df` | `#cfd5df` | `design-system.css`, `site-header.css` |
-| `--header-hover` | `rgba(255, 255, 255, 0.12)` | `rgba(255, 255, 255, 0.12)` | `design-system.css`, `site-header.css` |
-| `--header-panel`, `--header-line`, `--header-accent`, `--header-accent-ring`, `--header-danger`, `--header-scrim` | `#111826`, `#2f3b50`, `#3b78f5`, `rgba(59, 120, 245, 0.28)`, `#ff8a73`, `rgba(10, 15, 26, 0.5)` | Match (SCRUM-164) | `design-system.css`, `site-header.css` |
-| `--footer` | `#1f2937` | `#1f2937` | `design-system.css`, `site-footer.css` |
-| `--footer-fg` | `#ffffff` | `#ffffff` | `design-system.css`, `site-footer.css` |
-| `--footer-fg-soft` | `#e5e7eb` | `#e5e7eb` | `design-system.css`, `site-footer.css` |
-| `--sale-bg` | `#b3262b` | `#b3262b`; used by `Badge`, which no page shows yet | `design-system.css`, `components/ui/Badge.css` |
-| `--sale-fg` | `#ffffff` | `#ffffff`; used by `Badge` | `design-system.css`, `components/ui/Badge.css` |
-| Dark tokens | Unchanged | As listed in Colors | `design-system.css`, `home.css` |
-| Dark `--footer`, `--footer-fg`, `--footer-fg-soft` | `#0a0f17`, `#ffffff`, `#cfd5df` | `#0a0f17`, `#ffffff`, `#cfd5df` | `design-system.css` |
-
-### Typography
-
-| Item | Target | Current | File |
-| --- | --- | --- | --- |
-| Catalog and purchase font | Poppins / Open Sans | Matches on every page: the `.catalog-page` base is `body-md` with Poppins headings (SCRUM-134) | `products.css`, `cart.css`, `purchases.css`, `product-detail.css`, `wishlist.css` |
-| Page title | 32px 600, line height 1.2 | Login, register, profile and the catalog pages match (SCRUM-134); home `clamp(24px, 3vw, 30px)` | `auth.css`, `products.css`, `home.css` |
-| Product card title | 20px 600 Poppins | Matches | `products.css` |
-| Price | 24px 500 Poppins | Matches: product card, product page, wishlist and purchase total | `products.css`, `product-detail.css`, `wishlist.css`, `purchases.css` |
-| Order card title | 20px | Matches (`heading-sm`) | `orders.css` |
-| Stock line | 12px 600 | Matches: product card and product page (with the count) | `products.css`, `product-detail.css` |
-| Button label | Poppins 16px 500 | Matches: every button on a page is the shared `Button`; no plain-button rule is left | `components/ui/Button.css` |
-
-### Components
-
-| Item | Target | Current | File |
-| --- | --- | --- | --- |
-| Primary button height | 44px | Matches: `Button` 44px on every page | `components/ui/Button.css` |
-| Primary button corners | 4px | Matches: `Button` 4px on every page | `components/ui/Button.css` |
-| Primary button hover | Fill `--accent-hover` (light) | `Button` matches; login, register and profile add their ring glow and spotlight on top | `components/ui/Button.css`; `auth.css` |
-| Secondary button | 44px, 4px corners | Matches: `Button` `variant="secondary"` (cart, checkout, deliveries, product page, wishlist, /products, the error box) | `components/ui/Button.css`, `products.css` |
-| Header | Dark single row, 72px, 56px while scrolling down, sticky, 1px `--header-line` bottom | Matches (SCRUM-164) | `site-header.css`, `Header.jsx` |
-| Header content | Siesta wordmark, Categories panel (API categories, pill, links, best-seller card), search with typing hint and Ctrl K, wishlist, name pill with account menu, cart count | Matches (SCRUM-164) | `Header.jsx`, `CategoryMenu.jsx`, `HeaderSearch.jsx`, `AccountMenu.jsx`, `lib/search-hints.js`, `lib/site-header.js`, `lib/role-routes.js` |
-| Active nav link | 2px `--header-accent` underline | Matches | `site-header.css` |
-| Motion tokens | `--ease-standard`, `--dur-fast`, `--dur-base` | Defined; used by the header only (other parts keep their own curves) | `design-system.css`, `site-header.css` |
-| Store name | Siesta | Header, footer and every page title; the invoice PDF still says "Online Store" (backend, outside SCRUM-164) | `Header.jsx`, `Footer.jsx`, `pages/*.jsx`, `index.html` |
-| Footer | `--footer` dark | Matches | `site-footer.css`, `Footer.jsx` |
-| Product card | 16px corners, product shadow, 1:1 image, CTA at the bottom | Matches: `Card`, 1:1 image, "Add to cart" `Button`; the heart on the picture, one shared wishlist request, the picture's flight to the cart, `--star` stars and the view transition to the product page (SCRUM-184) | `components/ui/Card.css`, `products.css`, `product-transition.css`, `ProductCard.jsx`, `ProductCardHeart.jsx`, `hooks/useWishlistHeart.js`, `lib/wishlist-store.js`, `lib/product-transition.js` |
-| Products page | Breadcrumb, title, status line, chips; 264px sidebar (category counts, brand, price, in stock, clear); category sections with their own sort and View all | Matches (SCRUM-165), search results heading and the header's × button included | `pages/ProductsPage.jsx`, `components/CatalogSidebar.jsx`, `CategorySection.jsx`, `lib/catalog-sections.js`, `products.css` |
-| Product card spec row | One `body-sm` row | Matches: brand, or the first line of the description | `ProductCard.jsx`, `lib/product-display.js` |
-| Discount badge | `--sale-bg`, 3px, 14px 600 | `Badge` matches; no page shows a discount yet | `components/ui/Badge.css` |
-| Modal | Form card over `--backdrop`, focus kept inside, Escape and veil close | `Modal` matches (SCRUM-134); order cancel and the Discounts cancel use it | `components/ui/Modal.jsx`, `Modal.css` |
-| Side sheet | 400px right panel over `--backdrop`, Modal behaviour | `Sheet` matches (SCRUM-172); Pricing's "Create discount" | `components/ui/Sheet.jsx`, `Sheet.css`, `useDialog.js` |
-| Toast | `--surface` card, 3px tone line, 44px close, 5s, polite live region | `Toast` matches (SCRUM-134); Pricing and Discounts use it | `components/ui/Toast.jsx`, `Toast.css` |
-| Admin panel | Menu, KPI cards, `Table`, review approval; the sales screens of SCRUM-172 | Matches (SCRUM-124, SCRUM-172) | `pages/AdminPanelPage.jsx`, `components/admin/`, `components/ui/Table.js`, `styles/admin.css` |
-| Customer profile | Form cards, neutral note, 32px title and 44px button | Matches: `Card` (form), `Input` and `Button` (SCRUM-134) | `pages/ProfilePage.jsx`, `styles/profile.css`, `auth.css` |
-| Purchase card | `--surface`, `--line` | Matches: `--surface`, 1px `--line`, `--shadow`, 10px corners | `purchases.css` |
-| Purchase input | 44px, 6px, `--field-line` | Matches: the checkout fields are `Input`, as is the header search | `components/ui/Input.css` |
-| Purchase message | `--danger-bg` / `--danger-fg` for errors | Matches: errors use the shared error state; the unused `.purchase-message` rules are gone | `request-states.css` |
-| Product page | See Product page (SCRUM-185) | Matches: hero band, square picture with the stock pill and a 4-column thumbnail strip (sticky from 769px), quantity pill, flexible "Add to cart" and the heart, flights to the header, At a glance, Technical details next to the reviews (SCRUM-185) | `pages/ProductPage.jsx`, `components/ProductDetail.jsx`, `AddToCart.jsx`, `WishlistButton.jsx`, `ProductReviews.jsx`, `styles/product-detail.css`, `add-to-cart.css`, `reviews.css` |
-| Wishlist | Product-card frame, `Button` | Matches: `Card`, secondary Remove `Button`, 44px title links (SCRUM-134); the look is still [Belirsiz] | `pages/WishlistPage.jsx`, `styles/wishlist.css` |
-| Dashboard and support | Tokens, type scale, 44px links | Matches (SCRUM-134); the order status badge is the SCRUM-178 pill | `pages/DashboardPage.jsx`, `pages/RoleHomePages.jsx`, `styles/role-home.css` |
-| Error box "Try again" | Secondary button | Matches: `ui-button ui-button--secondary` (SCRUM-134) | `components/RequestStates.js`, `styles/request-states.css` |
-| Order status badge and step line | Decided (see Order status badges) | Matches: tinted pill with icon, connected step line, on the orders page and the dashboard (SCRUM-178) | `components/OrderStatus.js`, `order-status.css` |
-| Rating stars and reviews | See Rating stars and reviews (SCRUM-185) | Matches on the product page: `--star` stars over `--line` ones, summary card with distribution bars, review cards, star radio group, `--warn` pending pill (SCRUM-185). The product card's rating line uses `--star` too (SCRUM-184) | `components/ProductReviews.jsx`, `ProductRatingSummary.jsx`, `reviews.css` |
-
-### Layout and responsive
-
-| Item | Target | Current | File |
-| --- | --- | --- | --- |
-| Breakpoints | 480 / 768 / 1024 / 1280 | 480 (form card, Modal, catalog, purchase, reviews, header, admin), 768 (product grid, product detail, header; the admin panel's `767.98px` is the same step), 1024 (product grid, admin), 1280 (admin); 576 (cart, open question 13) and 733 (home status, kept as a component threshold) | `components/ui/Card.css`, `components/ui/Modal.css`, `products.css`, `purchases.css`, `product-detail.css`, `reviews.css`, `site-header.css`, `admin.css`; `cart.css`, `home.css` |
-| Touch targets | 44px | Matches everywhere but the home page: header, footer, card, cart and purchase-page buttons; order review links and the order and invoice PDF links; the product page's back, category and wishlist login links and quantity field; the wishlist title links; the dashboard section and order links; and the `/products` breadcrumb links, chips, sidebar category links, fields, "In stock only" row, buttons and card title links are 44px (SCRUM-134, SCRUM-165). Under 44px (`verify_responsive_browser.py`): home sort select 40px and coverflow panel link 21px (home page, SCRUM-126) | `home.css` |
-| No sideways scroll | None at 375, 768, 1024 and 1280px | Matches on every route (`verify_responsive_browser.py`, 92 checks); with the SCRUM-164 header also at 360px (72 checks at 360, 768 and 1280px) | `scripts/verify_responsive_browser.py` |
-| Max widths | Kept | 1280 / 1200 / 920 / 420px | `auth.css`, `home.css`, `products.css`, `purchases.css` |
-| Product card shadow | `0 2px 8px rgba(26, 26, 26, 0.08)` | Matches, through `Card` | `design-system.css`, `components/ui/Card.css` |
-
+    opacity 0.7.
 
 ## Category photography and product metadata — 11 December 2026
 

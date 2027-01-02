@@ -1,32 +1,25 @@
-# Contributing
+# Contributing to Siesta
 
-## Workflow
+## Start a change
 
-1. Pick a task in Jira and move it to **Devam Ediyor** (In Progress).
-2. Update `main` and create a branch named after the Jira key:
-   ```bash
-   git checkout main
-   git pull origin main
-   git checkout -b SCRUM-XX-short-name
-   ```
-3. Commit with the Jira key at the start of the message:
-   ```bash
-   git commit -m "SCRUM-XX Short description of the change"
-   ```
-4. Before opening a PR, bring in the latest `main` and make sure everything passes:
-   ```bash
-   git pull origin main
-   dotnet build
-   dotnet test
-   ```
-5. Push and open a pull request into `main`. Fill in the PR template.
-6. Move the Jira task to **İncelemede** (In Review).
-7. At least **1 teammate must approve** the PR before it is merged.
-8. After the merge, move the Jira task to **Tamam** (Done).
+Pick a Jira card in the SCRUM project, assign it to yourself and move it to **In Progress**. Report bugs with the `bug` label, reproduction steps, expected and actual results, and the related card.
 
-## Rules
+Start from the current remote main branch with a clean working tree. Replace `SCRUM-XX` with the issue key.
 
-- Never push directly to `main`; `main` is protected and only accepts pull requests.
-- Never commit secrets (passwords, tokens, connection strings). Use environment variables or user secrets.
-- Keep PRs small: one Jira task per PR.
-- Report bugs in Jira as issues with the `bug` label and link them to the related task.
+```sh
+git fetch origin
+git switch --no-track -c SCRUM-XX-short-name origin/main
+```
+
+Keep the PR focused on one task. Include the Jira key in the commit subject. Keep credentials, connection strings, private files and real customer data out of Git, logs and screenshots.
+
+## Verify and review
+
+1. Review the staged diff with `git diff --cached`. Commit with a subject such as `SCRUM-XX Show refund dates in order history`.
+2. Fetch again and merge `origin/main` into your branch if it has moved. Resolve conflicts before testing.
+3. Run the [local checks](README.md#test-locally) and the [integration checks](docs/ci.md) for the changed area. Report skipped checks explicitly.
+4. Push with `git push -u origin HEAD`. Open a PR targeting `main`. Use the [template](.github/pull_request_template.md) to link the issue, explain the change and include steps a reviewer can repeat.
+5. Move the issue to **In Review**. Obtain at least one teammate's approval and verify the [CI jobs](docs/ci.md#jobs) before merging. Use a PR for every change to `main`.
+6. Move the card to **Done** after the merge. Remove the merged feature branch only when nobody depends on it.
+
+For setup see [local development](docs/local-development.md). For UI work use the [design guide](DESIGN.md) and [implemented styles](docs/ui-design.md).

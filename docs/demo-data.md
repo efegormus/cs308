@@ -1,4 +1,4 @@
-# SCRUM-120 demo data
+# Demo data
 
 The development seed contains 129 products across 10 top-level departments and
 10 subcategories. It includes sold-out stock, brands, images, typed specifications,
@@ -24,8 +24,13 @@ from is in `docs/IMAGE-CREDITS.md` (manufacturer images, course project use only
 `scripts/test_seed_catalog.py` checks that each image exists, is a square JPEG and is not shared,
 that covers are at most 150 KB, that every photo is listed in the credits file, and that each
 description is written for its product.
+
+## Catalog sync
+
+**Back up first.** Applying sync replaces prices and stock on matching products.
+Use these commands with the User Secrets configuration for the intended database.
 The seed skips SKUs that already exist, so a database seeded earlier keeps its old products and
-pictures. To bring such a database up to date without deleting anything, run
+pictures. To bring such a database up to date while keeping product IDs, preview the changes before applying them.
 
 ```sh
 dotnet run --project OnlineStore --launch-profile http -- --sync-catalog --dry-run
@@ -39,8 +44,7 @@ order items keep their own purchase-time name and price) and hides (`IsActive = 
 `DEMO-` products that are no longer in the seed. No product is deleted; only the updated products' old
 picture and specification rows are replaced. Prices and stock of all seeded products go back to the seed
 values, so changes made by a sales or product manager are lost. Distributors that an older seed named
-`Catalog distributor N` get their real name; names a manager entered stay (SCRUM-261). Back up the
-database first.
+`Catalog distributor N` get their real name; names a manager entered stay. Rebuild React and restart to pick up new image files.
 
 ## Initialize
 
@@ -51,7 +55,7 @@ generate private encryption keys and apply EF migrations. Then run:
 dotnet run --project OnlineStore --launch-profile http -- --seed-demo
 ```
 
-This is the full fixture command; `--seed` installs only the catalog. Both refuse
+With Compose use `python3 scripts/dev.py seed-demo`. The app flag `--seed` installs only the catalog. Both seed modes refuse
 non-Development environments. With the existing private native MySQL setup, use
 `.local/db-redesign/venv/bin/python scripts/redesign_db.py seed` instead.
 
@@ -63,7 +67,7 @@ The full seed supplies:
 - One active 10% phone discount, a wishlist item, three ratings, two approved
   comments and two pending comments on delivered products.
 - A sample partial refund and support conversation, preserving the schema's
-  ownership constraints. These records do not implement the later management UIs.
+  ownership constraints.
 
 Account names are `customer@onlinestore.invalid`, `reviewer@onlinestore.invalid`,
 `productmanager@onlinestore.invalid`, `salesmanager@onlinestore.invalid` and
@@ -75,7 +79,7 @@ the database backup. Upgrading an existing four-account credential file adds onl
 the missing reviewer password; existing passwords are retained. A malformed
 credential file is rejected rather than silently replacing its passwords.
 
-## Requirement 5 review demo (SCRUM-136)
+## Requirement 5 review demo
 
 On a fresh fixture, both customers have three delivered products:
 
@@ -90,11 +94,10 @@ On a fresh fixture, both customers have three delivered products:
 
 PHONE-001 therefore starts with a 4.0/5 average from two ratings. TABLET-001 has
 4.0/5 from one rating even while its comments await approval. No pending text
-should appear to other customers. After SCRUM-80/137 are integrated, log in as
+should appear to other customers. Log in as
 customer and review AUDIO-002 from order DEMO-RATE-LIVE-001. Repeat with reviewer
 and LAPTOPS-002 (DEMO-REVIEWER-LIVE-001). Show immediate rating visibility and the
-author's pending state, then use the ProductManager moderation feature
-(SCRUM-81/141) to approve a comment before showing it publicly.
+author's pending state, then use the ProductManager [moderation screen](reviews.md) to approve a comment before showing it publicly.
 
 These fixtures provide real confirmed purchases and completed deliveries through
 the existing checkout/fulfillment services. They do not bypass eligibility checks
@@ -140,13 +143,11 @@ dotnet test cs308.sln
 
 The CI MySQL job already sets the disposable connection and runs these tests.
 Without the variable, MySQL tests are skipped; a unit-only pass is not database
-verification. Review APIs/screens remain SCRUM-80/81/137/141; fixtures alone do not
-implement those features.
+verification. See the [review checks](verification/reviews.md) for the user flow.
 
-## Sprint 4 role-screen extension (SCRUM-177)
+## Reporting, returns and support fixtures
 
-The full seed now adds four purchases to the original eight, retaining all older
-fixtures: three reporting orders (`DEMO-REPORT-21D`, `-14D`, `-7D`) and one delivered
+Four of the twelve demo purchases support these scenarios, including three reporting orders (`DEMO-REPORT-21D`, `-14D`, `-7D`) and one delivered
 `DEMO-RETURN-PENDING-001` order with a Requested return. The new dates are relative
 to the preceding UTC day, with fixed hours, so no purchase is in the future and
 invoice/revenue views have several dates. The Requested return starts within
@@ -155,8 +156,7 @@ inventory unchanged until actual processing. The old approved return stays intac
 
 A second support conversation, with stable public ID ending `000177`, waits for
 an agent and contains a customer message. The existing active conversation and
-PDF attachment are retained. Attachment download/UI depends on SCRUM-166; this
-seed does not implement that feature. Two campaigns cover the phone and tablet,
+PDF attachment are retained. See [chat attachments](support-chat.md) for access rules. Two campaigns cover the phone and tablet,
 and the second customer has wishlist entries for both. Sold-out products and all
 required product fields remain in the original catalog.
 
@@ -168,23 +168,10 @@ delivery and invoice services with an isolated fixture clock. Existing issued
 invoices and payment snapshots are never rewritten. As with the original 30-day
 campaign, time-sensitive examples age naturally; reseeding does not falsify history.
 
-For a clean rehearsal with the documented private native MySQL setup, use this
-single **destructive local reset** command only when you intend to replace the demo:
+## Restore a clean rehearsal
 
-```sh
-.local/db-redesign/venv/bin/python scripts/redesign_db.py reset --reset-local
-```
-
-It backs up the local `onlinestore` database, private account/key files and invoices,
-then recreates that local database, migrates and runs `--seed-demo`. For an additive
-upgrade use the same helper's `seed` command instead. Keep the backup private.
-The five role/customer credentials remain in ignored
-`.local/db-redesign/demo-accounts.json`; never put their passwords in a PR.
-Every machine uses the same SKU/order markers, scenarios and relative UTC dates;
-passwords remain independently generated per machine for security.
-
-
-## SCRUM-212: restore a clean rehearsal
+For an isolated final demo, use [the rehearsal setup](final-demo/setup.md). For an additive
+update on a configured private native instance, use `python3 scripts/redesign_db.py seed`.
 
 After a rehearsal, an additive `--seed-demo` does **not** move Delivered orders
 back to Processing/InTransit, remove manager-created products/categories or
@@ -197,7 +184,7 @@ stop the app, then run this one command from the repository root:
 ```
 
 The helper first backs up the database, account/key files and invoice documents,
-then recreates only local `onlinestore`, migrates and seeds. Check the backup
+then recreates only local `onlinestore`, migrates and seeds. Save chat attachments and any custom storage separately. Check the backup
 path it prints. This replaces rehearsal purchases, manual “test category” / “Test
 Telefon” rows and role decisions with the committed fixtures. It must only be
 used when you intend to discard that local demo state; it is not a production

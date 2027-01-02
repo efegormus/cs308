@@ -1,4 +1,4 @@
-# Smoke test: product catalog and the demo flow (SCRUM-55)
+# Smoke test: product catalog and the demo flow
 
 A short, repeatable check that the catalog demo works from the database to the screen. It has a 5 minute manual
 checklist and the automated scripts that cover the same ground. The scripts are the ones already in `scripts/`; nothing
@@ -9,10 +9,9 @@ scripts register accounts and buy real seeded stock.
 
 | Need | How |
 | --- | --- |
-| MySQL 8.4 with the redesigned schema | `python3 scripts/dev.py init`, `database`, `migrate` ([local development](local-development.md)) |
-| Seeded demo data (129 products, 4 role accounts) | `dotnet run --project OnlineStore --launch-profile http -- --seed-demo` ([demo data](demo-data.md)) |
-| Private encryption keys and credentials | Created by `init`. They stay in `.local/` and are never committed or shown on screen |
-| Published React app on the same server | `python3 scripts/dev.py frontend-build`, then `python3 scripts/dev.py run` (port 5200) |
+| Running app with full demo seed | [Fresh Compose setup](../README.md#run-locally) or [existing MySQL](local-development.md#existing-mysql-route) on port 5200 |
+| Five accounts across four roles | [Demo data](demo-data.md). Use the generated credentials privately. |
+| Database keys | [Create keys](local-development.md#keys-and-existing-data) only for new data. Keep existing keys with their database. |
 | Browser scripts | Python 3 and `pip install -r scripts/requirements-browser.txt` (Playwright), then `playwright install chromium` |
 | Real SQL tests, not skipped ones | Set `ONLINESTORE_TEST_MYSQL` to a local database whose name ends in `_tests` |
 
@@ -54,8 +53,7 @@ Tick each line. A line that fails is a bug: write it down with the page, the ste
 | `dotnet test cs308.sln` | Backend unit tests and, with `ONLINESTORE_TEST_MYSQL`, the real MySQL tests |
 | `npm --prefix frontend test` | Frontend unit tests |
 
-The CI job `Browser end-to-end` runs the five browser scripts in this order on an isolated MySQL and Mailpit pair. A failure
-in an earlier script stops the job, so the later scripts do not run. See [CI](ci.md) and [progress demo](progress-demo.md).
+This is a subset of the [CI browser suite](ci.md#browser-checks). A failed step stops the subsequent scenarios.
 
 ## Expected outcome when something fails
 

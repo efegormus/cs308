@@ -1,4 +1,4 @@
-# Dashboard and management API contract (SCRUM-121)
+# Dashboard and management API contract
 
 These are read-only, cookie-authenticated APIs. JSON property names are camelCase.
 Successful responses and handled validation/database failures carry
@@ -84,7 +84,7 @@ Pending and failed payments/refunds do not affect these totals. Amounts use TRY.
 
 The response includes up to ten latest invoices (without customer/tax snapshots;
 for every invoice in a date range with the customer name, see
-[Invoices in a date range](invoices.md#invoices-in-a-date-range-scrum-86))
+[Invoices in a date range](invoices.md#invoices-in-a-date-range))
 and up to ten discounts that have not been cancelled and whose active interval
 contains the current UTC time.
 
@@ -170,10 +170,7 @@ security stamp. Customer dashboard ownership comes only from the session's
 user ID. No endpoint accepts a customer ID, and manager listings are limited to
 the two manager roles above.
 
-## Support-agent dashboard placeholder
+## Support agent workspace
 
-`SupportAgent` has no dashboard endpoint in this contract. The role is
-intentionally denied access to customer, sales, product-management, and manager
-dashboards and to the manager user list. Support-agent workflows are outside
-SCRUM-131; this placeholder does not introduce an endpoint or grant dashboard
-data access.
+The [support workspace](support-chat.md) at `/support` uses dedicated chat endpoints.
+Support agents cannot access customer or manager dashboard endpoints or the manager user list.

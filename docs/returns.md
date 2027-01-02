@@ -1,4 +1,4 @@
-# Returns and refunds (SCRUM-89, SCRUM-90)
+# Returns and refunds
 
 Course requirement 16: a customer can return delivered products within 30 days of the purchase. The sales manager
 evaluates the request; once the product is back and the request is approved, the price that was paid (discount
@@ -31,8 +31,8 @@ All responses are private (`Cache-Control: no-store`). Unknown input properties 
 | `POST /api/customer/orders/{id}/returns` | Customer + CSRF | 201 with the new request. 404 for another customer's order or a product that is not in the order; 409 when the order is not delivered, the 30-day window ended or every delivered unit is already in a request; 400 for a quantity above what can still be returned |
 | `GET /api/customer/returns?beforeId=` | Customer | The caller's own requests, newest first, 50 per page, with `nextBeforeId` |
 | `GET /api/sales/returns?status=Requested&beforeId=` | SalesManager | The queue: every customer's requests, newest first, 50 per page. `status` is optional (`Requested`, `Received`, `Approved`, `Rejected`); any other value answers 400 |
-| `POST /api/sales/returns/{id}/approve` | SalesManager + CSRF | SCRUM-90: confirms the product is back and approves. 200 with `{ request, alreadyDecided, stockRestored, refunded }`; 404 for an unknown id; 409 if it was already rejected |
-| `POST /api/sales/returns/{id}/reject` | SalesManager + CSRF | SCRUM-90: body `{ "note": "optional, at most 500 characters" }`. Same answer shape; 409 if it was already approved |
+| `POST /api/sales/returns/{id}/approve` | SalesManager + CSRF | Confirms the product is back and approves. 200 with `{ request, alreadyDecided, stockRestored, refunded }`; 404 for an unknown id; 409 if it was already rejected |
+| `POST /api/sales/returns/{id}/reject` | SalesManager + CSRF | Body `{ "note": "optional, at most 500 characters" }`. Same answer shape; 409 if it was already approved |
 
 Request body:
 
@@ -55,13 +55,13 @@ A request in every answer:
 
 `status` is `Requested`, `Approved` or `Rejected` (`Received` exists in the schema for a later two-step flow).
 
-## Sales manager decisions (SCRUM-90)
+## Sales manager decisions
 
 The order, the order line and the return request are locked in that order (the same order as checkout and
 cancellation), so two managers, or a double click, can never approve twice. Repeating the same decision answers
 `alreadyDecided: true` and changes nothing; the opposite decision answers 409.
 
-Before those locks the approval share-locks the customer row (SCRUM-244, see
+Before those locks the approval share-locks the customer row (see
 [verification/concurrency.md](verification/concurrency.md)).
 
 **Approve**, in one transaction:
@@ -80,7 +80,7 @@ Before those locks the approval share-locks the customer row (SCRUM-244, see
 (`ReturnRequestedQuantity` goes down) so the customer may ask again inside the window, and a `ReturnRejected`
 notification is stored. Stock and payments do not change.
 
-**Emails (SCRUM-161).** The refund email of an approval is stored in the email outbox (`EmailOutbox`, kind
+**Emails.** The refund email of an approval is stored in the email outbox (`EmailOutbox`, kind
 `RefundNotice`, pointing to the refund) in the same transaction as the refund, so it cannot be lost after the commit.
 `RefundNoticeDispatcher` sends it from the same background loop as the invoice emails, with the same lease, row lock,
 back-off and failure codes: a temporary SMTP problem is retried later, a permanent one stops as `Failed`. A failure
@@ -92,7 +92,7 @@ The admin panel has a **Returns** section (`/manage/returns`) for the sales mana
 them) with the customer, the product, the paid unit price and discount, the refund amount and the dates, and
 **Approve** / **Reject** buttons. Reject asks for an optional note in a dialog.
 
-**Approve** opens a receipt confirmation first (SCRUM-239), because the approve call itself records `ReceivedAt`,
+**Approve** opens a receipt confirmation first, because the approve call itself records `ReceivedAt`,
 restocks and refunds in one step. The dialog shows the customer and order, the product and quantity, and the exact
 refund with how it was worked out (`quantity × paid unit price`, with the discount rate when there was one). **Approve
 and refund** stays disabled until the manager ticks "I confirm the returned product has been physically received", and
@@ -119,6 +119,10 @@ dialog in a browser against a mocked queue.
 The **My orders** page shows a **Request a return** button while `canReturn` is true and some line has returnable
 units. The form asks for the product, the quantity and an optional reason, and shows the refund amount. Pending and
 refunded units are listed under the order.
+
+**Return history** on the same page uses `GET /api/customer/returns`. It shows the signed-in customer's
+requests, quantities and sales team notes. Approved refunds display their paid amount and date.
+Rejected requests remain visible. Reopening the panel refreshes the list and older results use `beforeId`.
 
 ## Tests
 

@@ -1,4 +1,4 @@
-# Effective prices (SCRUM-147)
+# Effective prices
 
 `Product.Price` is the list price. Every current shopping read uses
 `ProductPricing.Query`: product lists/detail, legacy catalog, wishlist and its
