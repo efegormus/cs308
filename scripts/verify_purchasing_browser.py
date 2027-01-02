@@ -214,6 +214,7 @@ def verify(url, assembly, executable=None, report=None, smtp_url=None):
             fixture["orders"].append(order)
             assert len(checkout_posts) == 2, "A double submit duplicated the purchase POST."
             expect(page.locator("#invoice")).to_be_visible()
+            expect(page.get_by_role("link", name="View invoice")).to_have_count(1)
             pdf = customer.request.get(url + page.locator("#invoice").get_attribute("href"))
             assert pdf.status == 200 and pdf.headers["content-type"] == "application/pdf"
             assert pdf.body().startswith(b"%PDF")
