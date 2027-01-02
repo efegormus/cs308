@@ -4,11 +4,29 @@ For a new checkout, use [Compose or an existing MySQL server](../development/loc
 
 ## Existing installations
 
-Fresh installations use `.local/database/`. If `.local/db-redesign/` already exists, the application and tools keep using that directory for the full profile, including keys, credentials and backups. Keep it in place. Older scripts can still invoke `scripts/redesign_db.py`, which forwards to the native MySQL helper.
+The app and scripts use `.local/db/` by default. If your private files are already there,
+no changes are needed. Explicit key and demo account paths still work.
+
+Before setup or seeding, locate your existing profile with `ls -d .local/*/data-keys.json`
+from the repository root. If it lives elsewhere, move it once as follows.
+
+1. Stop the app and back up the database, matching keys and demo credentials. For a repository-managed
+   native server, run `python3 scripts/native_mysql.py backup` and then `python3 scripts/native_mysql.py stop`
+   from the previous checkout. Take a separate copy of the stopped profile.
+2. Move the whole profile directory to `.local/db/` only if the destination does not exist.
+   Never combine profiles. Leave Docker volumes, Compose secrets and external MySQL data in place.
+3. Update paths in private launchers and environment variables. For native MySQL, update
+   `datadir`, `socket`, `pid-file` and `log-error` in `my.cnf` and any paths in `connection.json`.
+   Recreate any Python virtual environment that was inside the moved directory.
+4. Start the database with its usual launcher. For native MySQL, run
+   `python3 scripts/native_mysql.py start` followed by `python3 scripts/native_mysql.py status`.
+   Check the table counts and sign in with an existing account before resuming development.
+
+This path change requires no schema migration, reset or reseed.
 
 ## Missing data keys
 
-ASP.NET checks `ONLINESTORE_DATA_KEYS_FILE` first. Without that setting it searches the current directory and its parents for `.local/database/data-keys.json`. A configured path must point to a readable file.
+ASP.NET checks `ONLINESTORE_DATA_KEYS_FILE` first. Without that setting it searches the current directory and its parents for `.local/db/data-keys.json`. A configured path must point to a readable file.
 
 - **Fresh database** — run `python3 scripts/init_data_keys.py` from the repository root before migrating.
 - **Existing data** — restore the matching key file from a private backup. Newly generated keys cannot decrypt old records.
@@ -17,7 +35,7 @@ ASP.NET checks `ONLINESTORE_DATA_KEYS_FILE` first. Without that setting it searc
 ## Private native helper
 
 Only use [native_mysql.py](../../scripts/native_mysql.py) on a machine already configured with
-`.local/database/connection.json` for the local `onlinestore` database on `127.0.0.1`.
+`.local/db/connection.json` for the local `onlinestore` database on `127.0.0.1`.
 This helper expects a native MySQL installation, operator credentials and a Python environment
 with [the native dependencies](../../scripts/requirements-database.txt). Compose and User Secrets do not create this profile.
 

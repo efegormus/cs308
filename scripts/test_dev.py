@@ -140,15 +140,19 @@ class SetupTests(unittest.TestCase):
             dev.setup()
         self.assertEqual(dev.run.call_count, 1)
 
-    def test_fresh_setup_uses_database_and_legacy_launchers_keep_their_directory(self):
-        from local_database import database_directory
-        local = self.root / ".local"
-        self.assertEqual(database_directory(self.root), local / "database")
-        legacy = local / "db-redesign"
-        legacy.mkdir(parents=True)
+    def test_setup_creates_keys_in_local_db(self):
         dev.setup()
-        self.assertTrue((legacy / "data-keys.json").is_file())
-        self.assertFalse((local / "database").exists())
+        self.assertTrue((self.root / ".local" / "db" / "data-keys.json").is_file())
+
+    def test_native_and_browser_tools_share_the_default_profile(self):
+        import native_mysql
+        import verify_responsive_browser
+        import verify_roles_browser
+
+        profile = Path(__file__).resolve().parents[1] / ".local" / "db"
+        self.assertEqual(native_mysql.LOCAL, profile)
+        for browser in (verify_roles_browser, verify_responsive_browser):
+            self.assertEqual(browser.DEFAULT_ACCOUNTS, profile / "demo-accounts.json")
 
     def test_missing_tool_does_not_create_state(self):
         dev.shutil.which.return_value = None
