@@ -126,10 +126,10 @@ def verify(url, assembly, executable=None):
             # Required and invalid inputs: a message under the field, and nothing is sent.
             page.goto(url + "/manage/catalog")
             category = form.get_by_label("Category", exact=True)
-            expect(category.locator("option", has_text="Smartphones")).to_have_count(1)
+            expect(category.locator("option", has_text="Android Phones")).to_have_count(1)
             form.get_by_role("button", name="Add product", exact=True).click()
             expect(form.locator('[aria-invalid="true"]')).to_have_count(len(FORM_LABELS) + 1)
-            category.select_option(label=category.locator("option", has_text="Smartphones").inner_text())
+            category.select_option(label=category.locator("option", has_text="Android Phones").inner_text())
             for name, value, message in INVALID:
                 fill({**created, name: value})
                 form.get_by_role("button", name="Add product", exact=True).click()
