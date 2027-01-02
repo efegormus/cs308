@@ -1,6 +1,6 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { canRequestReturn, isReturnRequest, requestReturn, returnableItems, returnErrorMessage, returnNotes,
+import { canRequestReturn, fetchMyReturns, isReturnRequest, requestReturn, returnableItems, returnErrorMessage, returnNotes,
   validateReturn } from "./return-request.js";
 
 const oldFetch = globalThis.fetch; afterEach(() => { globalThis.fetch = oldFetch; });
@@ -78,4 +78,26 @@ test("each failure has its own plain message", () => {
   assert.match(returnErrorMessage({ status: 400 }), /quantity/);
   assert.match(returnErrorMessage({ status: 401 }), /log in again/);
   assert.match(returnErrorMessage({ kind: "invalid-response" }), /could not be requested/);
+});
+
+test("customer history follows the older cursor and retains rejected decisions", async () => {
+  const rejected = { ...answer, status: "Rejected", reviewNote: "Incomplete package" };
+  globalThis.fetch = async url => {
+    assert.equal(url, "/api/customer/returns?beforeId=8");
+    return Response.json({ items: [rejected], nextBeforeId: null });
+  };
+  assert.deepEqual((await fetchMyReturns(8)).items, [rejected]);
+  await assert.rejects(fetchMyReturns(-1), { kind: "invalid-request" });
+});
+
+test("history rejects repeated cursors, unsafe notes and errors without displaying server text", async () => {
+  for (const page of [
+    { items: [answer], nextBeforeId: 8 },
+    { items: [{ ...answer, reviewNote: {} }], nextBeforeId: null }
+  ]) {
+    globalThis.fetch = async () => Response.json(page);
+    await assert.rejects(fetchMyReturns(8), { kind: "invalid-response" });
+  }
+  globalThis.fetch = async () => new Response("private", { status: 401 });
+  await assert.rejects(fetchMyReturns(), error => error.status === 401 && !JSON.stringify(error).includes("private"));
 });

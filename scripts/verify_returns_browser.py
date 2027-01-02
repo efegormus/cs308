@@ -231,6 +231,27 @@ def verify(url, assembly, change_one, executable=None, smtp_url=None):
             assert stock(x) == stock_before - 1, "Approval must restore exactly one unit."
             buyer_page.reload()
             expect(buyer_page.get_by_text("Refunded", exact=False).first).to_be_visible()
+            history = buyer_page.locator(".return-history")
+            summary = history.locator("summary")
+            summary.click()
+            expect(history).to_contain_text(x["name"])
+            expect(history).to_contain_text("Approved")
+            expect(history).to_contain_text(f"Refunded {lira(price)}")
+            assert get("other", "/api/customer/returns").json()["items"] == []
+
+            # The second unit is rejected. The amount of the first refund must still appear only once.
+            second = post("buyer", f"/api/customer/orders/{order}/returns", {"productId": x["id"], "quantity": 1})
+            assert second.status == 201
+            declined = post("sales", f'/api/sales/returns/{second.json()["id"]}/reject', {"note": "Package incomplete"})
+            assert declined.status == 200
+            summary.click()
+            expect(history.locator("li")).to_have_count(0)
+            summary.click()
+            rejected = history.locator("li").filter(has_text="Rejected")
+            expect(rejected).to_contain_text("Package incomplete")
+            expect(rejected).not_to_contain_text("Refunded")
+            expect(history.locator("li").filter(has_text="Refunded")).to_have_count(1)
+            print("PASS: customer history shows the paid refund and separate rejection, hidden from another account")
             print("PASS: the approval needs the receipt confirmation; then it restores one unit and the customer's order shows the refund")
 
             # 4. The approval is idempotent and the refund email arrives once with the paid price.

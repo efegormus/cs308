@@ -56,6 +56,27 @@ export const isReturnRequest = (value, orderId, productId) => id(value?.id) && v
   && money(value.unitPrice) && money(value.refundAmount) && RETURN_STATUSES.includes(value.status)
   && instant(value.requestedAt) && nullableInstant(value.reviewedAt) && nullableInstant(value.refundedAt);
 
+/** One request of the queue: the shape of the customer's answer plus the customer's name and the list price. */
+export const isQueuedReturn = value => isReturnRequest(value, value?.orderId, value?.productId) && id(value.orderId)
+  && id(value.productId) && typeof value.customerName === "string" && money(value.listUnitPrice)
+  && typeof value.reason === "string" && (value.reviewNote === null || typeof value.reviewNote === "string");
+
+/** A page of the queue, newest first; the cursor must move backward so "Load more" can never loop. */
+export const isReturnPage = (value, beforeId = 0) => Array.isArray(value?.items) && value.items.length <= 50
+  && value.items.every(item => isQueuedReturn(item) && (beforeId === 0 || item.id < beforeId))
+  && (value.nextBeforeId === null || (id(value.nextBeforeId) && (beforeId === 0 || value.nextBeforeId < beforeId)));
+
+export async function fetchMyReturns(beforeId = 0, { signal } = {}) {
+  if (!count(beforeId)) throw { kind: "invalid-request" };
+  signal?.throwIfAborted();
+  const response = await fetch(`/api/customer/returns?beforeId=${beforeId}`, { signal, headers: { Accept: "application/json" } });
+  if (!response.ok) throw { status: response.status, headers: response.headers };
+  let data;
+  try { data = await response.json(); } catch { throw { kind: "invalid-response" }; }
+  if (!isReturnPage(data, beforeId)) throw { kind: "invalid-response" };
+  return data;
+}
+
 export async function requestReturn(orderId, { productId, quantity, reason = "" }, token, { signal } = {}) {
   if (!id(orderId) || !id(productId) || !id(quantity) || typeof reason !== "string") throw { kind: "invalid-request" };
   signal?.throwIfAborted();

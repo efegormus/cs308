@@ -38,3 +38,14 @@
 .order-return-form { display: grid; gap: var(--space-sm); }
 .order-return-refund { margin: 0; }
 .orders-page .order-return-notes { margin: var(--space-sm) 0 0; padding: 0; list-style: none; color: var(--muted); font: var(--type-body-sm); }
+
+.orders-page .return-history { margin-top: var(--space-sm); overflow-wrap: anywhere; }
+.orders-page .return-history summary {
+  width: fit-content; color: var(--link); cursor: pointer; font-weight: 600; line-height: var(--touch-target);
+}
+.orders-page .return-history ul { margin: 0; padding: 0; list-style: none; }
+.orders-page .return-history li {
+  display: grid; gap: var(--space-xs); padding: var(--space-sm) 0;
+  border-top: 1px solid var(--line); font: var(--type-body-sm);
+}
+.orders-page .return-history li span:first-of-type { color: var(--muted); }

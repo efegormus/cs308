@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { useSessionExpiry } from "../auth/useSessionExpiry.js";
+import ReturnHistory from "../components/ReturnHistory.jsx";
 import PurchaseAccess from "../components/PurchaseAccess.jsx";
 import { EmptyState, ErrorState, SkeletonState } from "../components/RequestStates.js";
 import { OrderStatusBadge, OrderStepper } from "../components/OrderStatus.js";
@@ -177,6 +178,7 @@ function OrderHistory() {
   useSessionExpiry(read.error);
   const [orders, setOrders] = useState([]);
   const [next, setNext] = useState(null);
+  const [historyVersion, setHistoryVersion] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const busy = useRef(false);
   const lastCursor = useRef(null);
@@ -204,7 +206,10 @@ function OrderHistory() {
   // After a cancellation or a return request the list is read again, so every card shows what the server says now.
   const cancelled = useCallback((message, tone, reload) => {
     toasts.show(message, { tone });
-    if (reload) void load();
+    if (reload) {
+      setHistoryVersion(version => version + 1);
+      void load();
+    }
   }, [toasts.show, load]);
 
   const loading = read.status === "loading";
@@ -219,6 +224,7 @@ function OrderHistory() {
           When you place an order it shows up here.
         </EmptyState>
       )}
+      {orders.length > 0 && <ReturnHistory version={historyVersion} />}
       {orders.length > 0 && <ul className="order-list" aria-busy={loading}>{orders.map(order => <OrderCard key={order.orderId} order={order} onDone={cancelled} />)}</ul>}
       {next !== null && (
         <button id="more-orders" className="ui-button" type="button" disabled={loading} onClick={() => load(next)}>
