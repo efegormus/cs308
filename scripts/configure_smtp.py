@@ -5,7 +5,33 @@ import getpass
 from pathlib import Path
 import smtplib
 import ssl
+import time
 from smtp_config import save_private
+
+
+def authenticate(host, port, sender, password):
+    # Closing a validated session must not turn a successful login into a setup failure.
+    for attempt in range(2):
+        client = None
+        stage = "connection"
+        try:
+            client = smtplib.SMTP(host, port, timeout=20)
+            stage = "TLS"
+            client.ehlo()
+            client.starttls(context=ssl.create_default_context())
+            client.ehlo()
+            stage = "authentication"
+            client.login(sender, password)
+            return
+        except smtplib.SMTPAuthenticationError:
+            raise ValueError("Google rejected authentication. Check this sender account's app password.") from None
+        except (smtplib.SMTPServerDisconnected, OSError):
+            if attempt:
+                raise ValueError(f"SMTP connection interrupted during {stage}. Try again; configuration unchanged.") from None
+            time.sleep(1)
+        finally:
+            if client is not None:
+                client.close()
 
 
 def main():
@@ -24,11 +50,7 @@ def main():
     if not password:
         raise ValueError("An SMTP app password is required.")
     # Validate authentication before replacing a working local configuration.
-    with smtplib.SMTP(args.host, args.port, timeout=20) as client:
-        client.ehlo()
-        client.starttls(context=ssl.create_default_context())
-        client.ehlo()
-        client.login(args.sender, password)
+    authenticate(args.host, args.port, args.sender, password)
     save_private(args.config, {"Email": {"Transport": "Smtp", "From": args.sender,
         "Smtp": {"Host": args.host, "Port": args.port, "EnableSsl": True,
                  "Username": args.sender, "Password": password}}, "DemoRecipient": args.recipient})
@@ -40,5 +62,7 @@ if __name__ == "__main__":
         main()
     except (KeyboardInterrupt, EOFError):
         raise SystemExit("SMTP setup cancelled; configuration unchanged.")
+    except ValueError as error:
+        raise SystemExit("SMTP setup failed: " + str(error))
     except Exception as error:
         raise SystemExit("SMTP setup failed (" + type(error).__name__ + "). Check app-password/account permissions; no secret was logged.")

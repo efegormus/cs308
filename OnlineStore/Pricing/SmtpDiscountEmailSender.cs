@@ -25,7 +25,7 @@ public sealed class SmtpDiscountEmailSender(IConfiguration config) : IDiscountEm
             EnableSsl = config.GetValue("Email:Smtp:EnableSsl", true), UseDefaultCredentials = false,
             Credentials = string.IsNullOrEmpty(username) ? null : new NetworkCredential(username, config["Email:Smtp:Password"])
         };
-        using var mail = new MailMessage(from, recipient) { Subject = message.Subject, Body = message.Body };
+        using var mail = new MailMessage(new MailAddress(from.Address, "Siesta"), recipient) { Subject = message.Subject, Body = message.Body };
         mail.Headers.Add("Message-ID", message.MessageId);
         await client.SendMailAsync(mail, ct);
     }

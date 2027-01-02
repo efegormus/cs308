@@ -15,9 +15,9 @@ public sealed class SmtpInvoiceEmailSender(IConfiguration config) : IInvoiceEmai
         using var client = CreateClient();
         var from = config["Email:From"];
         if (!MailAddress.TryCreate(from, out var fromAddress)) throw new InvoiceEmailConfigurationException();
-        using var mail = new MailMessage(fromAddress, recipient)
+        using var mail = new MailMessage(new MailAddress(fromAddress.Address, "Siesta"), recipient)
         {
-            Subject = $"Invoice {Path.GetFileNameWithoutExtension(message.Attachment.FileName)}", Body = "Your purchase invoice is attached."
+            Subject = $"Invoice {Path.GetFileNameWithoutExtension(message.Attachment.FileName)}", Body = "Thank you for shopping with Siesta. Your purchase invoice is attached."
         };
         mail.Headers.Add("Message-ID", message.MessageId);
         mail.Attachments.Add(new Attachment(new MemoryStream(message.Attachment.Content, writable: false),
