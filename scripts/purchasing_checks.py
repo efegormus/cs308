@@ -1,4 +1,4 @@
-"""Real browser/API acceptance checks shared by the purchasing demo verifier."""
+"""Real browser/API acceptance checks shared by the purchasing verifier."""
 from email import policy
 from email.parser import BytesParser
 import json

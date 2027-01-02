@@ -1,14 +1,14 @@
-# Reproducible final-demo candidate (SCRUM-235)
+# Reproducible final-demo candidate
 
-Use a fresh, isolated local database and private state. Do not reset the everyday demonstration database. This guide
-owns setup and starting fixtures; SCRUM-253 owns the full rehearsal and SCRUM-264 the grading/evidence matrix.
-Merge SCRUM-257's forward migration and SCRUM-258's release-state tools before using this setup on the final candidate.
-SCRUM-247 supplies the extra private-storage checks.
+Use an isolated local database and private state. Preserve the everyday demo database.
+The [release tools](../release-state.md) apply the migration chain, including the
+[outbox upgrade](../database/outbox-upgrade.md). Use the [checklist](evidence.md)
+to plan the rehearsal and record the revision you actually run.
 
 ## Prepare
 
 Install .NET 8, the repository's supported Node version, MySQL 8.4 client/server, and the Python packages in
-`scripts/db_redesign/requirements.txt`. Put the tools on PATH. Create a mode-600 profile as described in
+`scripts/requirements-database.txt`. Put the tools on PATH. Create a mode-600 profile as described in
 `docs/release-state.md`, using a **new** database named, for example, `siesta_final_demo`, a new absolute private
 `dataRoot` outside the release, and a local URL. The database user needs schema-creation/migration privileges for
 this explicitly isolated database. The tool accepts only local `*_demo` or `*_tests` names.
@@ -67,8 +67,8 @@ idempotent on repeated seeding.
 3. Demonstrate guest cart retention through login and a new paid order/PDF. Move a delivery, then show the delivered-only
    review form, moderation, wishlist discount and original-price partial return/refund/report.
 4. Start guest and signed-in customer support chats. Claim in the agent panel, exchange text/PDF/image/video, show customer
-   context, download, then reload both sides. Known customer Closed/focus defects remain SCRUM-241/242 until their fixes merge.
-5. Capture the tested commit and real outcomes. Use SCRUM-253/264 for the complete 1-18 checklist and individual explanations ([evidence matrix](evidence.md)).
+   context, download, then reload both sides. Check the closed state on both sides and the keyboard focus after sending.
+5. Capture the tested commit and real outcomes. Follow the [requirement checklist](evidence.md) and record any failures.
 
 Fixture dates are relative to initial creation and preserved thereafter. After 30 days, an old restored purchase is no longer
 a valid return example. Use fresh isolated fixtures, not SQL edits to purchase history. Final demo date is TBA in the PDF;

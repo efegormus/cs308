@@ -9,7 +9,7 @@ import re
 import secrets
 import subprocess
 import time
-from progress_demo_checks import invoice_proof, review_proof
+from purchasing_checks import invoice_proof, review_proof
 from urllib.parse import urlparse, urlencode
 import uuid
 
