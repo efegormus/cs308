@@ -1,8 +1,8 @@
-# Load check of checkout and live support (SCRUM-250, requirement 18)
+# Load check of checkout and live support (requirement 18)
 
 `scripts/load_test.py` drives 64 virtual users against a local server: 36 guests browsing and searching, 16 customers
 buying (with replayed checkouts and some cancellations), 8 chat customers and 4 support agents. It complements the
-transaction races of SCRUM-244 and is not a production capacity claim.
+[transaction race tests](concurrency.md) and is not a production capacity claim.
 
 ## Demo target (fixed before the run)
 

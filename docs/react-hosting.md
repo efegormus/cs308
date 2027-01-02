@@ -1,7 +1,7 @@
-# React hosting and purchasing migration (SCRUM-108)
+# React hosting and publishing
 
 The default home page and `/products`, `/product`, `/cart`, `/checkout`,
-`/order-confirmation?orderId=...` and `/deliveries` are React routes. ASP.NET
+`/order-confirmation?orderId=...` and `/manage/deliveries` are React routes. The old `/deliveries` bookmark redirects to the manager panel. ASP.NET
 serves the Vite build from `frontend/dist` during local development, and from
 `wwwroot/spa` in the published application. Direct navigation and refresh serve
 React's entry file, with `no-cache` so deployments discover the latest bundle.
@@ -17,7 +17,7 @@ python3 scripts/dev.py run
 
 # Optional second terminal for React hot reload
 python3 scripts/dev.py frontend
-# Open http://localhost:5173 (/api is proxied to 5200)
+# Open http://localhost:5173 (/api and /hubs are proxied to 5200)
 
 # Self-contained web content in a normal framework-dependent .NET publication
 dotnet publish OnlineStore -c Release -o .local/publish
@@ -36,7 +36,7 @@ Unknown `/api` paths and missing assets return 404, never an HTML success or the
 SPA shell. Existing API endpoints retain their role/auth/CSRF policies. Private
 order/customer data is always fetched through those endpoints. Invoice PDFs stay
 outside the static web root. Every page, `/login` and `/register` included, is a
-React route; the old `.html` pages were removed in SCRUM-133, so addresses such as
+React route; the old `.html` pages were removed, so addresses such as
 `/products.html` return 404. `/index.html` is React's entry file. The login return
 URL is validated by the same-site helper in `frontend/src/lib/auth-utils.js`.
 
@@ -75,5 +75,4 @@ and safe error handling. The browser CI builds React, publishes the complete
 application and runs both catalog and purchasing checks against real MySQL.
 `verify_purchasing_browser.py` uses temporary local accounts and an existing trusted
 role-assignment command; run it only against a disposable development database.
-It performs actual mock purchases and consumes sample stock. All fixture email
-uses the local transport in CI. Do not supply production database credentials.
+It performs actual mock purchases and consumes sample stock. Browser CI captures SMTP mail in Mailpit. Do not supply production database credentials.

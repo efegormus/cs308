@@ -1,6 +1,10 @@
-# Revenue, cost and profit report (SCRUM-152)
+# Revenue, cost and profit report
 
 `GET /api/sales/reports/profit?from=...&to=...` (SalesManager role, `Cache-Control: no-store`).
+
+The report reads payments, costs and refunds in a single database snapshot. When the service
+opens its own MySQL transaction it uses repeatable read. A purchase committed after the first read
+appears in the next report with both its revenue and cost.
 
 `from` and `to` need an explicit UTC offset (`Z` or `+03:00`), `from < to`, and at most 366 days.
 Anything else is a 400 validation problem. Anonymous is 401, another role is 403.
@@ -29,7 +33,7 @@ The period is half-open `[from, to)`, like `GET /api/sales/dashboard`.
 - **Profit** = revenue - cost. A day with only refunds is negative.
 - Pending and failed refunds and unconfirmed payments are ignored.
 
-## The Overview's period (SCRUM-249)
+## The Overview's period
 
 The Overview's Profit card, chart and table use this endpoint; its other cards use `GET /api/sales/dashboard`. Both are
 asked for the same range, and once more for the previous range of the same length (the change badges).

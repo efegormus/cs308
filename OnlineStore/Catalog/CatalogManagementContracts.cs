@@ -74,7 +74,7 @@ public sealed record ProductEdit(long? CategoryId, long? BrandId, string? Sku, s
 
 public static class ProductRules
 {
-    // The limits are the column sizes in the database (docs/db-redesign). Product.Price is decimal(18,2).
+    // The limits are the column sizes in the database (docs/database/data-dictionary.md). Product.Price is decimal(18,2).
     public const int MaxSku = 64, MaxName = 200, MaxModel = 100, MaxSerial = 100, MaxWarranty = 100,
         MaxDistributorName = 150, MaxDistributorContact = 500, MaxDescription = 5000, MaxStock = 1_000_000;
     public const decimal MaxPrice = 9_999_999.99m;

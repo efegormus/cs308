@@ -1,14 +1,7 @@
-# Product catalog API contract (SCRUM-57, SCRUM-122)
+# Product catalog API contract
 
-This document describes the REST contract between the React front end and the
-ASP.NET Core back end for the product catalog. Originally recorded at commit
-`3ed4b95`, it is updated here for the canonical API integration. The implemented
-contracts below are safe for clients to rely on.
-
-Related items: SCRUM-39 (database schema), SCRUM-41 (product model), SCRUM-43
-(product and category lists), SCRUM-44 (catalog page), SCRUM-45 (product detail),
-SCRUM-50 (search), SCRUM-51 (sorting), SCRUM-54 (front end integration).
-SCRUM-122 (combined filters, pagination, redesigned-schema fields and React integration).
+The React storefront reads public catalog DTOs from ASP.NET Core.
+See [catalog integration](catalog-integration.md) for client behavior and verification.
 
 ## 1. Conventions
 
@@ -27,22 +20,22 @@ SCRUM-122 (combined filters, pagination, redesigned-schema fields and React inte
 
 ## 2. Endpoint overview
 
-| Method and path | Status | Purpose |
-| --- | --- | --- |
-| `GET /api/health` | Implemented | Liveness check, does not use the database. |
-| `GET /api/catalog` | Implemented (SCRUM-44) | Compatible grouped view of categories and active products. |
-| `GET /api/products` | Implemented (SCRUM-43/54) | Flat active products, optional combined filters, sorting and opt-in pagination. |
-| `GET /api/categories` | Implemented (SCRUM-43/54) | Categories used for grouping and homepage links. |
-| `GET /api/products/{id}` | Implemented (SCRUM-45) | One active product with safe detail fields and all public product images. 404 if unknown or inactive. |
-| `GET /api/products?search=` | Implemented (SCRUM-50) | Search by name or description. |
-| `GET /api/products?sort=&order=` | Implemented (SCRUM-51) | Sort by price or popularity. |
-| `GET /api/brands` | Implemented | Active brands that have active products. |
-| `GET /api/products/{id}/reviews` | Implemented (SCRUM-80, SCRUM-195) | Public rating summary, ratings per star and approved comments of one product; see section 5.5. |
-| `GET /api/customer/wishlist` | Implemented | The authenticated customer's active wishlist products. |
-| `POST /api/customer/wishlist/{productId}` | Implemented | Add an active product to the authenticated customer's wishlist (CSRF protected). |
-| `DELETE /api/customer/wishlist/{productId}` | Implemented | Remove a product only from the authenticated customer's wishlist (CSRF protected). |
+| Method and path | Purpose |
+| --- | --- |
+| `GET /api/health` | Liveness check, does not use the database. |
+| `GET /api/catalog` | Compatible grouped view of categories and active products. |
+| `GET /api/products` | Flat active products, optional combined filters, sorting and opt-in pagination. |
+| `GET /api/categories` | Categories used for grouping and homepage links. |
+| `GET /api/products/{id}` | One active product with safe detail fields and all public product images. 404 if unknown or inactive. |
+| `GET /api/products?search=` | Search by name or description. |
+| `GET /api/products?sort=&order=` | Sort by price or popularity. |
+| `GET /api/brands` | Active brands that have active products. |
+| `GET /api/products/{id}/reviews` | Public rating summary, ratings per star and approved comments of one product; see section 5.5. |
+| `GET /api/customer/wishlist` | The authenticated customer's active wishlist products. |
+| `POST /api/customer/wishlist/{productId}` | Add an active product to the authenticated customer's wishlist (CSRF protected). |
+| `DELETE /api/customer/wishlist/{productId}` | Remove a product only from the authenticated customer's wishlist (CSRF protected). |
 
-All implemented endpoints only return **active** products (`IsActive = true`).
+Public listings include only active products with a positive price.
 Products that are out of stock are **included** on purpose (course requirement 7):
 they can be found, but the client must not offer them for the cart.
 
@@ -163,10 +156,13 @@ Response `200`: an array of products for existing consumers when neither `page` 
 | `imageUrl` | string or `null` | |
 | `categoryId` | integer | |
 | `categoryName` | string | |
-| `description` | string or `null` | Added by SCRUM-54 to retain catalog descriptions without a second inventory API. |
+| `description` | string or `null` | Catalog description. |
 | `brandName` | string or `null` | Name of the active assigned brand. |
-| `averageRating` | number or `null` | SCRUM-126. Average of all ratings of the product, rounded to one decimal; `null` when nobody rated it. Sent by `GET /api/products` only. |
-| `ratingCount` | integer | SCRUM-126. Number of ratings behind `averageRating`; `0` when there are none. Sent by `GET /api/products` only. |
+| `listPrice` | number or `null` | Price before discounts. |
+| `discountRate` | number or `null` | Applicable discount rate. |
+| `imageUrls` | array or `null` | Up to four photos in display order. |
+| `averageRating` | number or `null` | Average of all ratings of the product, rounded to one decimal; `null` when nobody rated it. Sent by `GET /api/products` only. |
+| `ratingCount` | integer | Number of ratings behind `averageRating`; `0` when there are none. Sent by `GET /api/products` only. |
 
 The response does **not** contain model, serial number, warranty,
 distributor, SKU, `isActive` or cost.
@@ -238,7 +234,7 @@ Parameters: none. Response `200`: array of categories ordered by name.
 | `id` | integer | Use this value as `categoryId` in `GET /api/products`. |
 | `name` | string | Unique in the database. |
 | `description` | string or `null` | |
-| `parentId` | integer or `null` | Id of the parent category; `null` for a top-level category. Added in SCRUM-123 for the header's category menu. `GET /api/products?categoryId=` of a parent also returns the products of its subcategories. |
+| `parentId` | integer or `null` | Id of the parent category; `null` for a top-level category. `GET /api/products?categoryId=` of a parent also returns the products of its subcategories. |
 
 ```http
 GET /api/categories HTTP/1.1
@@ -257,55 +253,30 @@ Errors: `503`.
 
 ## 4. Data model behind the API
 
-Product (`Products` table, SCRUM-39 and SCRUM-41). The last column shows where a
-field is visible today.
-
-| Field | Column type | Required | Public API today |
-| --- | --- | --- | --- |
-| `id` | INT, auto increment | Yes | `/api/catalog`, `/api/products` |
-| `sku` | VARCHAR(64), unique | Yes | No (internal; the seed key is used as SKU) |
-| `name` | VARCHAR(200) | Yes | `/api/catalog`, `/api/products` |
-| `model` | VARCHAR(100) | Yes | `/api/products/{id}` |
-| `serialNumber` | VARCHAR(100) | Yes | `/api/products/{id}` |
-| `description` | TEXT | Required when active; nullable for drafts | `/api/catalog`, `/api/products` |
-| `stockQuantity` (quantity in stock) | INT, `>= 0`, default 0 | Yes | `/api/catalog`, `/api/products` |
-| `price` | DECIMAL(18,2), `>= 0` | Yes | `/api/catalog`, `/api/products` |
-| `warrantyStatus` | VARCHAR(100) | Yes | `/api/products/{id}` |
-| `distributorInformation` | `Distributors.Name` VARCHAR(150) and `ContactInfo` VARCHAR(500) | Yes | `/api/products/{id}`, as `Name · contact` |
-| `imageUrl` | VARCHAR(2048) | No | `/api/catalog`, `/api/products` |
-| `isActive` | TINYINT(1), default true | Yes | No (used as a filter: inactive products are hidden) |
-| `cost` | DECIMAL(18,2), `>= 0`, nullable | No | **Never public.** Used for profit and loss only. When empty, the effective cost is 50% of the price (`Product.EffectiveCost`, not stored). |
-| `categoryId` | INT, foreign key to `Categories.Id` | Yes | `/api/products`, `/api/products/{id}` |
-
-Category (`Categories` table): `id` (INT), `name` (VARCHAR(100), unique, required),
-`description` (TEXT, optional).
-
-Category identifiers are the integer `id` values. There are no slugs or codes in the
-database (the seed file has codes such as `PHONES`, but they are only used while
-loading data).
+The public API uses numeric product and category IDs. MySQL stores them as unsigned BIGINT values.
+Category slugs are unique in storage. Sibling names must be unique under the same parent.
+A product references its distributor, and its primary photo supplies `imageUrl`. The server omits inactive
+and unpriced listings and keeps SKU and unit cost private. See the [data dictionary](database/data-dictionary.md)
+for physical types and constraints.
 
 ## 5. Detail and search contracts
 
-Everything in this section is a **proposal** for the owners of SCRUM-45, SCRUM-50 and
-SCRUM-51 to accept or change. Do not call these from the front end until the items
-are merged.
-
-### 5.1 `GET /api/products/{id}` (SCRUM-45, implemented)
+### 5.1 `GET /api/products/{id}`
 
 This endpoint is now in the code and used by the React product page (`/product`); the behavior below is what it does.
 
 - `{id}` must be an integer. Unknown or inactive product: `404`. Database failure: `503`.
 - Response fields: `id`, `name`, `model`, `serialNumber`, `description`, `price`,
   `stockQuantity`, `inStock`, `imageUrl`, `categoryId`, `categoryName`,
-  `warrantyStatus`, `distributorInformation`, `brandName`, and `images`
+  `warrantyStatus`, `distributorInformation`, `brandName`, `listPrice`, `discountRate` and `images`
   (ordered objects with `url` and nullable `altText`). Cost and SKU are not returned.
 - The serial number is returned: it is one of the required product fields.
 - `distributorInformation` is `Name · contact`, or the name alone when both are the
-  same text (SCRUM-261).
+  same text.
 
-### 5.2 Search: `search` (SCRUM-50, implemented)
+### 5.2 Search: `search`
 
-| Item | Proposed behavior |
+| Item | Behavior |
 | --- | --- |
 | Request | `GET /api/products?search=pixel` |
 | Matching | Case-insensitive text match on product `name` or `description`. `%` and `_` are matched as plain characters, not wildcards. |
@@ -314,12 +285,12 @@ This endpoint is now in the code and used by the React product page (`/product`)
 | Combination | Can be combined with `categoryId`, `brandId`, `minPrice`, `maxPrice`, `sort`, `order`, `page` and `pageSize`. |
 | Out of stock | Out-of-stock products **must appear** in the results (requirement 7). |
 | Response | Same shape as section 3.3, including `stockQuantity` and `inStock`, so the client can block adding an out-of-stock product to the cart. |
-| No match | `200` with `[]`. |
+| No match | `200` with `[]` or an empty `items` array in a paged response. |
 
-The server must also reject adding an out-of-stock product to the cart (SCRUM-49);
+The server must also reject adding an out-of-stock product to the cart;
 hiding a button in the page is not enough.
 
-### 5.3 Sorting: `sort` and `order` (SCRUM-51, implemented)
+### 5.3 Sorting: `sort` and `order`
 
 | Parameter | Allowed values | Default |
 | --- | --- | --- |
@@ -348,7 +319,7 @@ timestamps and public product-list fields. Ownership is derived from the
 authenticated identity; callers cannot supply or override a user ID. Inactive
 products are not returned and cannot be added.
 
-### 5.5 `GET /api/products/{id}/reviews` (SCRUM-80, SCRUM-195, implemented)
+### 5.5 `GET /api/products/{id}/reviews`
 
 Public, no account needed. The full review rules are in `docs/reviews.md`; this section lists the response.
 
@@ -357,7 +328,7 @@ Public, no account needed. The full review rules are in `docs/reviews.md`; this 
 | `productId` | integer | |
 | `averageRating` | number or `null` | Average of all ratings of the product, not rounded; `null` when nobody rated it. |
 | `ratingCount` | integer | Number of ratings; `0` when there are none. |
-| `ratingDistribution` | object | SCRUM-195. Ratings per star: the keys `"1"` to `"5"` are always present, `0` for a star nobody gave, and the counts add up to `ratingCount`. |
+| `ratingDistribution` | object | Ratings per star: the keys `"1"` to `"5"` are always present, `0` for a star nobody gave, and the counts add up to `ratingCount`. |
 | `comments` | array | Approved comments only, `{id, authorName, body, createdAt}`, 20 a page by ascending ID. |
 | `nextAfterId` | integer or `null` | Pass it as `afterId` for the next page; `null` on the last page. |
 
@@ -388,32 +359,6 @@ as `0`.
 | `403` | Wishlist request by an authenticated non-Customer role. | `application/problem+json` | Authorization forbidden. |
 | `404` | Unknown or inactive product detail, or attempting to add an unknown/inactive wishlist product. | `application/problem+json` or empty | Not found. |
 | `503` | The database is unreachable or the query fails. | `application/problem+json` | Safe retry message, no connection details. |
-| `503` | The database is unreachable or the query fails. | `application/problem+json` | Safe retry message, no connection details. |
 
 `503` responses use `application/problem+json` and never include connection
 details or SQL. The page shows a retry button for failed catalog requests.
-
-## 7. Compatibility checks
-
-- Field names and types match the `Product` and `Category` models (SCRUM-41), their
-  EF Core configuration and the migrations. `docs/database-schema.md` lists the SCRUM-41 fields and distinguishes
-  the current schema from the complete future domain design.
-- `stockQuantity` cannot be negative and `price` cannot be negative: both are enforced
-  by database check constraints.
-- The contract does not require any schema change.
-
-## 8. Schema compatibility
-
-The APIs project safe response DTOs from the redesigned schema and do not expose
-SKU, internal cost, account password or encryption fields. No
-database migration is required for these contracts.
-
-## 9. History
-
-`GET /api/products` retains its original array response for all existing callers.
-Clients opt into pagination explicitly with `page` or `pageSize`.
-
-| Role | Reviewer | Status |
-| --- | --- | --- |
-| Back end (catalog endpoints) | Pending | Pending |
-| Front end (catalog page) | Pending | Pending |

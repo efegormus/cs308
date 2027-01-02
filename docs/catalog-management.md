@@ -1,9 +1,9 @@
-# Product and category management (SCRUM-77)
+# Product and category management
 
 The product manager creates, edits and removes products and categories. Course Project requirement 3 lists the fields a
 product has; this API and the Catalog screen (`/manage/catalog`) keep them. Prices stay a sales manager decision after
 creation (`PUT /api/sales/products/{id}/price`, docs/sales-pricing-api.md). Stock counts after creation are changed with
-the stock route below (SCRUM-78, screen `/manage/stock`). Everything is under `/api/product-management`.
+the stock route below (screen `/manage/stock`). Everything is under `/api/product-management`.
 
 ## Access and safety
 
@@ -40,7 +40,7 @@ the stock route below (SCRUM-78, screen `/manage/stock`). Everything is under `/
   is safe. The row is kept, because past orders, ratings and comments point to it. The shop stops showing it (the
   public product detail is 404) and it cannot be added to a cart.
 
-**Cost (SCRUM-249, requirement 11).** `cost` is what one unit costs the store and is only used by the profit report
+**Cost (requirement 11).** `cost` is what one unit costs the store and is only used by the profit report
 (docs/profit-report-api.md). It can only be given when the product is created; `PUT` refuses it as an unknown field and
 leaves the stored cost alone. Left out or null, the report uses 50% of the price the customer paid. `0` is a real cost, not
 an empty one. It has the same limits as `price`. No answer of this API and no customer-facing API or page carries it.
@@ -51,9 +51,9 @@ The SKU is 1 to 64 characters without spaces and unique (409 when used). `name` 
 non-blank. The category must exist and the brand must exist and be active (400).
 
 A distributor is found by name, so all products of one distributor share one row. Saving a product with that name sets
-the distributor's contact text to the latest one entered. Customers see both as `Name · contact` (SCRUM-261).
+the distributor's contact text to the latest one entered. Customers see both as `Name · contact`.
 
-## Stock (SCRUM-78)
+## Stock
 
 * `PUT /products/{id}/stock` with `{quantity, expectedQuantity}` returns 200 and the product (as in the list). `quantity`
   is the new count, a whole number from 0 to 1,000,000: **the stock cannot go below zero** (400). `expectedQuantity` is the
@@ -66,7 +66,7 @@ the distributor's contact text to the latest one entered. Customers see both as 
   and nothing changes.
 * Shoppers see the new count at once, because the product pages read the stock from the database on every request. At 0 the
   product is shown as out of stock and the cart API refuses it (409).
-* Not in this version: a history of who changed the stock and when (see `docs/db-redesign/schema-future.sql`, StockMovements)
+* Stock updates change the current quantity. The application does not keep a separate stock movement history.
   and bulk changes.
 
 ## Races

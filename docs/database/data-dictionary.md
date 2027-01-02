@@ -1,10 +1,7 @@
 # Data dictionary (29 tables)
 
-Implemented by SCRUM-119.
-
-Generated from `schema.sql` (types, nullability, defaults and constraints are copied from the DDL).
-The "Why" line of each table is the sentence kept in the SQL comment, so reviewers can see
-which PDF requirement a table serves. Columns that are self-explanatory have no note.
+The [EF migrations](../../OnlineStore/Data/Migrations/) define the physical schema.
+For an executable SQL export, see [Generate SQL](README.md#generate-sql).
 
 Legend: **PK** primary key, **UK** unique key, **FK** foreign key, **CK** check constraint.
 `virtual` columns are computed by MySQL. **Sensitive** columns are encrypted or hashed:
@@ -19,7 +16,7 @@ All DATETIME(6) values are UTC. All FKs are `ON DELETE RESTRICT` unless a table 
 | Column | Type | Null | Default | Keys | Note |
 |---|---|---|---|---|---|
 | Id | BIGINT UNSIGNED | NOT NULL |  | PK |  |
-| PublicId | CHAR(36) | NOT NULL |  | UK | Unguessable public identifier (UUID) used in URLs and tokens; Id is never exposed. |
+| PublicId | CHAR(36) | NOT NULL |  | UK | Separate UUID. Existing API routes and manager views also use numeric IDs. |
 | Name | VARCHAR(100) | NOT NULL |  |  |  |
 | EmailEnc | VARBINARY(512) | NOT NULL |  |  | E-mail, encrypted in the application (AES-GCM). Sensitive. |
 | EmailBlindIndex | BINARY(32) | NOT NULL |  | UK | HMAC-SHA256 of the normalised e-mail; the only way to look an account up by e-mail. Sensitive. |
@@ -367,7 +364,7 @@ All DATETIME(6) values are UTC. All FKs are `ON DELETE RESTRICT` unless a table 
 | UserId | BIGINT UNSIGNED | NOT NULL |  | FK |  |
 | SourceCartId | BIGINT UNSIGNED | NULL |  | FK, UK | Cart this order was created from; unique, so one cart cannot be bought twice. |
 | Status | VARCHAR(20) (bin) | NOT NULL | 'Processing' |  | Fulfilment: Processing -> InTransit -> Delivered; Cancelled only from Processing. |
-| PaymentStatus | VARCHAR(20) (bin) | NOT NULL | 'Pending' |  | Summary of the payment attempts; InTransit/Delivered need Confirmed (or Refunded). |
+| PaymentStatus | VARCHAR(20) (bin) | NOT NULL | 'Pending' |  | InTransit requires Confirmed. Delivered allows Confirmed or Refunded. |
 | CurrencyCode | CHAR(3) (bin) | NOT NULL | 'TRY' |  |  |
 | CustomerName | VARCHAR(100) | NOT NULL |  |  |  |
 | CustomerEmailEnc | VARBINARY(512) | NOT NULL |  |  | Snapshot of the customer's e-mail, encrypted. Sensitive. |
@@ -610,14 +607,14 @@ All DATETIME(6) values are UTC. All FKs are `ON DELETE RESTRICT` unless a table 
 | DataKeyVersion | SMALLINT UNSIGNED | NOT NULL |  |  |  |
 | InvoiceId | BIGINT UNSIGNED | NULL |  | FK |  |
 | RefundId | BIGINT UNSIGNED | NULL |  | FK |  |
-| DiscountId | BIGINT UNSIGNED | NULL |  | FK | SCRUM-233: the discount a 'WishlistDiscount' row announces (one row per customer and discount). |
+| DiscountId | BIGINT UNSIGNED | NULL |  | FK | The discount a 'WishlistDiscount' row announces (one row per customer and discount). |
 | Status | VARCHAR(20) (bin) | NOT NULL | 'Pending' |  |  |
 | AttemptCount | SMALLINT UNSIGNED | NOT NULL | 0 |  |  |
 | NextAttemptAt | DATETIME(6) | NOT NULL | (UTC_TIMESTAMP(6)) |  |  |
 | LeaseOwner | VARCHAR(64) | NULL |  |  | Worker that claimed the row; with LeaseExpiresAt it prevents double sending. |
 | LeaseExpiresAt | DATETIME(6) | NULL |  |  |  |
 | LastError | VARCHAR(500) | NULL |  |  | Sanitized failure code; never exception text. |
-| LastAttemptAt | DATETIME(6) | NULL |  |  | SCRUM-119: UTC time the worker last claimed this message. |
+| LastAttemptAt | DATETIME(6) | NULL |  |  | UTC time the worker last claimed this message. |
 | CreatedAt | DATETIME(6) | NOT NULL | (UTC_TIMESTAMP(6)) |  |  |
 | SentAt | DATETIME(6) | NULL |  |  |  |
 

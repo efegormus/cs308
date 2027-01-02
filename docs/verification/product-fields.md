@@ -1,7 +1,6 @@
 # Required product fields: from the manager's form to the customer page
 
-SCRUM-261, 23 December 2026 (requirements 9 and 12). It replaces the SCRUM-142 note of 26 November 2026, which was
-written when the seed had 55 products; it has 129 now.
+Checked on 23 December 2026 with 129 seeded products (requirements 9 and 12).
 
 ## Field mapping
 
@@ -21,10 +20,10 @@ Customers read `GET /api/products/{id}` on the page `/product?id={id}`.
 | Distributor information | Distributor; Distributor contact | `Distributors.Name`, `Distributors.ContactInfo` | `distributorInformation` | Technical details, Distributor |
 
 * `distributorInformation` is `Name · contact`, or the name alone when both are the same text.
-* A product with price 0 is hidden from customers until the sales manager prices it (SCRUM-224).
+* A product with price 0 is hidden from customers until the sales manager prices it.
 * The SKU is required on the form but is internal: the public API does not return it.
 
-## What SCRUM-261 changed
+## Catalog changes
 
 * Customers saw only the distributor's contact text, never the name the manager typed. They now see both.
 * The seed named distributors `Catalog distributor N`. It now stores the real name. `--sync-catalog` renames such rows in

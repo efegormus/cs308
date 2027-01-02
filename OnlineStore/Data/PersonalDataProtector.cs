@@ -23,7 +23,7 @@ public sealed class PersonalDataProtector(byte[] encryptionKey, byte[] blindInde
             }
         }
         if (path is null || !File.Exists(path))
-            throw new InvalidOperationException("Set ONLINESTORE_DATA_KEYS_FILE to the private database encryption key file. See docs/db-redesign/local-setup.md.");
+            throw new InvalidOperationException("Set ONLINESTORE_DATA_KEYS_FILE to the private database encryption key file. See docs/database/local-setup.md.");
         using var json = JsonDocument.Parse(File.ReadAllText(path));
         if (json.RootElement.GetProperty("version").GetInt32() != 1) throw new InvalidOperationException("Unsupported data key version.");
         var encryption = Convert.FromBase64String(json.RootElement.GetProperty("encryptionKey").GetString()!);

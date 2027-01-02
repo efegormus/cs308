@@ -1,4 +1,4 @@
-// SQL contract: docs/db-redesign/schema.sql. Generated scalar additions; behavior stays in the domain files.
+// Scalar properties for the partial domain entities. See docs/database/data-dictionary.md.
 namespace OnlineStore.Models;
 
 public partial class Address

@@ -1,8 +1,6 @@
-> SCRUM-119 storage update: the queue is the `EmailOutbox` table, linked to an issued
-> invoice. Status is Pending/Sending/Sent/Failed; EmailedAt is derived from SentAt.
-> See [current mapping and retry flow](db-redesign/migration-notes.md).
+# Invoices
 
-# Invoices (SCRUM-74)
+Invoice email jobs link to issued invoices through `EmailOutbox`. The API derives `EmailedAt` from the successful delivery timestamp. See [storage mappings](database/migration-notes.md).
 
 Every paid order gets exactly one numbered PDF invoice. The code is in `OnlineStore/Invoicing/`.
 
@@ -17,7 +15,7 @@ Every paid order gets exactly one numbered PDF invoice. The code is in `OnlineSt
 the unique index on `Invoices.OrderId` lets only one row in, and the others reuse it. It never
 changes stock, payment or order status.
 
-## Numbering and legacy gaps (SCRUM-210)
+## Numbering and legacy gaps
 
 Earlier invoices used `Order.Id` as their suffix. MySQL auto-increment IDs are
 not a gapless counter: even a rolled-back insert can consume an ID. An order-ID
@@ -67,10 +65,9 @@ stored snapshots, so its content stays the same. The storage key is never sent t
 
 All answers are `application/pdf` with `Cache-Control: no-store`. They are sent as a download
 (`Content-Disposition: attachment`). The two staff endpoints also take `?inline=true`, which sends
-`Content-Disposition: inline` with the same file name, so the browser shows the PDF instead of saving it
-(SCRUM-86).
+`Content-Disposition: inline` with the same file name, so the browser shows the PDF instead of saving it.
 
-## Invoices on the Deliveries screen (SCRUM-232)
+## Invoices on the Deliveries screen
 
 The product manager (delivery department) opens the invoice of each delivery from
 `/manage/deliveries`. Every row's **Actions** cell has **View invoice** and **Download invoice**
@@ -90,11 +87,11 @@ order ID (`?inline=true` for View); no other address is used and no new endpoint
   so Tab, Enter and Space work; while one loads it is `aria-disabled` instead of `disabled`, so focus
   stays on it.
 
-## Invoices in a date range (SCRUM-86)
+## Invoices in a date range
 
 `GET /api/sales/invoices?from=2026-11-01T00:00:00Z&to=2026-12-01T00:00:00Z` (sales managers only)
 lists the invoices whose issue time is in the half-open range `[from, to)`, newest first, one page
-at a time (SCRUM-153).
+at a time.
 
 - `from` and `to` need an explicit offset (`Z` or `+03:00`), `from < to`, and at most 366 days
   between them. Anything else answers 400 with a `dateRange` validation problem.
@@ -133,7 +130,7 @@ customer and has **Open** (the PDF in a new tab), **Print** (the browser's print
 (download).
 
 Dates that are not valid (reversed, not a real day, missing or more than 366 days apart), typed or in
-the address, show the reason under the fields, mark the wrong fields and send no request (SCRUM-260).
+the address, show the reason under the fields, mark the wrong fields and send no request.
 A list is only shown under the dates it was loaded for: when other dates cannot be loaded, the old
 invoices and total disappear.
 
@@ -175,7 +172,7 @@ SQL and damages one of its own PDF files, so it needs `--disposable-database` an
 development container `cs308-mysql-*`. It needs 6 of the 10 login/register attempts a minute and waits
 for `Retry-After` once if other checks used them up.
 
-## Invoice email delivery (SCRUM-75)
+## Invoice email delivery
 
 After checkout commits, an idempotent enqueue records one `EmailOutbox` row per
 confirmed order. Its immutable recipient is `Order.EmailSnapshot`, never the current profile.
@@ -204,7 +201,7 @@ lease without recording an ordinary failure. No exception text,
 recipient, credentials, content or PDF bytes are logged by delivery code.
 
 A retryable failure is tried at most 12 times, then the task stops with `retries_exhausted`
-(SCRUM-251, [verification/customer-email.md](verification/customer-email.md)).
+([verification/customer-email.md](verification/customer-email.md)).
 
 SMTP cannot offer exactly-once delivery: a crash or connection loss after the server accepts
 mail but before success is recorded can cause a retry. Stable Message-ID helps downstream
@@ -251,7 +248,7 @@ successful delivery evidence. There is no public retry/reset endpoint.
 `InvoiceEmailMySqlTests` uses the existing guarded local disposable `*_tests` fixture for real
 atomic claims, concurrency, retries, crash recovery, PDF identity and purchase isolation.
 
-## Invoice displayed on screen (SCRUM-145)
+## Invoice displayed on screen
 
 The React order confirmation includes the full invoice, rather than only a PDF
 link: invoice number, issue/purchase dates, customer/tax/address snapshots, paid
@@ -290,9 +287,9 @@ attachment byte-for-byte with the protected customer download. This proves SMTP
 and attachment behavior; delivery to a real Gmail/school inbox additionally
 requires successful sender authentication and a new purchase with that recipient.
 
-## Demo: send the invoice email to a real inbox with environment variables (SCRUM-144)
+## Demo: send the invoice email to a real inbox with environment variables
 
-This is the quick way to run the demo without a settings file; `scripts/configure_smtp.py` (see Private Gmail SMTP setup above) is the alternative. Progress Demo requirement: a PDF copy of the invoice is emailed to the customer. With the default
+Use environment variables for a single session or `scripts/configure_smtp.py` for a private settings file. Requirement 4 calls for a PDF invoice by email. With the default
 `Email:Transport=Local` nothing leaves the machine, so for the demo switch to SMTP on the demo
 computer. Nothing in this section is committed: the credentials only live in the terminal that
 starts the app.

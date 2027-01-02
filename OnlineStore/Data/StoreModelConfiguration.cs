@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using OnlineStore.Models;
 namespace OnlineStore.Data;
-public static class RedesignConfiguration
+public static class StoreModelConfiguration
 {
     public static void Configure(ModelBuilder model, PersonalDataProtector crypto)
     {

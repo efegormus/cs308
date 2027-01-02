@@ -1,7 +1,6 @@
-# Shared request states (SCRUM-111)
+# Shared request states
 
-These additions are independent of routing, authentication and the SCRUM-109 API
-client. No existing page is changed. SCRUM-109/110 can import:
+Use these shared components and hooks for asynchronous page data.
 
 - `LoadingState` and `ErrorState` from `src/components/RequestStates.js`.
 - `useRequest` from `src/lib/useRequest.js`.
@@ -12,7 +11,7 @@ client. No existing page is changed. SCRUM-109/110 can import:
 ## Read-only page example
 
 This is a usage example, not another ProductsPage or API client. `loadProducts` is
-the SCRUM-109 client function, accepting `{ signal }` and returning validated data.
+a client function, accepting `{ signal }` and returning validated data.
 Keep that function stable (an imported function or `useCallback`).
 
 ```jsx
@@ -69,8 +68,7 @@ empty, HTML, malformed JSON or conflicts with `problem.status`.
 
 Only fixed local messages are displayed. Server title/detail, validation values,
 URLs, trace IDs, exception messages and stacks are neither rendered nor retained
-in the error state. This also handles the documented empty/plain-text errors that
-SCRUM-60 has not yet standardized. Do not render the original caught error yourself.
+in the error state. This also handles empty and plain-text error responses. Do not render the original caught error yourself.
 
 Network failures (`TypeError` or `{ kind: "network" }`), timeout (`TimeoutError` or
 `{ kind: "timeout" }`), cancellation (`AbortError` or `{ kind: "cancelled" }`) and

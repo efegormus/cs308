@@ -1,13 +1,8 @@
-> SCRUM-119 storage update: e-mail/tax/address data is encrypted, e-mail lookups use
-> a HMAC blind index, and the default address lives in Addresses. Role/session
-> protections still apply. See [current storage contract](db-redesign/migration-notes.md).
+# Passwords, sessions and roles
 
-# Passwords, sessions and roles (SCRUM-48)
+Email, tax IDs and addresses are encrypted. A keyed HMAC index supports email lookup. The default address is stored in `Addresses`. See [storage mappings](database/migration-notes.md).
 
-The authentication backend supplies the shared foundation for SCRUM-47
-(registration/login) and SCRUM-68 (their pages). Those UI tasks remain separate;
-use these services/endpoints rather than implementing a second password store.
-The existing Users table also holds the SCRUM-71 customer fields.
+The registration and login pages use the same account service. The `Users` table holds identity and profile fields for all four roles.
 
 ## Password and session handling
 
@@ -20,7 +15,7 @@ The existing Users table also holds the SCRUM-71 customer fields.
   rejected. Duplicate email returns 409; database uniqueness also covers races.
   The server checks the tax ID as a TC kimlik number (11 digits, first digit not 0, two check digits; "Enter a
   valid 11-digit TC kimlik number.") and requires a dot in the domain part of the email ("Enter a valid email
-  address."), the same rules as the browser forms (SCRUM-203). A profile update accepts a tax ID that equals the
+  address."), the same rules as the browser forms. A profile update accepts a tax ID that equals the
   stored one even if it is not a TC kimlik number (demo and older accounts); any other value must be valid.
 - Login errors use the same generic 401 for unknown accounts/wrong passwords.
   Missing accounts still perform a password-hash verification. Register/login
@@ -31,8 +26,8 @@ The existing Users table also holds the SCRUM-71 customer fields.
   a minute and try again." and counts the button down.
 - Every response carries `Content-Security-Policy` (scripts only from this origin, no framing via `frame-ancestors
   'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and `Referrer-Policy:
-  strict-origin-when-cross-origin` (`OnlineStore/Hosting/SecurityHeaders.cs`, SCRUM-214). `frame-src 'self' blob:`
-  lets our own page show a file it fetched in a frame, which Print on the Invoices screen needs (SCRUM-260). It does
+  strict-origin-when-cross-origin` (`OnlineStore/Hosting/SecurityHeaders.cs`). `frame-src 'self' blob:`
+  lets our own page show a file it fetched in a frame, which Print on the Invoices screen needs. It does
   not let anyone frame us, and `object-src 'none'` still blocks plugins.
 - Sessions use an encrypted/authenticated HttpOnly, SameSite=Lax cookie, a
   one-hour absolute lifetime, and no persistent “remember me” setting. Secure
@@ -58,17 +53,17 @@ All paths use the same origin as the site, JSON and camelCase properties.
 | POST /api/auth/register | Public + CSRF | Name/email/taxId/homeAddress/password → 201 account; 400 invalid input; 409 duplicate |
 | POST /api/auth/login | Public + CSRF | Email/password → 200 account + session cookie; 401 bad credentials |
 | GET /api/me | Authenticated | 200 id/name/email/role/roles; 401 without valid session |
-| GET /api/auth/me | Public | The page's session check. 200 id/name/email/role/roles when logged in; 200 with the JSON value `null` when nobody is logged in (no, expired or revoked session). Not a 401, because a browser prints every 401 in the console (SCRUM-192) |
+| GET /api/auth/me | Public | The page's session check. 200 id/name/email/role/roles when logged in; 200 with the JSON value `null` when nobody is logged in (no, expired or revoked session). Not a 401, because a browser prints every 401 in the console |
 | POST /api/auth/logout | Authenticated + CSRF | 204; revokes sessions and clears cookie |
 | GET /api/customer/profile | Customer only | Own id/name/email/taxId/homeAddress/version; 401/403 otherwise |
 | PUT /api/customer/profile | Customer only + CSRF | Name/taxId/homeAddress/version → 200 own profile (same shape as GET); 400 invalid input, missing version or unknown property (`email`, `id`, `role` …); 409 the profile is no longer the version that was sent, or changed at the same time; 401/403 otherwise |
 | GET /api/management/session | Any of the three staff roles | 200 current role for management UI bootstrap; customer gets 403 |
 
-`PUT /api/customer/profile` (SCRUM-103) takes exactly `{ "name", "taxId", "homeAddress", "version" }`. The account is
+`PUT /api/customer/profile` takes exactly `{ "name", "taxId", "homeAddress", "version" }`. The account is
 the session's; an ID in the query is ignored and one in the body is an unknown property (400). The email is not
 editable: the handler validates the stored email together with the new values through
 `CustomerProfileValidation`, so the field limits live in one place, and trims each value as registration does.
-`version` (SCRUM-204) is the value GET and the last PUT answered with: a short hash of name, tax ID and home
+`version` is the value GET and the last PUT answered with: a short hash of name, tax ID and home
 address, so a login or logout does not change it. If it is not the current one (another tab saved first) the answer
 is 409 "Your profile was changed somewhere else at the same time. Please try again." and nothing is written, the
 same idea as `ExpectedQuantity` on the stock screen. The profile page then loads the current values again.
@@ -125,7 +120,7 @@ A component re-renders when `account` changes after login, logout or an expired 
 Send the token as `X-CSRF-TOKEN` on every POST. `csrfToken()` already returns a new
 token after login and logout, so do not keep your own copy.
 
-### onLogin hooks (for SCRUM-100)
+### onLogin hooks
 
 - Register a hook in an effect, `useEffect(() => onLogin(hook), [onLogin])`, so the
   returned function removes it again when the component unmounts.
@@ -147,7 +142,7 @@ same-site path starting with a single `/`, and otherwise falls back to `/`. It r
 - an encoded slash, backslash, dot, percent sign or control character in the path
 - the login page itself, which would redirect forever
 
-### Role landing page (React, SCRUM-130)
+### Role landing page (React)
 
 After a login the React app sends the visitor to `postLoginPath(account, returnUrl)` in
 `frontend/src/lib/role-routes.js`. A safe `returnUrl` that the role may open is used;
@@ -160,16 +155,16 @@ landing page of the role:
 | ProductManager, SalesManager | `/manage` |
 | SupportAgent | `/support` |
 
-The customer's `/dashboard` page (SCRUM-125) shows the three newest orders from
+The customer's `/dashboard` page shows the three newest orders from
 `GET /api/customer/orders` and the profile from `GET /api/customer/profile`; each section
 loads on its own, so one failing request does not hide the other. The header's name pill
-opens the account menu (SCRUM-164): My orders, Wishlist and Profile (the role's own page) for a customer,
+opens the account menu: My orders, Wishlist and Profile (the role's own page) for a customer,
 the role's own page and shortcuts for staff, then Sign out.
 
 The same file lists which role may open which page (`canAccess`). It only chooses where
 the browser goes; the server still enforces every role. `PurchaseAccess` guards each
 private page: it waits for the first `/api/auth/me` check, sends a guest to
-`/login?returnUrl=…` and shows the "No access" block (`NoAccess.jsx`, SCRUM-243) instead of
+`/login?returnUrl=…` and shows the "No access" block (`NoAccess.jsx`) instead of
 the page to the wrong role: a "No access" heading, the role the page needs, the visitor's own role
 and a link to the role's own page. Nothing of the page is loaded. In `/manage` a manager who opens
 the other manager's section (a sales manager on `/manage/catalog`) gets the same block; an unknown
@@ -186,7 +181,7 @@ treated as an expired session. Logging out on a private page returns to `/`.
 | Response | What the page does |
 | --- | --- |
 | 401 | "Invalid email or password." for a wrong password and for an unknown account; the password is cleared and focused |
-| 429 | "Too many attempts. Please wait a minute and try again."; the button counts down from `Retry-After` (the backend sends the seconds left in the window since SCRUM-214), or 60 s if it is missing |
+| 429 | "Too many attempts. Please wait a minute and try again."; the button counts down from `Retry-After` (the backend sends the seconds left in the window), or 60 s if it is missing |
 | 503 | "Service is temporarily unavailable. Please try again." |
 | 400 | Fetches a new CSRF token; "Something went wrong. Please try again." |
 | Network error or 15 s timeout | "Could not reach the server. Check your connection and try again." |
@@ -213,7 +208,7 @@ endpoint resolves its ID from the authenticated session, not from a query value.
 Actual checkout/management/chat operations still belong to their backlog items;
 the role-group HTTP matrix tests exercise the shared guards using test-only routes.
 
-### Role access audit (SCRUM-243)
+### Role access audit
 
 `RoleAccessAuditTests` lists every `/api` endpoint of the real application with the role that may
 call it. A new endpoint fails the test until it is added to that table, so a missing guard is
@@ -236,7 +231,7 @@ Allowed exact values: Customer, SalesManager, ProductManager, SupportAgent.
 Do not expose the command through a web process or let registration accept roles.
 No demo staff passwords or real account credentials are seeded or committed.
 
-## React purchasing migration (SCRUM-108)
+## React purchasing migration
 
 `AuthProvider` restores the signed-in Customer's guest cart using the fresh
 identity's CSRF token before allowing checkout. It exposes merge errors, conflicts

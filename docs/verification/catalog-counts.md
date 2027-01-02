@@ -1,4 +1,4 @@
-# Catalog counts and empty categories (SCRUM-190)
+# Catalog counts and empty categories
 
 The sidebar omits categories with zero matching products under normal browsing,
 search and filters. A category with products only in descendants remains visible

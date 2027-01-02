@@ -1,4 +1,4 @@
-# Live support with a guest, a customer and two agents (SCRUM-240, SCRUM-248)
+# Live support with a guest, a customer and two agents
 
 Requirements 13 and 18. `scripts/verify_support_browser.py` runs in the CI job `Browser end-to-end`, after the returns check,
 against the isolated MySQL of that job and a temporary private attachment folder. It registers its own accounts (two
@@ -32,12 +32,10 @@ race, a forbidden read) use a small SignalR client in the same browser page, so 
 | Lost connection | At 1280 and 375 px: one message and one Reconnect button, also when the first connection fails. A failed Reconnect keeps the focus; a successful one moves it to the open chat. A drop while the lists load is still retried. |
 | Empty queue | Both widths show "No one is waiting." live. |
 
-## Defects found
+## Regression checks
 
-- SCRUM-241: the customer chat ignores the `Closed` event and only learns that the chat ended after a refused send.
-- SCRUM-242: the message field does not get the focus back after a send, so Escape does nothing for a keyboard user.
-
-The script pins both behaviours with a comment; change those lines when the defects are fixed.
+The browser test checks that the customer sees the agent's `Closed` event before sending another message.
+It also checks that sending restores focus to the input and Escape returns focus to the launcher.
 
 ## Covered elsewhere
 
@@ -51,7 +49,7 @@ revoked accounts, Range requests and rejected file types.
 - Mobile checks beyond one 375 px width, and screen reader use.
 - Several attachments in one message (the contract allows one file per message).
 
-## Login expiry and revocation (SCRUM-259)
+## Login expiry and revocation
 
 `SupportChatSessionMySqlTests` uses real MySQL, real logins and real sockets. Its test host shortens the cookie lifetime
 to a few seconds; the application has no setting or endpoint for that.
@@ -62,8 +60,7 @@ to a few seconds; the application has no setting or endpoint for that.
 | Sign-out | The next call is refused and the connection is closed. |
 | Deactivation, role or password change | Closed within 5 seconds even if idle, so no later message is pushed to it. |
 
-Before SCRUM-259 an open connection could still send and read after sign-out, and a deactivated agent kept receiving
-messages. `SupportSessionFilter` now repeats the HTTP session check on every call of a signed-in connection and every
+`SupportSessionFilter` repeats the HTTP session check on every call of a signed-in connection and every
 5 seconds. A message pushed in those 5 seconds can still arrive. Guest connections have no account: a guest's access is
 checked per call against the guest cookie, whose 24-hour lifetime is not checked on an open connection.
 Attachment downloads are HTTP requests, so the cookie is validated on each one.

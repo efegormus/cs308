@@ -137,5 +137,5 @@ if __name__ == '__main__':
         print(str(error), file=sys.stderr)
         sys.exit(1)
     except Exception:
-        print('Local database command failed. Check docs/db-redesign/local-setup.md and private .local/db-redesign configuration.', file=sys.stderr)
+        print('Local database command failed. Check docs/database/local-setup.md and private .local/db-redesign configuration.', file=sys.stderr)
         sys.exit(1)

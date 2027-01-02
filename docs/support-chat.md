@@ -1,4 +1,4 @@
-# Support chat backend (SCRUM-91)
+# Support chat backend
 
 The backend uses ASP.NET Core SignalR at `/hubs/support` with the existing
 cookie authentication and existing Conversations/ChatMessages schema. No new
@@ -53,7 +53,7 @@ subscription, live broadcast, persistent messages, denied room access and CSRF
 on conversation creation. Run with ONLINESTORE_TEST_MYSQL pointing to a guarded
 local database ending in `_tests`; never use the demo database for tests.
 
-## Attachment upload (SCRUM-230)
+## Attachment upload
 
 `POST /api/chat/conversations/{id}/attachments` uses the existing account or
 HttpOnly guest cookie and requires a fresh `X-CSRF-TOKEN`. Send multipart/form-data
@@ -79,7 +79,7 @@ The same object is broadcast as `Message(conversationId, message)` only after th
 database commit. A broadcast failure does not roll back the purchase-independent
 chat message; reconnect clients reload history. Upload does not guarantee
 exactly-once sending: a manual retry after a lost successful response may create
-another message. File download and attachment-rich history are specified below (SCRUM-238).
+another message. File download and attachment-rich history are specified below.
 
 `ChatAttachments:StoragePath` (or `ChatAttachments__StoragePath`) defaults to
 `App_Data/chat-attachments` under the backend content root. Configure a persistent
@@ -100,7 +100,7 @@ content, 429 upload limit. Private responses carry `Cache-Control: no-store`.
 Tests use temporary private storage and the guarded local `_tests` database;
 never point verification at the demonstration database.
 
-## Attachment downloads and history (SCRUM-238)
+## Attachment downloads and history
 
 Every message (SignalR Send, upload response, live Message event, History page)
 now has an `attachments` array. Plain text messages return `[]`; attachment-only
@@ -135,7 +135,7 @@ actual SignalR WebSocket receiving uploaded metadata. ChatUploadTests exercises
 signature allowlists, forged/oversized/empty/cancelled streams, filename safety,
 private storage and cleanup when a conversation closes during upload.
 
-## Customer chat screen (SCRUM-228)
+## Customer chat screen
 
 `ChatLauncher` (frontend `components/ChatLauncher.jsx`) is rendered by the shared `Layout`, so guests and customers see it on
 every route; staff accounts do not. Opening the panel gets a fresh CSRF token, POSTs `/api/chat/conversations`, connects to
@@ -149,14 +149,12 @@ every route; staff accounts do not. Opening the panel gets a fresh CSRF token, P
   it has, as this document requires. A change of account clears the chat.
 - Errors are shown with frontend-owned sentences; the server's text is never displayed. A `409` on `Send` marks the chat closed.
 - A `Closed` event for the open conversation switches the panel to the closed state at once ("This conversation is closed." and
-  "Start a new conversation") and forgets the stored conversation number (SCRUM-241). After a reload the status is unknown, so
-  a closed chat is still discovered from the 409 on `Send`.
+  "Start a new conversation") and forgets the stored conversation number. After a reload or reconnect, `Join` restores the conversation status before the composer is enabled.
 - After a send the message field gets the keyboard focus back once the send has ended (it is disabled while sending), so Escape
-  closes the panel and returns the focus to the launcher without a click (SCRUM-242).
-- The agent side is SCRUM-229. A conversation can only be closed once the backend has a close operation (SCRUM-231); the
-  screen already handles the closed state.
+  closes the panel and returns the focus to the launcher without a click.
+- The assigned agent can close the conversation from the support workspace.
 
-## Customer chat: attachments, reload and session safety (SCRUM-236)
+## Customer chat: attachments, reload and session safety
 
 - **Attachments.** The message form has "Attach a file" (PDF, PNG, JPEG, GIF, WebP, MP4, WebM). `lib/chat-attachments.js`
   refuses an unsupported type, a name/MIME mismatch, an empty file and one over 10 MB before uploading; the server still
@@ -178,9 +176,9 @@ every route; staff accounts do not. Opening the panel gets a fresh CSRF token, P
 - **Status after a reload.** `Join` returns a fresh `ChatView` after subscribing. A missed close restores the transcript
   in read-only mode, clears the saved ID and offers a new conversation. Transport reconnects use the same status check.
 
-## Agent workspace contract: assigned chats, closing, customer context (SCRUM-231)
+## Agent workspace contract: assigned chats, closing, customer context
 
-Consumers: the agent workspace (SCRUM-229) and the customer chat (SCRUM-228). No new table or migration:
+Consumers: the agent workspace and the customer chat. No new table or migration:
 `Conversations.ClosedAt` and the claim columns already exist. JSON names below are what the SignalR client receives (camelCase).
 
 | Hub method | Who | Contract |
@@ -211,12 +209,12 @@ Rules that did not change or are now enforced under a row lock:
   conversation reads); an expired login also closes the socket (`CloseOnAuthenticationExpiration`).
 - After a reconnect: call `Join(id)` again, `History(id, lastMessageId)` for missed messages and `Assigned(state, lastChatId)`
   or `Queue(lastId)` for lists. The server does not replay events.
-- Not part of this task: a customer-side close, reopening a closed chat and unread counters.
+- Only the assigned agent can close the chat. Closed chats cannot be reopened.
 
 Tests: `SupportChatContractTests` (assigned list/paging/filters, close rules, closed-chat behaviour, typed context, deactivated
 agent, resume), `SupportChatCloseMySqlTests` (parallel closes; no message after the close; needs `ONLINESTORE_TEST_MYSQL`).
 
-## Agent workspace screen (SCRUM-229, SCRUM-237)
+## Agent workspace screen
 
 `/support` (`pages/SupportPage.jsx`, state in `hooks/useSupportWorkspace.js`, pure rules in `lib/support-chat.js`, upload in
 `lib/support-upload.js`, parts in `components/support/`) uses the contract above: `WatchQueue`, `Queue`, `Claim`, `Join`,
@@ -232,9 +230,11 @@ agent, resume), `SupportChatCloseMySqlTests` (parallel closes; no message after 
   message twice. Text goes through `Send`; a file through the upload endpoint with progress. Text is rendered as text only.
 - **Closing.** "Close conversation" asks once, then calls `Close`. A closed chat stays readable (messages, files, customer
   context) and its composer is replaced by a note; a `Closed` event or a 409 shows the same state.
-- **Customer panel (SCRUM-237).** Name, email, cart, recent orders with delivery status and wishlist from `CustomerContext`; a
+- **Customer panel.** Name, email, cart, recent orders with delivery status and wishlist from `CustomerContext`; a
   guest shows "Guest: no account, cart or order history." The panel is emptied before another conversation opens, so one
   customer's data is never shown for another, and an error or lost session shows no data.
+  For signed-in customers, **Refresh details** reloads this panel without closing the chat. Reconnecting
+  also refreshes the context. Responses from superseded requests are ignored.
 - **Files.** PDF, PNG, JPEG, GIF, WebP, MP4 and WebM up to 10 MiB are checked in the browser first (the server decides), uploaded with
   a progress bar and CSRF token, and shown with an inline preview (images, videos), Open and Download built from the two ids only.
 - **Errors.** Frontend-owned sentences by status; the server's text is never displayed. A 401 or 403 ends the session view.

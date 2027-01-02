@@ -1,4 +1,4 @@
-# Sensitive-data review (SCRUM-247)
+# Sensitive-data review
 
 Scope: final-demo account, mock payment, invoice and support file handling. This is an implementation and functional
 access review, not a claim of a penetration test or a cryptographic security proof.
@@ -7,9 +7,9 @@ access review, not a claim of a penetration test or a cryptographic security pro
 | --- | --- | --- |
 | Password | ASP.NET Identity PasswordHasher, configured at 210,000 iterations; independent salt for each password; no plaintext password column | Real-MySQL checkout audit checks different hashes for equal passwords, successful verification and absence from responses/logs |
 | Mock card | PAN/CVV are transient request input; Payments stores brand and last four digits, amount/status and provider reference | Real checkout, physical column audit and persisted last-four assertion; no input object serialized/logged |
-| Account identifiers | Email/tax/address converters use existing AES-GCM protection; email lookup uses a separate blind index; keys live outside MySQL/Git | Existing RedesignTests and purchasing MySQL raw-column/profile tests; fresh login and restored-profile evidence in SCRUM-258 |
+| Account identifiers | Email/tax/address converters use existing AES-GCM protection; email lookup uses a separate blind index; keys live outside MySQL/Git | DatabaseSchemaMySqlTests and purchasing MySQL raw-column and profile tests |
 | Customer invoice | Owner-scoped order check, another customer gets 404; guest 401; SalesManager and ProductManager have explicit own staff routes | Existing InvoiceMySqlTests/DeliveryInvoiceApiTests plus sensitive-response regression |
-| Support files | Owner/assigned-agent checks on every download, private no-store, safe content disposition and missing-file 404 | Existing ChatAttachmentMySqlTests and SCRUM-240 real browser tests |
+| Support files | Owner/assigned-agent checks on every download, private no-store, safe content disposition and missing-file 404 | Existing ChatAttachmentMySqlTests and [support browser checks](../verification/live-support.md) |
 | API/log output | Account/receipt DTOs, safe failures and default EF parameter redaction; MockCard.ToString is redacted | New real login/checkout/profile/public-products/forbidden-invoice run captures application logs and rejects password, password hash and full PAN |
 
 ## Findings fixed
@@ -37,12 +37,12 @@ Authorized profile and invoice DTOs intentionally include the customer's name, a
 "no sensitive response" means no password, key, full payment input or another customer's private record. It does not
 mean removing the owner's invoice details. Application-log capture exercises normal flows, not every third-party log
 sink or an operator enabling sensitive EF logging. Production log/backup access and SMTP credentials remain private
-operational configuration. The global cross-role screen audit is owned by SCRUM-243.
+operational configuration. See the [role checks](../../scripts/verify_roles_browser.py) for screen access.
 
 Run the focused checks with a guarded local disposable MySQL connection in `ONLINESTORE_TEST_MYSQL`:
 
 ```sh
-dotnet test cs308.sln --filter 'FullyQualifiedName~PrivateDocumentStorageTests|FullyQualifiedName~InvoiceMySqlTests|FullyQualifiedName~RedesignTests|FullyQualifiedName~ChatAttachmentMySqlTests'
+dotnet test cs308.sln --filter 'FullyQualifiedName~PrivateDocumentStorageTests|FullyQualifiedName~InvoiceMySqlTests|FullyQualifiedName~DatabaseSchemaMySqlTests|FullyQualifiedName~ChatAttachmentMySqlTests'
 ```
 
 Never include the connection value, data keys, captured private payloads or real mailbox credentials in an MR.

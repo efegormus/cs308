@@ -1,12 +1,9 @@
-> SCRUM-119 update: checkout now fills the redesigned totals/snapshots/counters and
-> stores declined attempts without an order. Only card brand/last four are retained;
-> PAN/CVV/expiry are discarded. The current schema is documented in
-> [the implementation notes](db-redesign/migration-notes.md).
+# Checkout and delivery integration
 
-# Checkout and delivery integration (SCRUM-72 / SCRUM-79)
+Checkout records totals, item snapshots and inventory counters. Declined payments are recorded without an order. Only card brand and last four digits are retained. See [storage mappings](database/migration-notes.md).
 
 The checkout, confirmation and ProductManager delivery pages are `/checkout`,
-`/order-confirmation?orderId=123` and `/deliveries`. They use the existing
+`/order-confirmation?orderId=123` and `/manage/deliveries`. The old `/deliveries` URL redirects to that panel. They use the existing
 same-origin cookie session, role policies, CSRF header and storefront styling.
 Money is TRY. Apply the normal migration chain before running the application.
 
@@ -22,8 +19,8 @@ require `X-CSRF-TOKEN` obtained from `/api/auth/csrf` for the current identity.
 | `POST /api/customer/checkout` | Customer | 201 purchase receipt; 200 when replaying a completed attempt |
 | `GET /api/customer/checkout/attempts/{UUID}` | Customer | Recover the owner's completed attempt after a lost response; 404 otherwise |
 | `GET /api/customer/orders/{id}` | Customer | Owner-only order snapshot and current payment/fulfillment; 404 for another owner |
-| `POST /api/customer/orders/{id}/cancel` | Customer + CSRF | Owner cancels an order that is still Processing (SCRUM-157); stock goes back in the same transaction; 404 for another owner, 409 once the order is InTransit or Delivered; repeating it answers `alreadyCancelled: true` and changes nothing |
-| `POST /api/customer/orders/{id}/returns` | Customer + CSRF | Return request for delivered units within 30 days of the purchase (SCRUM-89); see [returns.md](returns.md) |
+| `POST /api/customer/orders/{id}/cancel` | Customer + CSRF | Owner cancels an order that is still Processing; stock goes back in the same transaction; 404 for another owner, 409 once the order is InTransit or Delivered; repeating it answers `alreadyCancelled: true` and changes nothing |
+| `POST /api/customer/orders/{id}/returns` | Customer + CSRF | Return request for delivered units within 30 days of the purchase; see [returns.md](returns.md) |
 | `GET /api/product-management/deliveries?afterId=0` | ProductManager | Up to 50 deliveries, snapshot lines/totals/address and `nextAfterId` |
 | `POST /api/product-management/deliveries/{id}/status` | ProductManager | Guarded transition and refreshed version/view |
 
@@ -88,8 +85,8 @@ key for the lifetime of the page; the checked-out cart still cannot be bought tw
 
 Test card `4242424242424242` succeeds; `4000000000000002` declines. Use a future
 expiry and a 3/4-digit numeric security code. The gateway validates bounded numeric
-input and checksum; it does not contact a bank. SCRUM-73 can replace the scoped
-`ICheckoutPaymentGateway` registration. A real charging provider would require a
+input and checksum; it does not contact a bank. The app registers `MockPaymentGateway` as the scoped
+`ICheckoutPaymentGateway`. A real charging provider would require a
 separate durable reservation/payment recovery design, not a network charge inside
 this local transaction.
 
@@ -112,27 +109,27 @@ show the same order status immediately after the manager changes it.
 
 ## Integration responsibilities
 
-- **SCRUM-49/69/70/100:** populate the existing customer-owned Open cart. Guest
+- **Cart** — Populate the existing customer-owned Open cart. Guest
   selections must be merged on login before navigating to checkout. Checkout
   does not invent/claim a guest cart. Cart mutation/merge writers must lock the
   parent cart before changing lines and require `State == Open`. When also locking
   the customer, lock customer first, then cart, matching checkout. Retain selections
   and explicitly report stock conflicts. Multiple Open carts produce a clear
   merge-required conflict rather than silently discarding one.
-- **SCRUM-73:** reuse/replace the gateway seam and mock form; never supply a
+- **Payment** — Use the server-side gateway. Never supply a
   browser-controlled paid flag or introduce a second order finalization path.
-- **SCRUM-74:** invoice PDFs are implemented, see [invoices](invoices.md). Checkout
+- **[Invoice PDFs](invoices.md)** — Checkout
   commits the purchase first and then issues the invoice; a failed generation leaves
   `invoiceStatus: Pending` and the next order read or download retries it. The
   response never returns the protected storage key. Generation retries never re-run
   checkout or decrement stock again.
-- **SCRUM-75:** after commit, enqueue one invoice email using the purchase-time email snapshot.
+- **Email** — After commit, enqueue one invoice email using the purchase-time email snapshot.
   Queue failures never fail the purchase response; the worker reconciles missing rows.
   Durable leases and capped transient retries operate only on email delivery, never checkout/payment.
   Permanent/configuration failures stop for manual intervention. Existing emailed invoices are skipped;
   a poison historical record cannot block dispatch of valid pending deliveries.
-  See [invoice email configuration and lifecycle](invoices.md#invoice-email-delivery-scrum-75).
-- **SCRUM-76 (order history):** `GET /api/customer/orders` lists the signed-in customer's
+  See [invoice email configuration and lifecycle](invoices.md#invoice-email-delivery).
+- **Order history** — `GET /api/customer/orders` lists the signed-in customer's
   paid orders, newest first, 20 per page: `{ "orders": [ { orderId, status, paymentStatus,
   purchasedAt, deliveredAt, itemCount, total, invoiceStatus, invoiceUrl } ], "nextBeforeId": 12 }`.
   Send `?beforeId=<nextBeforeId>` for the next older page; `nextBeforeId` is `null` on the last
@@ -160,7 +157,7 @@ losing the successful POST response. Temporary fixture rows were removed afterwa
 
 The React pages and ASP.NET hosting are documented in [react-hosting.md](react-hosting.md).
 
-## Customer cancellation (SCRUM-157)
+## Customer cancellation
 
 `POST /api/customer/orders/{id}/cancel` (no body, `X-CSRF-TOKEN` header) answers
 `{ orderId, status: "Cancelled", cancelledAt, alreadyCancelled, itemsRestored, refunded }`.
@@ -174,9 +171,9 @@ The React pages and ASP.NET hosting are documented in [react-hosting.md](react-h
   `Cancelled`, answers 200 with `alreadyCancelled: true` and restores nothing, so stock is never restored twice.
 - The refund is recorded in the same transaction as a `Completed` `Refunds` row with reason `Cancellation`, for the
   full payment amount (the database allows one cancellation refund per order). The mock payment gateway has no refund
-  call, so no money really moves. The order's `paymentStatus` becomes `Refunded` (SCRUM-209), so the order card, the
+  call, so no money really moves. The order's `paymentStatus` becomes `Refunded`, so the order card, the
   order page and `GET /api/customer/orders` agree with the dialog that says the payment is refunded. The `Payments` row stays
-  `Confirmed`: the profit report (SCRUM-152) counts revenue as confirmed payments minus completed refunds, so a cancelled
+  `Confirmed`: the profit report counts revenue as confirmed payments minus completed refunds, so a cancelled
   order drops out of revenue and cost. A `Refunded` order stays in the history and keeps its invoice. Orders cancelled before
   this change keep `Confirmed`. To fix a local database once, run (the MySQL container reads its root password from a mounted secret):
 

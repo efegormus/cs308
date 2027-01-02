@@ -1,4 +1,4 @@
-# Customer email check (SCRUM-251, requirements 4, 11 and 16)
+# Customer email check (requirements 4, 11 and 16)
 
 `OnlineStore.Tests/CustomerEmailSmtpMySqlTests.cs` uses real MySQL, the real SMTP senders and a disposable SMTP server
 on 127.0.0.1. Set `ONLINESTORE_TEST_MYSQL` and run `dotnet test --filter FullyQualifiedName~CustomerEmailSmtp`.
@@ -23,7 +23,7 @@ with status `Failed`; nothing sends it again automatically.
 Delivery is at least once, not exactly once: if the process stops after the SMTP server accepted a mail and before
 the database recorded it, the mail is sent again with the same `Message-ID`.
 
-## Demo mailbox check (SCRUM-279)
+## Demo mailbox check
 
 Use the merged release candidate and an isolated database with a catalog, no customer accounts
 and no queued mail. Record the commit and the UTC start time. Run the scenario first with Mailpit.
@@ -67,4 +67,4 @@ Keep private configuration, messages, PDFs and expected values out of Git and Ji
 
 A Sent copy confirms the contents submitted to the provider. Only the receiving mailbox can
 confirm arrival. If unavailable, report that limitation and keep the separate Mailpit result.
-Repeat on the candidate identified by SCRUM-287 after the SCRUM-274 enqueue change.
+Repeat the check on the build you plan to present.

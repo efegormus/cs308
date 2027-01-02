@@ -76,6 +76,6 @@ public class StoreDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        RedesignConfiguration.Configure(modelBuilder, Protector);
+        StoreModelConfiguration.Configure(modelBuilder, Protector);
     }
 }
