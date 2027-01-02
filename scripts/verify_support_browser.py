@@ -515,6 +515,12 @@ def verify(url, assembly, executable=None):
             expect(context_panel).to_contain_text(in_cart["name"])
             expect(context_panel).to_contain_text(wished["name"])
             expect(context_panel).to_contain_text("Order ")
+            refresh = context_panel.get_by_role("button", name="Refresh details")
+            expect(context_panel).to_contain_text("2 × " + in_cart["name"])
+            assert post("buyer", "/api/cart/items", {"productId": in_cart["id"], "quantity": 1}).status == 200
+            refresh.click()
+            expect(context_panel).to_contain_text("3 × " + in_cart["name"], timeout=20000)
+            expect(win_page.locator(".support-message-body", has_text=offline_text)).to_be_visible()
             full = hub(win_page, "CustomerContext", buyer_chat)["result"]
             raw = json.dumps(full)
             for private in ("10000000146", "Private support check address", "passwordHash", "taxId", "homeAddress", password):
@@ -522,6 +528,8 @@ def verify(url, assembly, executable=None):
             assert any(i["productId"] == in_cart["id"] for i in full["cart"]) and full["orders"] and full["wishlist"]
             win_page.get_by_role("button", name=f"Conversation {guest_chat}", exact=False).click()
             expect(win_page.locator("[aria-label='Customer context']")).to_contain_text("Guest: no account, cart or order history.", timeout=20000)
+            expect(refresh).to_have_count(0)
+            expect(context_panel).not_to_contain_text(emails["buyer"])
             guest_context = hub(win_page, "CustomerContext", guest_chat)["result"]
             assert guest_context["customerId"] is None and not guest_context["cart"] and not guest_context["wishlist"] and not guest_context["orders"]
             assert hub(buyer_page, "CustomerContext", buyer_chat).get("error"), "A customer read its own agent context."
