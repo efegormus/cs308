@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Data;
 using OnlineStore.Models;
@@ -31,6 +32,11 @@ public sealed class ProfitReportService(StoreDbContext db)
             map[day] = map.GetValueOrDefault(day) + amount;
         }
 
+        // All five reads must see the same sales and refunds, even when a checkout commits mid-report.
+        await using var snapshot = db.Database.IsRelational() && db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct)
+            : null;
+
         var payments = await db.Payments.AsNoTracking()
             .Where(p => p.Status == PaymentStatus.Confirmed && p.OrderId != null && p.ConfirmedAt >= start && p.ConfirmedAt < end)
             .Select(p => new { p.ConfirmedAt, p.Amount }).ToListAsync(ct);
@@ -60,6 +66,8 @@ public sealed class ProfitReportService(StoreDbContext db)
                     && r.RefundedAt >= start && r.RefundedAt < end
                 select new { r.RefundedAt, i.UnitPrice, i.UnitCost, i.Quantity }).ToListAsync(ct);
         foreach (var i in cancelledItems) Add(cost, i.RefundedAt!.Value, -UnitCostOf(i.UnitCost, i.UnitPrice) * i.Quantity);
+
+        if (snapshot is not null) await snapshot.CommitAsync(ct);
 
         var days = new List<ProfitDay>();
         for (var day = DateOnly.FromDateTime(start); day <= DateOnly.FromDateTime(end.AddTicks(-1)); day = day.AddDays(1))

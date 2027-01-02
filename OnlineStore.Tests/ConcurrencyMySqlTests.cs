@@ -5,6 +5,7 @@ using OnlineStore.Catalog;
 using OnlineStore.Data;
 using OnlineStore.Models;
 using OnlineStore.Purchasing;
+using OnlineStore.Reporting;
 using OnlineStore.Returns;
 using static OnlineStore.Tests.ReturnRequestMySqlTests;
 
@@ -58,6 +59,44 @@ public class ConcurrencyMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFi
         await using var db = fixture.Create();
         try { await Checkout(db).CompleteAsync(userId, request, default); return 200; }
         catch (PurchaseException error) { return error.Status; }
+    }
+
+    // Commit a real checkout on a second connection between the report's payment and cost reads.
+    private sealed class BuyAfterFirstRead(Func<Task> buy) : DbCommandInterceptor
+    {
+        private bool started;
+
+        public override async ValueTask<DbDataReader> ReaderExecutedAsync(DbCommand command,
+            CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default)
+        {
+            if (!started)
+            {
+                started = true;
+                await buy();
+            }
+            return result;
+        }
+    }
+
+    [MySqlFact]
+    public async Task MySql_ProfitSnapshotIncludesBothSidesOfAConcurrentSaleOrNeither()
+    {
+        var shop = await ShopAsync(1);
+        var request = await PrepareAsync(shop.First);
+        var from = DateTimeOffset.UtcNow.AddHours(-1);
+        var to = from.AddHours(2);
+        await using var original = fixture.Create();
+        var options = new DbContextOptionsBuilder<StoreDbContext>()
+            .UseMySql(original.Database.GetConnectionString(), new MySqlServerVersion(new Version(8, 4, 13)))
+            .AddInterceptors(new BuyAfterFirstRead(async () => Assert.Equal(200, await BuyAsync(shop.First, request))))
+            .Options;
+        await using var db = new StoreDbContext(options);
+        var service = new ProfitReportService(db);
+
+        var during = await service.GetAsync(from, to, default);
+        Assert.Equal((0m, 0m, 0m), (during.Revenue, during.Cost, during.Profit));
+        var after = await service.GetAsync(from, to, default);
+        Assert.Equal((100m, 50m, 50m), (after.Revenue, after.Cost, after.Profit));
     }
 
     private async Task<int> SetStockAsync(Shop shop, int quantity, int expected)
