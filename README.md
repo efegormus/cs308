@@ -1,8 +1,12 @@
 # Siesta
 
-An electronics store built for **Sabancı University CS 308**. Customers can shop as guests, sign in to check out, track deliveries, review purchases and request returns. Store staff manage inventory, pricing and customer conversations in the same application.
+[![CI](https://github.com/efegormus/cs308/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/efegormus/cs308/actions/workflows/ci.yml)
 
-[Run locally](docs/development/local-development.md) · [Prepare the final demo](docs/final-demo/setup.md) · [Browse the docs](docs/README.md) · [Contribute](CONTRIBUTING.md)
+An electronics store built for Sabancı University CS 308. Browse products as a guest, sign in to keep your cart and place a simulated order. Follow the same purchase through invoicing, delivery, reviews and returns.
+
+[Quick start](#run-locally) · [Store features](#explore-the-store) · [Architecture](#architecture) · [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md)
+
+![Siesta storefront with the category menu, product search and live support](docs/assets/storefront.jpg)
 
 ## Run locally
 
@@ -27,6 +31,15 @@ The [demo seed](docs/development/demo-data.md) creates five accounts across four
 
 ## Explore the store
 
+Search by name or description, compare prices and stock, and save products for discount notifications.
+
+<details>
+<summary>View the product catalog</summary>
+
+![Catalog with category and brand filters, prices in Turkish lira, stock and cart controls](docs/assets/catalog.jpg)
+
+</details>
+
 | Role | Start here | Try this |
 | --- | --- | --- |
 | Customer | [Products](http://localhost:5200/products) · [My orders](http://localhost:5200/orders) | Add a product as a guest, sign in, check out and open the invoice. |
@@ -36,9 +49,26 @@ The [demo seed](docs/development/demo-data.md) creates five accounts across four
 
 Use separate browser profiles to demonstrate multiple roles at once. Tabs in a single profile share the session cookie.
 
-## Code and data
+For a repeatable walkthrough, use the [isolated demo setup](docs/final-demo/setup.md) and [feature checklist](docs/final-demo/evidence.md).
 
-React and Vite build the storefront. ASP.NET Core serves the app and API on one origin, uses SignalR for live support and persists data in MySQL through EF Core.
+## Architecture
+
+ASP.NET Core serves the React build and the API from the same origin. The checkout transaction records the purchase and inventory changes. A background worker delivers queued emails, so a retry does not charge the customer again.
+
+```mermaid
+flowchart LR
+    Web["React 19 · Vite"] -->|HTTP| App["ASP.NET Core 8"]
+    Web <-->|SignalR| App
+    App -->|EF Core| DB[("MySQL 8")]
+    App --> Files["Private PDFs and chat files"]
+    Mail["Email worker"] -->|Read outbox| DB
+    Mail -->|Read invoices| Files
+    Mail --> Delivery["Local mailbox or SMTP"]
+```
+
+See the [order lifecycle](docs/architecture/order-lifecycle.md), [database guide](docs/database/README.md) and [support protocol](docs/api/support-chat.md).
+
+## Code and data
 
 | Directory | Contents |
 | --- | --- |
