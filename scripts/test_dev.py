@@ -102,5 +102,59 @@ class RunCommandTests(unittest.TestCase):
         self.assertNotIn('SECRET', str(caught.exception))
 
 
+class SetupTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        for patcher in (mock.patch.object(dev, "ROOT", self.root),
+                        mock.patch.dict(os.environ, {}, clear=True),
+                        mock.patch.object(dev.shutil, "which", return_value="/tool"),
+                        mock.patch.object(dev, "run")):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_setup_is_repeatable_and_uses_the_same_port_and_keys(self):
+        from init_data_keys import default_keys_file
+        dev.main(["setup", "--port", "33306"])
+        commands = [call.args[0] for call in dev.run.call_args_list]
+        self.assertEqual(commands, [
+            ["docker", "compose", "version"],
+            ["dotnet", "restore", "cs308.sln"],
+            ["docker", "compose", "up", "--detach", "--wait", "mysql"],
+            ["dotnet", "tool", "restore"],
+            ["dotnet", "ef", "database", "update", "--project", "OnlineStore"],
+            ["dotnet", "run", "--project", "OnlineStore", "--no-launch-profile", "--", "--seed-demo"],
+            ["npm", "--prefix", "frontend", "ci"],
+            ["npm", "--prefix", "frontend", "run", "build"],
+        ])
+        keys = default_keys_file(self.root).read_bytes()
+        dev.main(["setup"])
+        self.assertEqual(keys, default_keys_file(self.root).read_bytes())
+        self.assertEqual(dev.run.call_args_list[-6].args[1]["MYSQL_PORT"], "33306")
+        self.assertNotIn("ConnectionStrings__DefaultConnection", dev.run.call_args.args[1])
+
+    def test_never_replaces_missing_keys_on_existing_setup(self):
+        init_config(3306, self.root)
+        with self.assertRaisesRegex(ValueError, "Restore"):
+            dev.setup()
+        self.assertEqual(dev.run.call_count, 1)
+
+    def test_missing_tool_does_not_create_state(self):
+        dev.shutil.which.return_value = None
+        with self.assertRaisesRegex(ValueError, "Missing dotnet"):
+            dev.setup()
+        self.assertFalse((self.root / ".local").exists())
+
+    def test_failed_migration_stops_before_seeding(self):
+        def fail_migration(command, env):
+            if "update" in command:
+                raise dev.subprocess.CalledProcessError(1, command)
+        dev.run.side_effect = fail_migration
+        with self.assertRaises(dev.subprocess.CalledProcessError):
+            dev.setup()
+        self.assertIn("update", dev.run.call_args.args[0])
+
+
 if __name__ == '__main__':
     unittest.main()

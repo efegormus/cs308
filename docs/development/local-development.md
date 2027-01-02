@@ -20,7 +20,7 @@ Keep the original database intact and prepare a separate empty instance for the 
 
 | Existing setup | Database configuration | Start the application |
 | --- | --- | --- |
-| Compose created by `scripts/dev.py init` | `.local/dev.json` and `.local/mysql-password` | `python3 scripts/dev.py run` |
+| Compose created by `scripts/dev.py setup` | `.local/dev.json` and `.local/mysql-password` | `python3 scripts/dev.py run` |
 | An existing MySQL server configured with ASP.NET User Secrets | `ConnectionStrings:DefaultConnection` in User Secrets | `dotnet run --project OnlineStore --launch-profile http` |
 
 If this machine uses `.local/db-redesign/connection.json` with `redesign_db.py`, see the
@@ -37,7 +37,24 @@ be used with either route.
 
 ## Docker Compose
 
-Use the [fresh clone commands](../../README.md#run-locally). The full demo uses
+Follow the [quick start](../../README.md#run-locally). The `setup` command checks prerequisites,
+creates private credentials and keys on first run, restores the solution, starts MySQL, applies migrations,
+seeds the demo and builds React. It preserves the configured port and existing keys on subsequent runs.
+Back up existing data before applying upgrades. For an existing native MySQL server, use the instructions below instead.
+
+To run individual steps on a **fresh** Compose installation, use the following sequence.
+
+```sh
+python3 scripts/dev.py init
+python3 scripts/init_data_keys.py
+dotnet restore cs308.sln
+python3 scripts/dev.py database
+python3 scripts/dev.py migrate
+python3 scripts/dev.py seed-demo
+python3 scripts/dev.py frontend-build
+```
+
+The full demo uses
 `python3 scripts/dev.py seed-demo`. Use `python3 scripts/dev.py seed` instead for just the catalog.
 After the initial setup, start MySQL with `python3 scripts/dev.py database` and ASP.NET with
 `python3 scripts/dev.py run`. Run `python3 scripts/dev.py migrate` when new migrations arrive.
@@ -62,7 +79,7 @@ server distributions. The application's existing Pomelo configuration is reused.
 To use a different host port before initialization:
 
 ```sh
-python3 scripts/dev.py init --port 33306
+python3 scripts/dev.py setup --port 33306
 ```
 
 The helper passes MYSQL_PORT to Compose. When invoking Compose directly, use the

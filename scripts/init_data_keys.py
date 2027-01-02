@@ -8,6 +8,10 @@ from pathlib import Path
 import secrets
 
 
+def default_keys_file(root):
+    return root / ".local" / "db-redesign" / "data-keys.json"
+
+
 def initialize(path):
     path = Path(path)
     if path.exists():
@@ -28,5 +32,5 @@ def initialize(path):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('path', nargs='?', default=str(Path(__file__).resolve().parents[1] / '.local/db-redesign/data-keys.json'))
+    parser.add_argument('path', nargs='?', default=str(default_keys_file(Path(__file__).resolve().parents[1])))
     initialize(parser.parse_args().path)

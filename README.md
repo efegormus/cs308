@@ -15,13 +15,7 @@ Use **.NET 8**, **Node.js 22.22+** with npm, **Python 3.9+** and **Docker Compos
 **Already using MySQL?** Follow the [existing server instructions](docs/development/local-development.md#existing-mysql-route). The Compose launcher supplies its own credentials and overrides ASP.NET User Secrets.
 
 ```sh
-python3 scripts/dev.py init
-python3 scripts/init_data_keys.py
-python3 scripts/dev.py database
-dotnet restore cs308.sln
-python3 scripts/dev.py migrate
-python3 scripts/dev.py seed-demo
-python3 scripts/dev.py frontend-build
+python3 scripts/dev.py setup
 python3 scripts/dev.py run
 ```
 

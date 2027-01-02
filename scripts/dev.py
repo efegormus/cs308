@@ -76,9 +76,35 @@ def run(command, env):
         raise ValueError(f"Could not start {command[0]} ({executable}). See docs/development/local-development.md.") from error
 
 
+def setup(port=None):
+    from init_data_keys import initialize, default_keys_file
+
+    # Check the toolchain before creating any private state.
+    for tool in ("dotnet", "node", "npm", "docker"):
+        if not shutil.which(tool):
+            raise ValueError(f"Missing {tool}. See docs/development/local-development.md.")
+    run(["docker", "compose", "version"], os.environ.copy())
+    config = ROOT / ".local" / "dev.json"
+    existing = config.exists()
+    if existing and port is None:
+        port = json.loads(config.read_text())["mysqlPort"]
+    explicit = os.environ.get("ONLINESTORE_DATA_KEYS_FILE")
+    key_file = Path(explicit) if explicit is not None else default_keys_file(ROOT)
+    if (existing or explicit is not None) and not key_file.is_file():
+        raise ValueError("Restore the existing data keys before setup. See docs/database/local-setup.md.")
+    init_config(3306 if port is None else port, ROOT)
+    initialize(key_file)
+    run(["dotnet", "restore", "cs308.sln"], os.environ.copy())
+    for step in ("database", "migrate", "seed-demo", "frontend-build"):
+        execute(step)
+    print("Setup complete. Start the store with python3 scripts/dev.py run.")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    prepare = commands.add_parser("setup", help="prepare the Compose database, demo data and frontend")
+    prepare.add_argument("--port", type=int, help="MySQL host port (defaults to 3306 on first use)")
     init = commands.add_parser("init", help="create local configuration once")
     init.add_argument("--port", type=int, default=3306)
     for command in ("database", "migrate", "seed", "seed-demo", "run", "stop", "frontend", "frontend-build"):
@@ -89,6 +115,9 @@ def main(argv=None):
     role.add_argument("email")
     role.add_argument("role", choices=["Customer", "SalesManager", "ProductManager", "SupportAgent"])
     args = parser.parse_args(argv)
+    if args.command == "setup":
+        setup(args.port)
+        return
     if args.command == "init":
         init_config(args.port)
         return
@@ -100,28 +129,34 @@ def main(argv=None):
                 raise ValueError("Unexpected API response.")
             print(f"Database-backed {resource} API: OK ({len(rows)} rows)")
         return
-    if args.command in ("frontend", "frontend-build"):
+    if args.command == "role":
+        run(["dotnet", "run", "--project", "OnlineStore", "--launch-profile", "http", "--",
+             "--set-role", args.email, args.role], development_environment(ROOT))
+        return
+    execute(args.command)
+
+
+def execute(command):
+    if command in ("frontend", "frontend-build"):
         # The browser build/dev server needs no database credentials.
         env = os.environ.copy()
-        if args.command == "frontend-build":
+        if command == "frontend-build":
             run(["npm", "--prefix", "frontend", "ci"], env)
             run(["npm", "--prefix", "frontend", "run", "build"], env)
         else:
             run(["npm", "--prefix", "frontend", "run", "dev"], env)
         return
-    env = development_environment()
-    if args.command == "database":
+    env = development_environment(ROOT)
+    if command == "database":
         run(["docker", "compose", "up", "--detach", "--wait", "mysql"], env)
-    elif args.command == "stop":
+    elif command == "stop":
         run(["docker", "compose", "down"], env)
-    elif args.command == "migrate":
+    elif command == "migrate":
         run(["dotnet", "tool", "restore"], env)
         run(["dotnet", "ef", "database", "update", "--project", "OnlineStore"], env)
-    elif args.command in ("seed", "seed-demo"):
-        run(["dotnet", "run", "--project", "OnlineStore", "--no-launch-profile", "--", "--" + args.command], env)
-    elif args.command == "role":
-        run(["dotnet", "run", "--project", "OnlineStore", "--no-launch-profile", "--", "--set-role", args.email, args.role], env)
-    else:
+    elif command in ("seed", "seed-demo"):
+        run(["dotnet", "run", "--project", "OnlineStore", "--no-launch-profile", "--", "--" + command], env)
+    elif command == "run":
         run(["dotnet", "run", "--project", "OnlineStore", "--launch-profile", "http"], env)
 
 
