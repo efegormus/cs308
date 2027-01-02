@@ -43,6 +43,7 @@ public static class SyncCatalogCommand
             Console.WriteLine($"{verb} update {plan.Updated.Count}: {string.Join(", ", plan.Updated)}");
             Console.WriteLine($"{verb} hide {plan.Deactivated.Count}: {string.Join(", ", plan.Deactivated)}");
             Console.WriteLine($"{verb} rename {plan.RenamedDistributors.Count} distributor(s): {string.Join(", ", plan.RenamedDistributors)}");
+            Console.WriteLine($"{verb} remove {plan.RemovedCategories.Count} empty category(ies): {string.Join(", ", plan.RemovedCategories)}");
             Console.WriteLine(dryRun ? "Dry run: nothing was written." : "Catalog sync finished; no product was deleted.");
             return 0;
         }

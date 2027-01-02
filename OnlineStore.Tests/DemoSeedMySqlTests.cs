@@ -49,7 +49,7 @@ public class DemoSeedMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixtu
             {
                 Assert.Equal(129, await db.Products.CountAsync());
                 Assert.Equal(10, await db.Categories.CountAsync(c => c.ParentId == null));
-                Assert.Equal(10, await db.Categories.CountAsync(c => c.ParentId != null));
+                Assert.Equal(22, await db.Categories.CountAsync(c => c.ParentId != null));
                 Assert.Equal(4, await db.Users.Select(u => u.Role).Distinct().CountAsync());
                 Assert.Equal(12, await db.Orders.CountAsync());
                 Assert.Equal(3, await db.Orders.Select(o => o.Status).Distinct().CountAsync());
@@ -146,7 +146,7 @@ public class DemoSeedMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixtu
             Assert.Equal(originalCredentials, await File.ReadAllTextAsync(credentialFile));
             await using var check = fixture.Create();
             Assert.Equal(129, await check.Products.CountAsync());
-            Assert.Equal(20, await check.Categories.CountAsync());
+            Assert.Equal(32, await check.Categories.CountAsync());
             Assert.Equal(5, await check.Users.CountAsync());
             Assert.Equal(12, await check.Orders.CountAsync());
             Assert.Equal(12, await check.Deliveries.CountAsync());

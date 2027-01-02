@@ -244,7 +244,7 @@ Accept: application/json
 ```json
 [
   { "id": 1, "name": "Phones", "description": null, "parentId": null },
-  { "id": 3, "name": "Smartphones", "description": null, "parentId": 1 },
+  { "id": 3, "name": "iPhone", "description": null, "parentId": 1 },
   { "id": 2, "name": "Tablets", "description": null, "parentId": null }
 ]
 ```

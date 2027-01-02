@@ -42,9 +42,19 @@
       "name": "Cameras"
     },
     {
-      "code": "SMARTPHONES",
-      "name": "Smartphones",
+      "code": "IPHONE",
+      "name": "iPhone",
       "parentCode": "PHONES"
+    },
+    {
+      "code": "ANDROID_PHONES",
+      "name": "Android Phones",
+      "parentCode": "PHONES"
+    },
+    {
+      "code": "IPADS",
+      "name": "iPad",
+      "parentCode": "TABLETS"
     },
     {
       "code": "ANDROID_TABLETS",
@@ -52,8 +62,13 @@
       "parentCode": "TABLETS"
     },
     {
-      "code": "ULTRABOOKS",
-      "name": "Ultrabooks",
+      "code": "MACBOOKS",
+      "name": "MacBook",
+      "parentCode": "LAPTOPS"
+    },
+    {
+      "code": "WINDOWS_LAPTOPS",
+      "name": "Windows Laptops",
       "parentCode": "LAPTOPS"
     },
     {
@@ -62,8 +77,23 @@
       "parentCode": "MONITORS"
     },
     {
+      "code": "OFFICE_MONITORS",
+      "name": "Office & 4K Monitors",
+      "parentCode": "MONITORS"
+    },
+    {
       "code": "HEADPHONES",
       "name": "Headphones",
+      "parentCode": "AUDIO"
+    },
+    {
+      "code": "EARBUDS",
+      "name": "Earbuds",
+      "parentCode": "AUDIO"
+    },
+    {
+      "code": "SPEAKERS",
+      "name": "Speakers",
       "parentCode": "AUDIO"
     },
     {
@@ -72,14 +102,39 @@
       "parentCode": "WEARABLES"
     },
     {
-      "code": "CHARGERS",
-      "name": "Chargers",
+      "code": "FITNESS_BANDS",
+      "name": "Fitness Bands",
+      "parentCode": "WEARABLES"
+    },
+    {
+      "code": "CHARGERS_POWER",
+      "name": "Chargers & Power",
+      "parentCode": "ACCESSORIES"
+    },
+    {
+      "code": "MICE",
+      "name": "Mice",
       "parentCode": "ACCESSORIES"
     },
     {
       "code": "SMART_TVS",
       "name": "Smart TVs",
       "parentCode": "TV_VIDEO"
+    },
+    {
+      "code": "SOUNDBARS",
+      "name": "Soundbars",
+      "parentCode": "TV_VIDEO"
+    },
+    {
+      "code": "STREAMING",
+      "name": "Streaming Devices",
+      "parentCode": "TV_VIDEO"
+    },
+    {
+      "code": "CONSOLES",
+      "name": "Consoles",
+      "parentCode": "GAMING"
     },
     {
       "code": "CONTROLLERS",
@@ -89,6 +144,11 @@
     {
       "code": "MIRRORLESS",
       "name": "Mirrorless Cameras",
+      "parentCode": "CAMERAS"
+    },
+    {
+      "code": "ACTION_CAMERAS",
+      "name": "Action Cameras",
       "parentCode": "CAMERAS"
     }
   ],
@@ -104,7 +164,7 @@
       "cost": 38500.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "IPHONE",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/phone-001-1.jpg",
       "images": [
@@ -168,7 +228,7 @@
       "cost": 38500.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "IPHONE",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/phone-002-1.jpg",
       "images": [
@@ -232,7 +292,7 @@
       "cost": 38500.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "IPHONE",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/phone-003-1.jpg",
       "images": [
@@ -296,7 +356,7 @@
       "cost": 54600.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "IPHONE",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/phone-004-1.jpg",
       "images": [
@@ -360,7 +420,7 @@
       "cost": 54600.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "IPHONE",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/phone-005-1.jpg",
       "images": [
@@ -424,7 +484,7 @@
       "cost": 54600.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "IPHONE",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/phone-006-1.jpg",
       "images": [
@@ -488,7 +548,7 @@
       "cost": 31500.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "IPHONE",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/phone-007-1.jpg",
       "images": [
@@ -552,7 +612,7 @@
       "cost": 31500.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "IPHONE",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/phone-008-1.jpg",
       "images": [
@@ -616,7 +676,7 @@
       "cost": 31500.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "IPHONE",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/phone-009-1.jpg",
       "images": [
@@ -680,7 +740,7 @@
       "cost": 33600.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "ANDROID_PHONES",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/phone-010-1.jpg",
       "images": [
@@ -745,7 +805,7 @@
       "cost": 33600.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "ANDROID_PHONES",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/phone-011-1.jpg",
       "images": [
@@ -810,7 +870,7 @@
       "cost": 33600.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "ANDROID_PHONES",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/phone-012-1.jpg",
       "images": [
@@ -875,7 +935,7 @@
       "cost": 30100.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "ANDROID_PHONES",
       "brand": "Google",
       "imageUrl": "/assets/catalog/products/phone-013-1.jpg",
       "images": [
@@ -940,7 +1000,7 @@
       "cost": 30100.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "ANDROID_PHONES",
       "brand": "Google",
       "imageUrl": "/assets/catalog/products/phone-014-1.jpg",
       "images": [
@@ -1005,7 +1065,7 @@
       "cost": 30100.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "ANDROID_PHONES",
       "brand": "Google",
       "imageUrl": "/assets/catalog/products/phone-015-1.jpg",
       "images": [
@@ -1069,7 +1129,7 @@
       "cost": 50400.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "ANDROID_PHONES",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/phone-016-1.jpg",
       "images": [
@@ -1134,7 +1194,7 @@
       "cost": 50400.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "ANDROID_PHONES",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/phone-017-1.jpg",
       "images": [
@@ -1199,7 +1259,7 @@
       "cost": 50400.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "ANDROID_PHONES",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/phone-018-1.jpg",
       "images": [
@@ -1264,7 +1324,7 @@
       "cost": 20300.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "TABLETS",
+      "categoryCode": "IPADS",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/tablet-001-1.jpg",
       "images": [
@@ -1320,7 +1380,7 @@
       "cost": 20300.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "TABLETS",
+      "categoryCode": "IPADS",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/tablet-002-1.jpg",
       "images": [
@@ -1376,7 +1436,7 @@
       "cost": 20300.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "TABLETS",
+      "categoryCode": "IPADS",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/tablet-003-1.jpg",
       "images": [
@@ -1432,7 +1492,7 @@
       "cost": 39900.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "TABLETS",
+      "categoryCode": "IPADS",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/tablet-004-1.jpg",
       "images": [
@@ -1488,7 +1548,7 @@
       "cost": 39900.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "TABLETS",
+      "categoryCode": "IPADS",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/tablet-005-1.jpg",
       "images": [
@@ -1885,7 +1945,7 @@
       "cost": 11900.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "TABLETS",
+      "categoryCode": "IPADS",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/tablet-012-1.jpg",
       "images": [
@@ -1942,7 +2002,7 @@
       "cost": 11900.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "TABLETS",
+      "categoryCode": "IPADS",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/tablet-013-1.jpg",
       "images": [
@@ -1999,7 +2059,7 @@
       "cost": 11900.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "TABLETS",
+      "categoryCode": "IPADS",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/tablet-014-1.jpg",
       "images": [
@@ -2056,7 +2116,7 @@
       "cost": 18900.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "ANDROID_PHONES",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/smartphones-001-1.jpg",
       "images": [
@@ -2121,7 +2181,7 @@
       "cost": 18900.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "ANDROID_PHONES",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/smartphones-002-1.jpg",
       "images": [
@@ -2186,7 +2246,7 @@
       "cost": 18900.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "ANDROID_PHONES",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/smartphones-003-1.jpg",
       "images": [
@@ -2251,7 +2311,7 @@
       "cost": 13300.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "ANDROID_PHONES",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/smartphones-004-1.jpg",
       "images": [
@@ -2316,7 +2376,7 @@
       "cost": 13300.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "ANDROID_PHONES",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/smartphones-005-1.jpg",
       "images": [
@@ -2381,7 +2441,7 @@
       "cost": 13300.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "ANDROID_PHONES",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/smartphones-006-1.jpg",
       "images": [
@@ -2446,7 +2506,7 @@
       "cost": 36400.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "ANDROID_PHONES",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/smartphones-010-1.jpg",
       "images": [
@@ -2511,7 +2571,7 @@
       "cost": 36400.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "ANDROID_PHONES",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/smartphones-011-1.jpg",
       "images": [
@@ -2576,7 +2636,7 @@
       "cost": 36400.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "SMARTPHONES",
+      "categoryCode": "ANDROID_PHONES",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/smartphones-012-1.jpg",
       "images": [
@@ -3101,7 +3161,7 @@
       "cost": 31500.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "LAPTOPS",
+      "categoryCode": "MACBOOKS",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/laptops-001-1.jpg",
       "images": [
@@ -3165,7 +3225,7 @@
       "cost": 19600.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "LAPTOPS",
+      "categoryCode": "WINDOWS_LAPTOPS",
       "brand": "Lenovo",
       "imageUrl": "/assets/catalog/products/laptops-002-1.jpg",
       "images": [
@@ -3217,7 +3277,7 @@
       "cost": 31500.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "LAPTOPS",
+      "categoryCode": "MACBOOKS",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/laptops-003-1.jpg",
       "images": [
@@ -3281,7 +3341,7 @@
       "cost": 31500.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "LAPTOPS",
+      "categoryCode": "MACBOOKS",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/laptops-004-1.jpg",
       "images": [
@@ -3345,7 +3405,7 @@
       "cost": 19600.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "LAPTOPS",
+      "categoryCode": "WINDOWS_LAPTOPS",
       "brand": "Lenovo",
       "imageUrl": "/assets/catalog/products/laptops-005-1.jpg",
       "images": [
@@ -3396,7 +3456,7 @@
       "cost": 56000.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "LAPTOPS",
+      "categoryCode": "MACBOOKS",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/laptops-007-1.jpg",
       "images": [
@@ -3460,7 +3520,7 @@
       "cost": 56000.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "LAPTOPS",
+      "categoryCode": "MACBOOKS",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/laptops-008-1.jpg",
       "images": [
@@ -3524,7 +3584,7 @@
       "cost": 38500.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "ULTRABOOKS",
+      "categoryCode": "WINDOWS_LAPTOPS",
       "brand": "Dell",
       "imageUrl": "/assets/catalog/products/ultrabooks-001-1.jpg",
       "images": [
@@ -3576,7 +3636,7 @@
       "cost": 38500.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "ULTRABOOKS",
+      "categoryCode": "WINDOWS_LAPTOPS",
       "brand": "Dell",
       "imageUrl": "/assets/catalog/products/ultrabooks-002-1.jpg",
       "images": [
@@ -3628,7 +3688,7 @@
       "cost": 59500.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "ULTRABOOKS",
+      "categoryCode": "WINDOWS_LAPTOPS",
       "brand": "Lenovo",
       "imageUrl": "/assets/catalog/products/ultrabooks-003-1.jpg",
       "images": [
@@ -3688,7 +3748,7 @@
       "cost": 26600.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "ULTRABOOKS",
+      "categoryCode": "WINDOWS_LAPTOPS",
       "brand": "ASUS",
       "imageUrl": "/assets/catalog/products/ultrabooks-004-1.jpg",
       "images": [
@@ -3746,7 +3806,7 @@
       "cost": 26600.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "ULTRABOOKS",
+      "categoryCode": "WINDOWS_LAPTOPS",
       "brand": "ASUS",
       "imageUrl": "/assets/catalog/products/ultrabooks-005-1.jpg",
       "images": [
@@ -3804,7 +3864,7 @@
       "cost": 12600.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "MONITORS",
+      "categoryCode": "OFFICE_MONITORS",
       "brand": "Dell",
       "imageUrl": "/assets/catalog/products/monitors-001-1.jpg",
       "images": [
@@ -3861,7 +3921,7 @@
       "cost": 8400.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "MONITORS",
+      "categoryCode": "OFFICE_MONITORS",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/monitors-002-1.jpg",
       "images": [
@@ -3917,7 +3977,7 @@
       "cost": 3150.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "MONITORS",
+      "categoryCode": "OFFICE_MONITORS",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/monitors-003-1.jpg",
       "images": [
@@ -4139,7 +4199,7 @@
       "cost": 10289.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "AUDIO",
+      "categoryCode": "EARBUDS",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/audio-001-1.jpg",
       "images": [
@@ -4186,7 +4246,7 @@
       "cost": 8189.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "AUDIO",
+      "categoryCode": "EARBUDS",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/audio-002-1.jpg",
       "images": [
@@ -4235,7 +4295,7 @@
       "cost": 9589.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "AUDIO",
+      "categoryCode": "EARBUDS",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/audio-003-1.jpg",
       "images": [
@@ -4284,7 +4344,7 @@
       "cost": 8049.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "AUDIO",
+      "categoryCode": "EARBUDS",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/audio-004-1.jpg",
       "images": [
@@ -4333,7 +4393,7 @@
       "cost": 8329.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "AUDIO",
+      "categoryCode": "SPEAKERS",
       "brand": "Bose",
       "imageUrl": "/assets/catalog/products/audio-005-1.jpg",
       "images": [
@@ -4382,7 +4442,7 @@
       "cost": 8329.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "AUDIO",
+      "categoryCode": "SPEAKERS",
       "brand": "Bose",
       "imageUrl": "/assets/catalog/products/audio-006-1.jpg",
       "images": [
@@ -4431,7 +4491,7 @@
       "cost": 8329.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "AUDIO",
+      "categoryCode": "SPEAKERS",
       "brand": "Bose",
       "imageUrl": "/assets/catalog/products/audio-007-1.jpg",
       "images": [
@@ -4913,7 +4973,7 @@
       "cost": 1889.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "WEARABLES",
+      "categoryCode": "FITNESS_BANDS",
       "brand": "Huawei",
       "imageUrl": "/assets/catalog/products/wearables-001-1.jpg",
       "images": [
@@ -4961,7 +5021,7 @@
       "cost": 1889.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "WEARABLES",
+      "categoryCode": "FITNESS_BANDS",
       "brand": "Huawei",
       "imageUrl": "/assets/catalog/products/wearables-002-1.jpg",
       "images": [
@@ -5009,7 +5069,7 @@
       "cost": 1257.9,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "WEARABLES",
+      "categoryCode": "FITNESS_BANDS",
       "brand": "Huawei",
       "imageUrl": "/assets/catalog/products/wearables-003-1.jpg",
       "images": [
@@ -5057,7 +5117,7 @@
       "cost": 3149.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "WEARABLES",
+      "categoryCode": "FITNESS_BANDS",
       "brand": "Xiaomi",
       "imageUrl": "/assets/catalog/products/wearables-004-1.jpg",
       "images": [
@@ -5604,7 +5664,7 @@
       "cost": 979.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "ACCESSORIES",
+      "categoryCode": "CHARGERS_POWER",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/accessories-001-1.jpg",
       "images": [
@@ -5653,7 +5713,7 @@
       "cost": 1679.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "ACCESSORIES",
+      "categoryCode": "CHARGERS_POWER",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/accessories-002-1.jpg",
       "images": [
@@ -5703,7 +5763,7 @@
       "cost": 3919.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "ACCESSORIES",
+      "categoryCode": "MICE",
       "brand": "Logitech",
       "imageUrl": "/assets/catalog/products/accessories-003-1.jpg",
       "images": [
@@ -5746,7 +5806,7 @@
       "cost": 4442.9,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "ACCESSORIES",
+      "categoryCode": "MICE",
       "brand": "Logitech",
       "imageUrl": "/assets/catalog/products/accessories-004-1.jpg",
       "images": [
@@ -5790,7 +5850,7 @@
       "cost": 909.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "CHARGERS",
+      "categoryCode": "CHARGERS_POWER",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/chargers-001-1.jpg",
       "images": [
@@ -5839,7 +5899,7 @@
       "cost": 699.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "CHARGERS",
+      "categoryCode": "CHARGERS_POWER",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/chargers-002-1.jpg",
       "images": [
@@ -5887,7 +5947,7 @@
       "cost": 699.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "CHARGERS",
+      "categoryCode": "CHARGERS_POWER",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/chargers-003-1.jpg",
       "images": [
@@ -5935,7 +5995,7 @@
       "cost": 2799.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "CHARGERS",
+      "categoryCode": "CHARGERS_POWER",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/chargers-004-1.jpg",
       "images": [
@@ -6202,7 +6262,7 @@
       "cost": 4200.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "TV_VIDEO",
+      "categoryCode": "STREAMING",
       "brand": "Apple",
       "imageUrl": "/assets/catalog/products/tv_video-001-1.jpg",
       "images": [
@@ -6250,7 +6310,7 @@
       "cost": 2309.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "TV_VIDEO",
+      "categoryCode": "SOUNDBARS",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/tv_video-002-1.jpg",
       "images": [
@@ -6297,7 +6357,7 @@
       "cost": 12599.3,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "TV_VIDEO",
+      "categoryCode": "SOUNDBARS",
       "brand": "Samsung",
       "imageUrl": "/assets/catalog/products/tv_video-003-1.jpg",
       "images": [
@@ -6635,7 +6695,7 @@
       "cost": 16800.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "GAMING",
+      "categoryCode": "CONSOLES",
       "brand": "Sony",
       "imageUrl": "/assets/catalog/products/gaming-001-1.jpg",
       "images": [
@@ -6678,7 +6738,7 @@
       "cost": 9100.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "GAMING",
+      "categoryCode": "CONSOLES",
       "brand": "Nintendo",
       "imageUrl": "/assets/catalog/products/gaming-002-1.jpg",
       "images": [
@@ -6721,7 +6781,7 @@
       "cost": 9100.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "GAMING",
+      "categoryCode": "CONSOLES",
       "brand": "Nintendo",
       "imageUrl": "/assets/catalog/products/gaming-003-1.jpg",
       "images": [
@@ -6764,7 +6824,7 @@
       "cost": 15400.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "GAMING",
+      "categoryCode": "CONSOLES",
       "brand": "Microsoft",
       "imageUrl": "/assets/catalog/products/gaming-004-1.jpg",
       "images": [
@@ -7099,7 +7159,7 @@
       "cost": 10500.0,
       "warrantyStatus": "24 months",
       "distributorInformation": "Siesta Distribution",
-      "categoryCode": "CAMERAS",
+      "categoryCode": "ACTION_CAMERAS",
       "brand": "GoPro",
       "imageUrl": "/assets/catalog/products/cameras-001-1.jpg",
       "images": [

@@ -84,13 +84,23 @@ public class SeedCatalogTests
     }
 
     [Fact]
-    public void SeedFile_PutsEveryPhoneInSmartphonesAndEveryAndroidTabletInAndroidTablets()
+    public void SeedFile_PutsEveryProductInASubcategory()
+    {
+        var catalog = Load();
+        var subcategories = catalog.Categories.Where(c => c.ParentCode is not null).Select(c => c.Code).ToHashSet();
+        Assert.All(catalog.Products, p => Assert.Contains(p.CategoryCode, subcategories));
+        // Every subcategory holds something, so the menu has no empty entry.
+        Assert.All(subcategories, code => Assert.Contains(catalog.Products, p => p.CategoryCode == code));
+    }
+
+    [Fact]
+    public void SeedFile_SplitsPhonesAndTabletsByPlatform()
     {
         var products = Load().Products;
-        Assert.DoesNotContain(products, p => p.CategoryCode == "PHONES");
-        Assert.Equal(27, products.Count(p => p.CategoryCode == "SMARTPHONES"));
-        Assert.All(products.Where(p => p.CategoryCode == "TABLETS"), p => Assert.Equal("Apple", p.Brand));
-        Assert.All(products.Where(p => p.CategoryCode == "SMARTWATCHES"), p => Assert.Contains(p.Brand, new[] { "Apple", "Samsung", "Garmin" }));
+        Assert.All(products.Where(p => p.CategoryCode is "IPHONE" or "IPADS"), p => Assert.Equal("Apple", p.Brand));
+        Assert.All(products.Where(p => p.CategoryCode is "ANDROID_PHONES" or "ANDROID_TABLETS"),
+            p => Assert.NotEqual("Apple", p.Brand));
+        Assert.Equal(27, products.Count(p => p.CategoryCode is "IPHONE" or "ANDROID_PHONES"));
     }
 
     [Fact]

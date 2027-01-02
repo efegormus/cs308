@@ -459,7 +459,7 @@ def verify_overview(browser, contexts, url, suffix, change_one, post, get, buy, 
     catalog.goto(url + "/manage/catalog")
     form = catalog.locator("#catalog-product-form")
     category = form.get_by_label("Category", exact=True)
-    option = category.locator("option", has_text="Smartphones")
+    option = category.locator("option", has_text="Android Phones")
     expect(option).to_have_count(1)
     cost = form.get_by_label("Cost (TRY, optional)", exact=True)
     add = form.get_by_role("button", name="Add product", exact=True)
