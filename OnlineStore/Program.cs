@@ -81,7 +81,7 @@ builder.Services.AddScoped<WishlistDiscountNotifier>();
 builder.Services.AddScoped<WishlistDiscountDispatcher>();
 builder.Services.AddScoped<PricingService>();
 builder.Services.AddScoped<CatalogManagementService>();
-// Invoice PDFs live outside wwwroot (SCRUM-74).
+// Invoice PDFs live outside wwwroot.
 var invoiceRoot = builder.Configuration["Invoices:StoragePath"];
 builder.Services.AddSingleton<IInvoiceStorage>(new FileInvoiceStorage(PrivateStoragePaths.OutsideWebRoot(string.IsNullOrWhiteSpace(invoiceRoot)
     ? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "invoices") : invoiceRoot,

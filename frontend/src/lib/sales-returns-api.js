@@ -1,4 +1,4 @@
-// Client for the sales manager's return queue and decisions (SCRUM-90; contract: docs/returns.md).
+// Client for the sales manager's return queue and decisions (contract: docs/api/returns.md).
 // Responses are checked before they are shown; nothing from an error body is forwarded. Writes carry the CSRF token.
 import { isQueuedReturn, isReturnPage, MAX_REASON_LENGTH, RETURN_STATUSES } from "./return-request.js";
 

@@ -1,4 +1,4 @@
-// The category sections of /products (SCRUM-165). Pure, so Node can test it.
+// The category sections of /products. Pure, so Node can test it.
 //
 // The page loads every product that matches the search, brand and price (catalog-api.js, fetchMatchingProducts) and
 // works out the rest here:

@@ -4,7 +4,7 @@ using OnlineStore.Dtos;
 
 namespace OnlineStore.Catalog;
 
-// SCRUM-126: product cards show the public rating. One grouped query for the products of the page, so a list of
+// Product cards show the public rating. One grouped query for the products of the page, so a list of
 // 24 products costs one extra query, not 24. Ratings are the same rows the product page averages (ReviewService.PublicAsync).
 public static class ProductRatings
 {

@@ -133,14 +133,14 @@ test("the account menu's first entry is named after the page it opens", () => {
   assert.equal(accountLabel("Nobody"), null);
 });
 
-test("the profile page (SCRUM-103) is for customers; after login it keeps its own returnUrl", () => {
+test("the profile page is for customers; after login it keeps its own returnUrl", () => {
   assert.equal(postLoginPath(customer, "/profile?returnUrl=%2Fcheckout"), "/profile?returnUrl=%2Fcheckout");
   assert.equal(postLoginPath(productManager, "/profile?returnUrl=%2Fcheckout"), "/manage");
   assert.equal(postLoginPath(support, "/profile"), "/support");
   assert.equal(isPublicPath("/profile"), false);
 });
 
-test("the header's account menu (SCRUM-164, SCRUM-220): customers get My account, My orders, Wishlist and a Profile that opens /profile; staff keep their panel and shortcuts", () => {
+test("the header's account menu: customers get My account, My orders, Wishlist and a Profile that opens /profile; staff keep their panel and shortcuts", () => {
   assert.deepEqual(accountMenuLinks("Customer"),
     [["/dashboard", "My account"], ["/orders", "My orders"], ["/wishlist", "Wishlist"], ["/profile", "Profile"]]);
   assert.deepEqual(accountMenuLinks("ProductManager"),
@@ -159,7 +159,7 @@ test("the header's wishlist link is for guests and customers, like the cart", ()
   for (const role of ["ProductManager", "SalesManager", "SupportAgent"]) assert.equal(canUseWishlist(role), false, role);
 });
 
-// SCRUM-243: the "No access" page names the roles in words.
+// The "No access" page names the roles in words.
 test("roleName and rolesInWords name every role in words", () => {
   assert.deepEqual(["Customer", "ProductManager", "SalesManager", "SupportAgent"].map(roleName),
     ["customer", "product manager", "sales manager", "support agent"]);

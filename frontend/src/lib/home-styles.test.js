@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-// SCRUM-143: the home page is a hero, category cards, deals and popular products, not one coverflow per category.
+// The home page is a hero, category cards, deals and popular products, not one coverflow per category.
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const page = read("pages/HomePage.jsx");
 const css = read("styles/home.css").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -29,7 +29,7 @@ test("the category cards stop moving with reduced motion", () => {
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^@]*\.home-category-card:hover \{ transform: none; \}/);
 });
 
-// SCRUM-220: white text on the Start shopping button must reach 4.5:1 (WCAG AA for normal text).
+// White text on the Start shopping button must reach 4.5:1 (WCAG AA for normal text).
 const luminance = ([red, green, blue]) => {
   const linear = value => { const channel = value / 255; return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4; };
   return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);

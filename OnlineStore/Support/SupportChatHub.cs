@@ -34,7 +34,7 @@ public sealed class SupportChatHub(ChatService service) : Hub
     public Task<IReadOnlyList<ChatView>> Queue(long afterId = 0) => Run(() => service.QueueAsync(Actor, afterId, Context.ConnectionAborted));
     public Task<MessagePage> History(long id, long afterId = 0) => Run(() => service.HistoryAsync(Actor, id, afterId, Context.ConnectionAborted));
     public Task<CustomerContextView> CustomerContext(long id) => Run(() => service.ContextAsync(Actor, id, Context.ConnectionAborted));
-    // SCRUM-231: the agent's own active/closed conversations; state is "all", "active" or "closed".
+    // The agent's own active/closed conversations; state is "all", "active" or "closed".
     public Task<ChatSummaryPage> Assigned(string state = "all", long afterId = 0) =>
         Run(() => service.AssignedAsync(Actor, state, afterId, Context.ConnectionAborted));
     public Task<ChatView> Close(long id) => Run(async () =>

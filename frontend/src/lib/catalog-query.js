@@ -1,6 +1,6 @@
 import { categoryIdFromHash } from "./category-display.js";
 
-// inStock=1 is the "In stock only" box of /products (SCRUM-165); the API has no such parameter, the page applies it.
+// inStock=1 is the "In stock only" box of /products; the API has no such parameter, the page applies it.
 const FILTER_KEYS = ["categoryId", "brandId", "minPrice", "maxPrice", "search", "sort", "order", "inStock"];
 
 export function catalogFiltersFromSearchParams(params) {
@@ -47,7 +47,7 @@ export function categoryProductsPath(categoryId, search = "") {
   return `/products?${query}`;
 }
 
-// --- SCRUM-165: the /products sidebar, chips and the header search ---
+// --- the /products sidebar, chips and the header search ---
 
 /** The same limit as GET /api/products (ProductEndpoints.MaxSearchLength). */
 export const MAX_SEARCH_LENGTH = 100;
@@ -65,7 +65,7 @@ export function removeCatalogParams(params, names) {
 }
 
 /**
- * An old /products#category-<id> link (saved links, the header's Categories panel before SCRUM-165) as the query it
+ * An old /products#category-<id> link as the query it
  * means today:
  * the query string with categoryId set, or null when the hash is not a category link or categoryId is already set.
  * The page replaces the URL with it, so the category is chosen and the hash is gone.
@@ -87,7 +87,7 @@ function priceValue(text) {
 }
 
 /**
- * The price filters as the page uses them, from the ?minPrice= and ?maxPrice= values of the address (SCRUM-202). The
+ * The price filters as the page uses them, from the ?minPrice= and ?maxPrice= values of the address. The
  * same rules as the Min and Max boxes: a number of 0 or more ("10,5" is 10.5), otherwise the value is ignored (""). When
  * both are valid but the minimum is above the maximum, the API would answer 400, so neither is used. This keeps a
  * hand-typed address (?minPrice=-1, ?maxPrice=abc) from reaching the API, the chips or the boxes.
@@ -100,7 +100,7 @@ export function priceBoundsFromUrl(minText, maxText) {
 }
 
 /**
- * The brand filter from the address (SCRUM-202): a whole number of 1 or more, otherwise "" (ignored). GET /api/products
+ * The brand filter from the address: a whole number of 1 or more, otherwise "" (ignored). GET /api/products
  * answers 400 to ?brandId=abc or ?brandId=-1, and the page would show a load error instead of the products.
  */
 export function brandIdFromUrl(text) {
@@ -132,7 +132,7 @@ export function searchSubmitPath(text) {
 }
 
 /**
- * The search word of the address (SCRUM-216): trimmed and cut at MAX_SEARCH_LENGTH like the header search does. GET
+ * The search word of the address: trimmed and cut at MAX_SEARCH_LENGTH like the header search does. GET
  * /api/products answers 400 to a longer word, so a hand-typed ?search= of 108 letters showed the load error instead of
  * a search. This is the same rule that keeps -1, abc and a bad brand out of the request (priceBoundsFromUrl).
  */

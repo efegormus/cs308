@@ -1,10 +1,10 @@
 // The fulfillment steps of an order as the course project names them: processing, in-transit and delivered.
 export const ORDER_STEPS = ["Processing", "InTransit", "Delivered"];
 
-// "Returned" is not an order status of the API yet (returns are SCRUM-89); the badge already knows it.
+// "Returned" is not an order status of the API yet; the badge already knows it.
 const LABELS = { Processing: "Processing", InTransit: "In transit", Delivered: "Delivered", Cancelled: "Cancelled", Returned: "Returned" };
 
-// The badge look of each status (SCRUM-178): a tone for the color and an icon, so color is never the only signal.
+// The badge look of each status: a tone for the color and an icon, so color is never the only signal.
 const BADGES = {
   Processing: { tone: "progress", icon: "…" },
   InTransit: { tone: "progress", icon: "➜" },
@@ -23,7 +23,7 @@ export function showsProgress(status) {
   return ORDER_STEPS.includes(status);
 }
 
-// The payment line of an order card (SCRUM-209): a cancelled order says its payment was paid back; other orders say nothing,
+// The payment line of an order card: a cancelled order says its payment was paid back; other orders say nothing,
 // because "paid" is the normal case. An unknown payment status is not shown either.
 export function paymentNote(paymentStatus) {
   return paymentStatus === "Refunded" ? "Payment refunded" : null;

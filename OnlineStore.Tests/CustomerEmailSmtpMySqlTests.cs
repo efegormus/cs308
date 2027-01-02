@@ -11,7 +11,7 @@ using SmtpServer = OnlineStore.Tests.WishlistDiscountSmtpTests.DisposableSmtpSer
 
 namespace OnlineStore.Tests;
 
-// SCRUM-251: the three customer emails (invoice PDF, wishlist discount, approved return) on real MySQL, sent by the
+// The three customer emails (invoice PDF, wishlist discount, approved return) on real MySQL, sent by the
 // real SMTP senders to a disposable server inside the test. The server refuses the first attempt; a new dispatcher
 // with a new database context (a restart) then delivers the same committed task. No real mailbox is involved.
 [Collection("MySql")]

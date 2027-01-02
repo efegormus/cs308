@@ -1,7 +1,7 @@
 # Reproducible final-demo candidate
 
 Use an isolated local database and private state. Preserve the everyday demo database.
-The [release tools](../release-state.md) apply the migration chain, including the
+The [release tools](../development/release-state.md) apply the migration chain, including the
 [outbox upgrade](../database/outbox-upgrade.md). Use the [checklist](evidence.md)
 to plan the rehearsal and record the revision you actually run.
 
@@ -9,7 +9,7 @@ to plan the rehearsal and record the revision you actually run.
 
 Install .NET 8, the repository's supported Node version, MySQL 8.4 client/server, and the Python packages in
 `scripts/requirements-database.txt`. Put the tools on PATH. Create a mode-600 profile as described in
-`docs/release-state.md`, using a **new** database named, for example, `siesta_final_demo`, a new absolute private
+`docs/development/release-state.md`, using a **new** database named, for example, `siesta_final_demo`, a new absolute private
 `dataRoot` outside the release, and a local URL. The database user needs schema-creation/migration privileges for
 this explicitly isolated database. The tool accepts only local `*_demo` or `*_tests` names.
 

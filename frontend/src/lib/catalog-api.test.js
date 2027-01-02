@@ -227,7 +227,7 @@ test("fetchProduct throws for other failures and invalid products", async () => 
   await assert.rejects(fetchProduct(10), error => error.message === "Invalid product response.");
 });
 
-// --- SCRUM-165: every matching product for the category sections ---
+// --- every matching product for the category sections ---
 
 const pageOf = (items, totalCount, page, totalPages = Math.ceil(totalCount / MAX_PAGE_SIZE)) =>
   ({ items, totalCount, page, pageSize: MAX_PAGE_SIZE, totalPages });

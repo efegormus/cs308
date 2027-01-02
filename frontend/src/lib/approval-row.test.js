@@ -92,7 +92,7 @@ test("the button says 'Review approved' from the moment it turns green until the
   }
 });
 
-// ---- SCRUM-141: real decisions --------------------------------------------------------------------------------------
+// ---- real decisions --------------------------------------------------------------------------------------
 
 const httpError = status => Object.assign(new Error("hidden"), { status });
 

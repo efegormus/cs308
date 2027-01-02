@@ -93,7 +93,7 @@ public static class AccountEndpoints
             return Results.NoContent();
         }).RequireAuthorization().AddEndpointFilter<CsrfFilter>();
 
-        // The page's session check (SCRUM-192). Not being logged in is a normal state, so it answers 200 with `null` and
+        // The page's session check. Not being logged in is a normal state, so it answers 200 with `null` and
         // not 401: a browser prints every 401 in the console, whatever the page does with it. /api/me stays 401.
         auth.MapGet("/me", CurrentSession).AllowAnonymous().WithMetadata(PrivateResponseMetadata.Instance);
 
@@ -121,14 +121,14 @@ public static class AccountEndpoints
             return user is null ? Results.Unauthorized() : Results.Ok(CustomerProfileDto.FromUser(user));
         });
 
-        // SCRUM-103: the owner corrects name, tax ID and home address. The account always comes from the session;
+        // The owner corrects name, tax ID and home address. The account always comes from the session;
         // the body cannot name another account (unknown properties are rejected) and the email is not editable.
         customer.MapPut("/profile", async (UpdateCustomerProfileRequest input, HttpContext context, StoreDbContext db, CancellationToken ct) =>
         {
             var id = long.Parse(context.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             var user = await db.Users.Include(user => user.Addresses).SingleOrDefaultAsync(user => user.Id == id, ct);
             if (user is null) return Results.Unauthorized();
-            // SCRUM-204: the page says which version of the profile it loaded. If another tab saved in the meantime the
+            // The page says which version of the profile it loaded. If another tab saved in the meantime the
             // version differs and nothing is written, like the stock screen's ExpectedQuantity.
             if (string.IsNullOrWhiteSpace(input.Version))
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["version"] = ["This field is required."] });
@@ -136,7 +136,7 @@ public static class AccountEndpoints
                 return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: CustomerProfileVersion.ChangedMessage);
             // The stored email goes through the same validation, so every field limit stays in CustomerProfileValidation.
             var profile = new CustomerProfileInput(input.Name, user.Email, input.TaxId, input.HomeAddress);
-            // SCRUM-203: the tax ID must be a valid TC kimlik number unless it is the value already stored.
+            // The tax ID must be a valid TC kimlik number unless it is the value already stored.
             var errors = CustomerProfileValidation.ValidateSubmitted(profile, user.TaxId, user.Email);
             if (errors.Count != 0) return Results.ValidationProblem(errors);
 

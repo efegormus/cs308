@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-// SCRUM-138 UI polish: the cart, checkout and order pages use the shared primary button and theme tokens only.
+// The cart, checkout and order pages use the shared primary button and theme tokens only.
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
 const css = name => read(`styles/${name}.css`);
 
@@ -15,7 +15,7 @@ test("order history and dashboard load-more buttons use the shared ui-button", (
   assert.match(read("pages/OrdersPage.jsx"), /id="more-orders" className="ui-button"/);
 });
 
-// SCRUM-134: the old .route-page .ui-button override also painted the secondary Button blue. Only links styled as
+// The old .route-page .ui-button override also painted the secondary Button blue. Only links styled as
 // buttons need help now, because products.css colors every link with --link.
 test("links styled as buttons keep the button text color", () => {
   assert.doesNotMatch(css("purchases"), /\.route-page \.ui-button \{/);

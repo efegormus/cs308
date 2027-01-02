@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-// SCRUM-205: an address that no route matches shows a page, not an empty white screen. Node cannot load .jsx, so
+// An address that no route matches shows a page, not an empty white screen. Node cannot load .jsx, so
 // like the other page tests these read the source.
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 

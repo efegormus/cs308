@@ -1,4 +1,4 @@
-// The rotating hint in the header search (SCRUM-164, DESIGN.md Header > Search). Pure, so Node can test it.
+// The rotating hint in the header search (DESIGN.md Header > Search). Pure, so Node can test it.
 //
 // The hint types a term, holds it, deletes it and moves to the next one. Category names come from the categories the
 // header already loads (GET /api/categories), so the hint costs no extra request. Product names are a short constant

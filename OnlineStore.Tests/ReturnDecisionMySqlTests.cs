@@ -7,8 +7,8 @@ using static OnlineStore.Tests.ReturnRequestMySqlTests;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-90 on real MySQL: the sales manager approves (stock back, paid price refunded once, customer told) or rejects
-// (units returnable again, customer told) a return request. The refund email goes through the email outbox (SCRUM-161).
+// MySQL integration — the sales manager approves (stock back, paid price refunded once, customer told) or rejects
+// (units returnable again, customer told) a return request. The refund email goes through the email outbox.
 [Collection("MySql")]
 public class ReturnDecisionMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixture>
 {
@@ -87,7 +87,7 @@ public class ReturnDecisionMySqlTests(MySqlFixture fixture) : IClassFixture<MySq
         Assert.Equal(NotificationKind.RefundApproved, notification.Kind);
         Assert.Equal(p.Buyer.Id, notification.UserId);
 
-        // SCRUM-161: the refund email is not sent inline; it waits in the email outbox, tied to the refund.
+        // The refund email is not sent inline; it waits in the email outbox, tied to the refund.
         Assert.Empty(mail.Messages);
         var queued = await check.InvoiceEmailDeliveries.AsNoTracking().SingleAsync();
         Assert.Equal("RefundNotice", queued.Kind);

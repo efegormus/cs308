@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the nine required product fields from the ProductManager's form to the customer page (SCRUM-261).
+"""Check the nine required product fields from the ProductManager's form to the customer page.
 
 Creates and edits one product of its own, reloads, and compares the saved form, the product API and the page a guest
 sees. The product is taken off sale at the end, but its rows stay. Use a disposable database only.

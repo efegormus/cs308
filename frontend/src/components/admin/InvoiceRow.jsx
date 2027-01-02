@@ -3,10 +3,10 @@ import { formatPrice } from "../../lib/product-display.js";
 import { FileTextIcon } from "./icons.jsx";
 import InvoiceActions from "./InvoiceActions.jsx";
 
-// One invoice in a list (SCRUM-172): a document icon, the invoice number in a monospace font, the order and the time
+// One invoice in a list: a document icon, the invoice number in a monospace font, the order and the time
 // under it, and the exact total on the right. The Overview's list adds the day (`withDay`); the Invoices screen
 // groups rows under a day header, so it shows the time only. Times are the manager's own time zone.
-// With `actions` (the Invoices screen, SCRUM-86) the row also names the customer and offers Open, Print and PDF.
+// With `actions` (the Invoices screen) the row also names the customer and offers Open, Print and PDF.
 export default function InvoiceRow({ invoice, withDay = false, actions = false, onError, onDone }) {
   const when = withDay ? `${formatDay(invoice.issuedAt)}, ${formatTime(invoice.issuedAt)}` : formatTime(invoice.issuedAt);
   return <li className="admin-invoice">

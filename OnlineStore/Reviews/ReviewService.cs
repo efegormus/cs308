@@ -11,7 +11,7 @@ public sealed class ReviewService(StoreDbContext db, TimeProvider clock)
 {
     public const int PageSize = 20;
 
-    // Preserve the versioned UI contract while sharing SCRUM-81's locking, role and decision rules.
+    // Preserve the versioned UI contract while sharing the same locking, role and decision rules.
     public async Task<VersionedModerationResult> ModerateAsync(long managerId, long commentId, ModerationRequest input, CancellationToken ct)
     {
         if (input.Status is not ("Approved" or "Rejected") || string.IsNullOrWhiteSpace(input.Version))
@@ -25,7 +25,7 @@ public sealed class ReviewService(StoreDbContext db, TimeProvider clock)
     {
         if (afterId < 0) throw new PurchaseException(400, "Use a non-negative comment cursor.");
         await RequireProductAsync(productId, ct);
-        // One grouped query gives the count per star (SCRUM-195); the total and the average follow from it.
+        // One grouped query gives the count per star; the total and the average follow from it.
         var perStar = await db.Ratings.AsNoTracking().Where(r => r.ProductId == productId)
             .GroupBy(r => r.Stars).Select(group => new { Stars = group.Key, Count = group.Count() })
             .ToListAsync(ct);

@@ -1,9 +1,9 @@
-// Logic of the product manager's Stock screen (SCRUM-78; API: docs/catalog-management.md, Stock). Pure, so Node can test it.
+// Logic of the product manager's Stock screen (API: docs/api/catalog-management.md, Stock). Pure, so Node can test it.
 
 import { LIMITS, parseStock } from "./catalog-management.js";
 import { matchesProductSearch } from "./product-pages.js";
 
-// The dashboard's low-stock threshold (docs/api-contract-dashboards.md): an active product with 5 or fewer.
+// The dashboard's low-stock threshold (docs/api/dashboards.md): an active product with 5 or fewer.
 export const LOW_STOCK_THRESHOLD = 5;
 
 export const isLowStock = product => product.isActive && product.stockQuantity <= LOW_STOCK_THRESHOLD;

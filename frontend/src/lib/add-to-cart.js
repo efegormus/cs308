@@ -14,7 +14,7 @@ export function clampQuantity(value, max) {
   return Math.min(number, Math.max(max, 1));
 }
 
-// What "Add to cart" sends for the text in the quantity box while the customer types (SCRUM-163): a whole number
+// What "Add to cart" sends for the text in the quantity box while the customer types: a whole number
 // between 1 and max, or null when the box is empty or holds nothing above 0 yet. The box keeps the raw text, so the
 // customer can delete the 1 and type another amount.
 export function quantityToAdd(text, max) {
@@ -22,7 +22,7 @@ export function quantityToAdd(text, max) {
   return Math.min(Number(String(text).trim()), Math.max(max, 1));
 }
 
-// Why the quantity box cannot be added yet (SCRUM-218), or null when it holds a whole number of 1 or more. An empty
+// Why the quantity box cannot be added yet, or null when it holds a whole number of 1 or more. An empty
 // box, 0 and a negative number are "1 or more"; 1.5 is refused instead of being cut to 1.
 export function quantityProblem(text) {
   const value = String(text ?? "").trim();
@@ -58,7 +58,7 @@ export async function withCsrfRetry(send, csrfToken, refreshCsrf) {
   }
 }
 
-// SCRUM-224: staff accounts have no cart, so the product page shows this note in place of the quantity box and
+// Staff accounts have no cart, so the product page shows this note in place of the quantity box and
 // "Add to cart". Guests and customers get null and keep the box. role is null for a guest.
 export function staffShoppingNote(role) {
   return canUseCart(role) ? null : "Staff accounts can't shop. Sign in with a customer account to buy.";
@@ -73,7 +73,7 @@ export function addToCartError(status) {
   return "The product could not be added. Please try again.";
 }
 
-// SCRUM-185: the − and + of the quantity pill. stepQuantity gives the text after one step from what the box holds
+// The − and + of the quantity pill. stepQuantity gives the text after one step from what the box holds
 // (an empty or unreadable box counts as 1), kept between 1 and max. canStep says whether that step changes anything,
 // so a button at the limit is disabled.
 export function stepQuantity(text, delta, max) {

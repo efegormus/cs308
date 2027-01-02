@@ -16,7 +16,7 @@ using OnlineStore.Models;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-232: the product manager's Deliveries screen opens GET /api/product-management/invoices/{orderId}
+// The product manager's Deliveries screen opens GET /api/product-management/invoices/{orderId}
 // (inline to view, attachment to download). These checks run over HTTP without MySQL; InvoiceMySqlTests
 // covers issuing the invoice itself.
 public sealed class DeliveryInvoiceApiTests : IAsyncLifetime

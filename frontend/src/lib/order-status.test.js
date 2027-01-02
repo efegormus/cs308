@@ -24,7 +24,7 @@ test("a cancelled order is not on the way to delivery", () => {
   assert.deepEqual(stepStates("Cancelled").map(step => step.state), ["todo", "todo", "todo"]);
 });
 
-test("each status has a badge tone and an icon, so color is never the only signal (SCRUM-178)", () => {
+test("each status has a badge tone and an icon, so color is never the only signal", () => {
   assert.deepEqual(orderStatusBadge("Processing"), { label: "Processing", tone: "progress", icon: "…" });
   assert.deepEqual(orderStatusBadge("InTransit"), { label: "In transit", tone: "progress", icon: "➜" });
   assert.deepEqual(orderStatusBadge("Delivered"), { label: "Delivered", tone: "success", icon: "✓" });
@@ -36,7 +36,7 @@ test("an unknown status stays visible in the neutral tone without an icon", () =
   assert.deepEqual(orderStatusBadge("Strange"), { label: "Strange", tone: "neutral", icon: "" });
 });
 
-test("a refunded order says so and every other payment status stays silent (SCRUM-209)", () => {
+test("a refunded order says so and every other payment status stays silent", () => {
   assert.equal(paymentNote("Refunded"), "Payment refunded");
   for (const status of ["Confirmed", "Pending", "Failed", "Unknown", undefined]) assert.equal(paymentNote(status), null);
 });

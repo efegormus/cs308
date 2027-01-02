@@ -1,4 +1,4 @@
-// After a product is removed from the wishlist, the focus must not fall back to the page (SCRUM-220). It goes to the Remove
+// After a product is removed from the wishlist, the focus must not fall back to the page. It goes to the Remove
 // button of the card that took the removed card's place, or of the new last card when the last one was removed, and to the
 // page heading when the list is now empty. Returns the index of the card to focus, or -1 for the heading.
 export function focusIndexAfterRemoval(remaining, removedIndex) {

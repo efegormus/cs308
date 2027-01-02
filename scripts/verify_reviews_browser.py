@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check delivered-only ratings and moderated comments with real screens against a disposable local server (SCRUM-262).
+"""Check delivered-only ratings and moderated comments with real screens against a disposable local server.
 
 Nothing is mocked. The check registers its own customers and staff, buys real seeded stock, and moves each order through
 the product manager's delivery API. It then rates and comments on the product page, moderates on /manage/reviews, and

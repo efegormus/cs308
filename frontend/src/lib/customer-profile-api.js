@@ -1,4 +1,4 @@
-// The customer profile client: GET (SCRUM-125) and PUT (SCRUM-103) /api/customer/profile.
+// The customer profile client: GET and PUT /api/customer/profile.
 // The response is checked before it is shown; nothing from an error body is forwarded, except the field messages
 // of a 400, which profileFieldErrors (profile-form.js) reduces to known texts.
 import { withCsrfRetry } from "./add-to-cart.js";
@@ -26,7 +26,7 @@ export async function fetchCustomerProfile({ signal } = {}) {
 
 /**
  * PUT /api/customer/profile with exactly name, taxId, homeAddress and the version the page loaded (the API rejects
- * anything else; a version that is no longer current gets a 409, SCRUM-204).
+ * anything else; a version that is no longer current gets a 409).
  * Rejects with { status, headers } for a failed request, { kind: "validation", errors } for a 400 that names fields
  * (no status, so withCsrfRetry does not send it again), or { kind: "invalid-response" }.
  */

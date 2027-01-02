@@ -6,7 +6,7 @@ using OnlineStore.Models;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-126: the rating shown on a product card is the public average of the product's ratings.
+// The rating shown on a product card is the public average of the product's ratings.
 public class ProductRatingsTests
 {
     private static StoreDbContext NewDb() => new(new DbContextOptionsBuilder<StoreDbContext>()

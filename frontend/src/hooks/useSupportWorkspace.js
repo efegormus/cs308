@@ -1,4 +1,4 @@
-// State and SignalR connection of the support agent workspace (SCRUM-229, SCRUM-237). The contract is docs/support-chat.md.
+// State and SignalR connection of the support agent workspace. The contract is docs/api/support-chat.md.
 // The browser keeps no chat store of its own: the server is the truth, History is reloaded after every reconnect and the
 // server's message id removes duplicates. Private data (messages, customer context) is dropped when another
 // conversation is opened and when the connection or the session ends.
@@ -53,7 +53,7 @@ export function useSupportWorkspace({ onSessionLost } = {}) {
     }
   }, []);
 
-  // The agent's own conversations, active and closed (Assigned, SCRUM-231), so the list survives a reload. 50 a page.
+  // The agent's own conversations, active and closed (Assigned), so the list survives a reload. 50 a page.
   const loadAssigned = useCallback(async () => {
     try {
       const chats = [];

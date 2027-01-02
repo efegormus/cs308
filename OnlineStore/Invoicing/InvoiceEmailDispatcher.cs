@@ -6,7 +6,7 @@ namespace OnlineStore.Invoicing;
 public sealed class InvoiceEmailDispatcher(StoreDbContext db, InvoiceService invoices, IInvoiceEmailSender sender,
     TimeProvider clock, ILogger<InvoiceEmailDispatcher> log)
 {
-    // SCRUM-251: a mail that keeps failing stops after this many attempts, a little over six hours in total.
+    // A mail that keeps failing stops after this many attempts, a little over six hours in total.
     public const int MaxAttempts = 12;
 
     // The state a task gets after a failed attempt: wait and try again, or give up with a safe code.

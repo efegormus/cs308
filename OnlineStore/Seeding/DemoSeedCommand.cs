@@ -24,7 +24,7 @@ public static class DemoSeedCommand
         var accounts = scope.ServiceProvider.GetRequiredService<AccountService>();
         var invoices = scope.ServiceProvider.GetRequiredService<InvoiceService>();
         var outbox = scope.ServiceProvider.GetRequiredService<InvoiceEmailOutbox>();
-        var directory = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", ".local", "db-redesign"));
+        var directory = LocalDatabaseFiles.DirectoryFor(Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..")));
         Directory.CreateDirectory(directory);
         var credentialFile = app.Configuration["Demo:AccountsFile"]
             ?? Environment.GetEnvironmentVariable("ONLINESTORE_DEMO_ACCOUNTS_FILE")

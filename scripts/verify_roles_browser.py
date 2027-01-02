@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Check that the four roles and guests only reach their own pages and API (SCRUM-243).
+"""Check that the four roles and guests only reach their own pages and API.
 
-Signs in the seeded demo accounts (docs/demo-data.md) and, for a guest, a customer, a sales manager, a product manager
+Signs in the seeded demo accounts (docs/development/demo-data.md) and, for a guest, a customer, a sales manager, a product manager
 and a support agent:
 
 * opens every protected page and every /manage section. The allowed role sees the page; a guest is sent to the login
@@ -16,12 +16,13 @@ Run it against a disposable local server only. It changes nothing.
 import argparse
 import json
 from pathlib import Path
+from local_database import database_directory
 import sys
 import time
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_ACCOUNTS = ROOT / ".local" / "db-redesign" / "demo-accounts.json"
+DEFAULT_ACCOUNTS = database_directory(ROOT) / "demo-accounts.json"
 ACCOUNTS = {
     "Customer": "customer@onlinestore.invalid",
     "SalesManager": "salesmanager@onlinestore.invalid",

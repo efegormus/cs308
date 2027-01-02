@@ -1,4 +1,4 @@
-// Client for the sales manager's pricing and discount API (SCRUM-155; contract: docs/sales-pricing-api.md).
+// Client for the sales manager's pricing and discount API (contract: docs/api/sales-pricing.md).
 // Responses are checked before they are shown; nothing from an error body is forwarded. Writes carry the CSRF token.
 const id = value => Number.isSafeInteger(value) && value > 0;
 const text = value => typeof value === "string";

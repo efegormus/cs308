@@ -18,7 +18,7 @@ using OnlineStore.Models;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-86: GET /api/sales/invoices?from=&to= over HTTP (role guard, validation, response shape).
+// GET /api/sales/invoices?from=&to= over HTTP (role guard, validation, response shape).
 public class InvoiceListApiTests
 {
     private const string Week = "/api/sales/invoices?from=2026-11-09T00:00:00Z&to=2026-11-16T00:00:00Z";

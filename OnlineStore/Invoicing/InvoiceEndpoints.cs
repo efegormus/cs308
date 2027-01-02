@@ -32,17 +32,17 @@ public static class InvoiceEndpoints
                 return Pdf(await invoices.GetPdfAsync(id, ct), inline == true);
             });
 
-        // Sales managers (invoice lists, SCRUM-75) and product managers (delivery department) may read any invoice.
+        // Sales managers (invoice lists) and product managers (delivery department) may read any invoice.
         foreach (var staff in new[] { app.MapSalesManagerApi(), app.MapProductManagerApi() })
         {
-            // ?inline=true shows the PDF in the browser (open in a tab, print) instead of saving it (SCRUM-86).
+            // ?inline=true shows the PDF in the browser (open in a tab, print) instead of saving it.
             staff.AddEndpointFilter<PurchaseErrorFilter>().MapGet("/invoices/{orderId:long}",
                 async (long orderId, bool? inline, InvoiceService invoices, CancellationToken ct) =>
                     Pdf(await invoices.GetPdfAsync(orderId, ct), inline == true));
         }
     }
 
-    // SCRUM-86: the invoices issued between two dates, for the sales manager's Invoices screen.
+    // The invoices issued between two dates, for the sales manager's Invoices screen.
     public static void MapInvoiceListEndpoints(this WebApplication app)
     {
         var sales = app.MapSalesManagerApi().AddEndpointFilter<DashboardErrorFilter>();

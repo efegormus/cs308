@@ -1,4 +1,4 @@
-// The customer's "Request a return" action (SCRUM-89; API: POST /api/customer/orders/{id}/returns, docs/returns.md).
+// The customer's "Request a return" action (API: POST /api/customer/orders/{id}/returns, docs/api/returns.md).
 // The server checks the 30-day window and the quantities again; this only decides what the form offers.
 const id = value => Number.isSafeInteger(value) && value > 0;
 const count = value => Number.isSafeInteger(value) && value >= 0;
@@ -22,7 +22,7 @@ export function returnableItems(order) {
 export const canRequestReturn = order => returnableItems(order).length > 0;
 
 /**
- * A short note per product about returns that are already pending or refunded, for the order card (SCRUM-219):
+ * A short note per product about returns that are already pending or refunded, for the order card:
  * "Return requested: Phone (waiting for approval)", with "× 2" after the name when more than one unit waits, and
  * "Refunded: Phone" for units already paid back. Each note has its own key (productId and kind).
  */

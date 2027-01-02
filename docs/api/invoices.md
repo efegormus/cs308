@@ -1,6 +1,6 @@
 # Invoices
 
-Invoice email jobs link to issued invoices through `EmailOutbox`. The API derives `EmailedAt` from the successful delivery timestamp. See [storage mappings](database/migration-notes.md).
+Invoice email jobs link to issued invoices through `EmailOutbox`. The API derives `EmailedAt` from the successful delivery timestamp. See [storage mappings](../database/migration-notes.md).
 
 Every paid order gets exactly one numbered PDF invoice. The code is in `OnlineStore/Invoicing/`.
 
@@ -201,7 +201,7 @@ lease without recording an ordinary failure. No exception text,
 recipient, credentials, content or PDF bytes are logged by delivery code.
 
 A retryable failure is tried at most 12 times, then the task stops with `retries_exhausted`
-([verification/customer-email.md](verification/customer-email.md)).
+([verification/customer-email.md](../testing/customer-email.md)).
 
 SMTP cannot offer exactly-once delivery: a crash or connection loss after the server accepts
 mail but before success is recorded can cause a retry. Stable Message-ID helps downstream
@@ -272,7 +272,7 @@ python3 scripts/configure_smtp.py --sender sender@gmail.com --recipient buyer@ex
 
 This prompts invisibly, verifies STARTTLS/login against `smtp.gmail.com:587`,
 then atomically saves the working settings in ignored `.local/smtp.json` (0600
-on Unix). Both `scripts/dev.py run` and `scripts/redesign_db.py run` load it;
+on Unix). Both `scripts/dev.py run` and `scripts/native_mysql.py run` load it;
 explicit process variables take precedence. `ONLINESTORE_SMTP_FILE` selects a
 private file outside the current checkout. Direct `dotnet` launches still need
 User Secrets or SMTP environment settings. The `--recipient` value is a setup

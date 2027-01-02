@@ -62,7 +62,7 @@ cancellation time.
 ## Related features
 
 The sales panel separates Pricing (set prices and create discounts) from Discounts (review and cancel campaigns).
-The wishlist notification flow below covers in-app notices and queued email. See the [profit report](profit-report-api.md) for revenue and cost calculations.
+The wishlist notification flow below covers in-app notices and queued email. See the [profit report](profit-report.md) for revenue and cost calculations.
 
 ## Tests
 
@@ -115,4 +115,4 @@ The notifier never sends mail itself. In the same transaction as the notificatio
 - Invoice and refund delivery are unchanged. Tests: `WishlistDiscountNotifierTests` (in memory),
   `WishlistDiscountSmtpTests` (disposable SMTP server inside the test, no credentials),
   `WishlistDiscountMySqlTests` (set `ONLINESTORE_TEST_MYSQL`).
-- For an existing installation, follow the [outbox upgrade](database/outbox-upgrade.md) to add `EmailOutbox.DiscountId` without losing queued messages.
+- For an existing installation, follow the [outbox upgrade](../database/outbox-upgrade.md) to add `EmailOutbox.DiscountId` without losing queued messages.

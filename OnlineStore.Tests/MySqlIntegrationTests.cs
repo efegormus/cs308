@@ -51,7 +51,7 @@ public sealed class MySqlFixture : IAsyncLifetime
         await db.ChatAttachments.ExecuteDeleteAsync();
         await db.ChatMessages.ExecuteDeleteAsync();
         await db.Conversations.ExecuteDeleteAsync();
-        await db.InvoiceEmailDeliveries.ExecuteDeleteAsync(); // Refund emails point to refunds (SCRUM-161).
+        await db.InvoiceEmailDeliveries.ExecuteDeleteAsync(); // Refund emails point to refunds.
         await db.Refunds.ExecuteDeleteAsync();
         await db.ReturnRequests.ExecuteDeleteAsync();
         await db.Ratings.ExecuteDeleteAsync();

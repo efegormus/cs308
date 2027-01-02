@@ -6,7 +6,7 @@
 # dotenv files
 .env
 .local/
-# Generated invoice PDFs (SCRUM-74)
+# Generated invoice PDFs
 App_Data/
 __pycache__/
 

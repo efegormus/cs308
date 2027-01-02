@@ -5,7 +5,7 @@ using OnlineStore.Returns;
 
 namespace OnlineStore.Purchasing;
 
-// One row of the customer's order history (SCRUM-76). Status is Processing, InTransit, Delivered or Cancelled.
+// One row of the customer's order history. Status is Processing, InTransit, Delivered or Cancelled.
 public sealed record OrderSummary(long OrderId, string Status, string PaymentStatus, DateTime? PurchasedAt,
     DateTime? DeliveredAt, int ItemCount, decimal Total, string InvoiceStatus, string? InvoiceUrl,
     IReadOnlyList<OrderReviewItem>? ReviewItems = null, DateTime? ReturnDeadline = null, bool CanReturn = false,
@@ -13,7 +13,7 @@ public sealed record OrderSummary(long OrderId, string Status, string PaymentSta
 
 public sealed record OrderReviewItem(long ProductId, string Name, bool CanRate, bool CanComment);
 
-// SCRUM-89: a delivered line and its return counters. Returnable units can still be asked for (CanReturn on the order
+// A delivered line and its return counters. Returnable units can still be asked for (CanReturn on the order
 // says whether the 30-day window is open); Pending units wait for the sales manager; Refunded units were paid back.
 public sealed record OrderReturnItem(long ProductId, string Name, decimal UnitPrice, int Returnable, int Pending, int Refunded);
 
@@ -25,7 +25,7 @@ public static class OrderHistory
     public const int PageSize = 20;
 
     // The customer's paid orders, newest first (a cancelled order whose payment was paid back is Refunded and stays in the
-    // list, SCRUM-209). Unpaid attempts are not orders the customer has placed yet.
+    // list). Unpaid attempts are not orders the customer has placed yet.
     // Only the rows of this customer are read, so one customer can never see another one's orders.
     public static async Task<OrderHistoryPage> ListAsync(StoreDbContext db, long userId, long? beforeId,
         CancellationToken cancellationToken, int pageSize = PageSize, DateTime? now = null)

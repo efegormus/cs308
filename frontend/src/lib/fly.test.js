@@ -6,7 +6,7 @@ import {
   holdBadge, isVisibleRect
 } from "./fly.js";
 
-// SCRUM-185: flights from the product page to the header icons.
+// Flights from the product page to the header icons.
 const rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
 
 test("flightPath goes from the center of one rectangle to the center of the other", () => {
@@ -143,7 +143,7 @@ function fakePage({ width = 1280, height = 800 } = {}) {
   return doc;
 }
 
-test("flyPicture flies a 48px copy of the card's or the page's picture to the cart (SCRUM-184)", async () => {
+test("flyPicture flies a 48px copy of the card's or the page's picture to the cart", async () => {
   const doc = fakePage();
   const picture = { tagName: "IMG", currentSrc: "/images/a.jpg", src: "/images/a.jpg?x",
     getBoundingClientRect: () => rect(100, 200, 300, 300) };

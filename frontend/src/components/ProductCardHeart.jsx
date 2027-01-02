@@ -6,7 +6,7 @@ import { productMotionVars } from "../lib/product-motion.js";
 import { heartLabel } from "../lib/wishlist-heart.js";
 import HeartIcon from "./HeartIcon.jsx";
 
-// The heart on a product card's picture (SCRUM-184): top right of .product-media, a 40px round button on a see-through
+// The heart on a product card's picture: top right of .product-media, a 40px round button on a see-through
 // dark disc inside a 44px touch target, filled with --heart when the product is saved. It does what the product page's
 // heart does (useWishlistHeart): a customer saves or removes and the saved heart flies to the header; a guest gets the
 // login note under the heart for about 3.6 seconds. Staff have no wishlist, so their cards have no heart.

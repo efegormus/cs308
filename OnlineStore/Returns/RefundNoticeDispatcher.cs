@@ -5,7 +5,7 @@ using OnlineStore.Pricing;
 
 namespace OnlineStore.Returns;
 
-// SCRUM-161: sends the "RefundNotice" rows of the email outbox (EmailOutbox), one per approved return. The row is
+// Sends the "RefundNotice" rows of the email outbox (EmailOutbox), one per approved return. The row is
 // stored in the same transaction as the refund, so the email can never be lost after a commit and is retried with
 // the same lease, lock and back-off rules as the invoice emails (InvoiceEmailDispatcher).
 public sealed class RefundNoticeDispatcher(StoreDbContext db, IDiscountEmailSender sender, TimeProvider clock,

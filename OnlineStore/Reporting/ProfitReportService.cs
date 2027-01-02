@@ -5,7 +5,7 @@ using OnlineStore.Models;
 
 namespace OnlineStore.Reporting;
 
-// SCRUM-152. Rules (same period and revenue rules as GET /api/sales/dashboard, so the totals agree):
+// Rules (same period and revenue rules as GET /api/sales/dashboard, so the totals agree):
 // - Days are UTC days. The period is half-open [from, to). Every day in it appears, with zeros when nothing happened.
 // - Revenue of a day = confirmed payments captured that day minus completed refunds paid that day.
 // - Cost of a day = purchase-time cost of the items of the orders paid that day, minus the cost of the goods

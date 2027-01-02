@@ -99,7 +99,7 @@ function DashboardBody() {
   </>;
 }
 
-// The customer's account page (SCRUM-125), opened as /dashboard from the profile icon in the header.
+// The customer's account page, opened as /dashboard from the profile icon in the header.
 export default function DashboardPage() {
   return <div className="route-page catalog-page purchase-page role-home-page">
     <title>My account | Siesta</title>

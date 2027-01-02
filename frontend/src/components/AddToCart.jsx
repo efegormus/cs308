@@ -12,14 +12,14 @@ import Button from "./ui/Button.jsx";
 import Input from "./ui/Input.jsx";
 import "../styles/add-to-cart.css";
 
-// The "Add to cart" box of the product page (SCRUM-70). An out-of-stock product gets a disabled button; the server
+// The "Add to cart" box of the product page. An out-of-stock product gets a disabled button; the server
 // checks the stock again, so a stale page can never put more in the cart than exists. The quantity box keeps the text
-// the customer types and is only set to a valid amount when it loses focus (SCRUM-163), so deleting the 1 and typing
+// The customer types and is only set to a valid amount when it loses focus, so deleting the 1 and typing
 // 5 gives 5. While the box is empty or 0 the button is disabled.
-// SCRUM-185: the box sits in a pill between − and +, which stop at 1 and at maxAddQuantity; after a step the number
+// The box sits in a pill between − and +, which stop at 1 and at maxAddQuantity; after a step the number
 // slides in from below (more) or from above (less). On "Add to cart" a 48px copy of the product picture
 // (flightSource) flies to the header's cart icon and the cart bubble bumps when it lands; a failed add stops it.
-// SCRUM-224: a staff account sees only a note, since the cart API refuses staff.
+// A staff account sees only a note, since the cart API refuses staff.
 export default function AddToCart({ product, flightSource }) {
   const { account, csrfToken, refreshCsrf } = useAuth();
   const max = maxAddQuantity(product.stockQuantity);
@@ -32,7 +32,7 @@ export default function AddToCart({ product, flightSource }) {
   const field = useRef(null);
   const addButton = useRef(null);
 
-  // SCRUM-224: staff cannot shop, so they get a short note instead of a box and a button that would only fail.
+  // Staff cannot shop, so they get a short note instead of a box and a button that would only fail.
   const staffNote = staffShoppingNote(account?.role);
   if (staffNote) {
     return (

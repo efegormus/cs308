@@ -21,7 +21,7 @@ import Table from "../ui/Table.js";
 const WRITE_TIMEOUT_MS = 15000;
 const EMPTY_CATEGORY_FORM = { name: "", description: "", parentId: "" };
 
-// The product manager's catalog screen (SCRUM-77; API: docs/catalog-management.md). Categories and products are created,
+// The product manager's catalog screen (API: docs/api/catalog-management.md). Categories and products are created,
 // edited and removed here. The server checks everything again: a row changes on screen only after the server answered,
 // and a write is never retried by itself. "Remove" takes a product off sale, so old orders keep their product.
 export default function CatalogManagement() {
@@ -64,7 +64,7 @@ export default function CatalogManagement() {
   useEffect(() => { void loadCategories(); void loadProducts(); return () => { categoriesRead.cancel(); productsRead.cancel(); }; },
     [loadCategories, loadProducts, categoriesRead.cancel, productsRead.cancel]);
 
-  // SCRUM-222: the search looks at every product, so the pages not loaded yet are read once when the manager searches.
+  // The search looks at every product, so the pages not loaded yet are read once when the manager searches.
   const loadedRest = useRef(false);
   const searching = search.trim() !== "";
   useEffect(() => {
@@ -92,7 +92,7 @@ export default function CatalogManagement() {
     }
   };
   const done = text => setNotice({ kind: "success", text });
-  // SCRUM-222: "Delete" and "Keep" start or end a new step, so an old message no longer describes the screen.
+  // "Delete" and "Keep" start or end a new step, so an old message no longer describes the screen.
   const clearNotice = () => setNotice({ kind: "", text: "" });
 
   // ---- categories ----
@@ -115,7 +115,7 @@ export default function CatalogManagement() {
       ? editCategory(editingCategory.id, built.request, token, options) : createCategory(built.request, token, options), "category");
     setSavingCategory(false);
     if (!result.ok) {
-      // SCRUM-222: a taken name is the only 409 when saving, so it also goes under the Name field.
+      // A taken name is the only 409 when saving, so it also goes under the Name field.
       if (result.error?.status === 409) setCategoryErrors({ name: catalogFailureMessage(result.error, "category") });
       return;
     }

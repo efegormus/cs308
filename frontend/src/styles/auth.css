@@ -1,4 +1,4 @@
-/* Login, register and profile pages. Tokens: design-system.css (DESIGN.md); built decisions: docs/ui-design.md.
+/* Login, register and profile pages. Tokens: design-system.css (DESIGN.md); built decisions: docs/design/README.md.
    This file loads on every page: every rule is scoped to .auth-page. The form card is the shared Card (variant "form"),
    the fields the shared Input and the button the shared Button; these rules only add the page frame, the heading, the
    banner and the motion (masked reveal-up, shake, spotlight, spinner and the success fill). Use tokens, never colors. */

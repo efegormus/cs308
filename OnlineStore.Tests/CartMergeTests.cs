@@ -8,7 +8,7 @@ using OnlineStore.Shopping;
 
 namespace OnlineStore.Tests;
 
-// POST /api/cart/merge (SCRUM-100). Shares the helpers and the factory of CartEndpointsTests.
+// POST /api/cart/merge. Shares the helpers and the factory of CartEndpointsTests.
 public partial class CartEndpointsTests
 {
     private static async Task LogoutAsync(HttpClient client) =>

@@ -6,7 +6,7 @@ import {
   TRANSITION_CLASS
 } from "./product-transition.js";
 
-// SCRUM-184: the move from a product card to its product page.
+// The move from a product card to its product page.
 const click = (extra = {}) => ({
   button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, defaultPrevented: false,
   preventDefault() { this.defaultPrevented = true; }, ...extra

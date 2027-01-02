@@ -2,7 +2,7 @@
 
 The product manager creates, edits and removes products and categories. Course Project requirement 3 lists the fields a
 product has; this API and the Catalog screen (`/manage/catalog`) keep them. Prices stay a sales manager decision after
-creation (`PUT /api/sales/products/{id}/price`, docs/sales-pricing-api.md). Stock counts after creation are changed with
+creation (`PUT /api/sales/products/{id}/price`, docs/api/sales-pricing.md). Stock counts after creation are changed with
 the stock route below (screen `/manage/stock`). Everything is under `/api/product-management`.
 
 ## Access and safety
@@ -41,7 +41,7 @@ the stock route below (screen `/manage/stock`). Everything is under `/api/produc
   public product detail is 404) and it cannot be added to a cart.
 
 **Cost (requirement 11).** `cost` is what one unit costs the store and is only used by the profit report
-(docs/profit-report-api.md). It can only be given when the product is created; `PUT` refuses it as an unknown field and
+(docs/api/profit-report.md). It can only be given when the product is created; `PUT` refuses it as an unknown field and
 leaves the stored cost alone. Left out or null, the report uses 50% of the price the customer paid. `0` is a real cost, not
 an empty one. It has the same limits as `price`. No answer of this API and no customer-facing API or page carries it.
 

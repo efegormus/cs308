@@ -1,6 +1,6 @@
 # Checkout and delivery integration
 
-Checkout records totals, item snapshots and inventory counters. Declined payments are recorded without an order. Only card brand and last four digits are retained. See [storage mappings](database/migration-notes.md).
+Checkout records totals, item snapshots and inventory counters. Declined payments are recorded without an order. Only card brand and last four digits are retained. See [storage mappings](../database/migration-notes.md).
 
 The checkout, confirmation and ProductManager delivery pages are `/checkout`,
 `/order-confirmation?orderId=123` and `/manage/deliveries`. The old `/deliveries` URL redirects to that panel. They use the existing
@@ -155,7 +155,7 @@ HTML-like snapshot text, decline without stock loss, successful purchase, manage
 shipping/delivery reflected in the owner receipt, and recovery after deliberately
 losing the successful POST response. Temporary fixture rows were removed afterwards.
 
-The React pages and ASP.NET hosting are documented in [react-hosting.md](react-hosting.md).
+The React pages and ASP.NET hosting are documented in [react-hosting.md](../development/react-hosting.md).
 
 ## Customer cancellation
 

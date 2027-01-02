@@ -8,7 +8,7 @@ import { ErrorState, LoadingState } from "./RequestStates.js";
 import Button from "./ui/Button.jsx";
 import "../styles/chat.css";
 
-// The support launcher (SCRUM-228, requirement 13): one round button on every page for guests and customers, opening a
+// The support launcher (requirement 13): one round button on every page for guests and customers, opening a
 // text chat with a support agent. Staff accounts do not get it. The chat state is in useSupportChat (kept by the Layout).
 export default function ChatLauncher() {
   const { account, authReady } = useAuth();

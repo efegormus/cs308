@@ -17,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 
 
 def wishlist_badge_proof(page, url, product, products):
-    """SCRUM-196: the header's wishlist link counts the signed-in customer's wishlist and its bubble bumps on a change."""
+    """the header's wishlist link counts the signed-in customer's wishlist and its bubble bumps on a change."""
     start = page.url  # The order receipt; the delivery steps after this proof use it again.
     link = page.locator(".site-header .site-wishlist")
     badge = link.locator(".site-wishlist-count")
@@ -29,7 +29,7 @@ def wishlist_badge_proof(page, url, product, products):
         heart = page.get_by_role("button", name="Save to wishlist", exact=True)
         expect(heart).to_have_attribute("aria-pressed", "false")
         heart.click()
-        # SCRUM-185: a copy of the heart flies to the header icon (not with reduced motion); the bubble bumps on landing.
+        # A copy of the heart flies to the header icon (not with reduced motion); the bubble bumps on landing.
         expect(page.locator(".fly-copy")).to_have_count(0 if reduced else 1)
         expect(heart).to_have_attribute("aria-pressed", "true")
         expect(link).to_have_attribute("aria-label", "Wishlist, 1 item")
@@ -67,7 +67,7 @@ def wishlist_badge_proof(page, url, product, products):
 
 
 def card_heart_proof(page, url, product):
-    """SCRUM-184: a customer's card hearts. /products and the home page each send one wishlist request (the header's
+    """a customer's card hearts. /products and the home page each send one wishlist request (the header's
     count and every heart share it); the heart starts empty, a save flies to the header, whose bubble bumps once on
     landing, and a second press removes the product again."""
     start = page.url
@@ -231,7 +231,7 @@ def verify(url, assembly, executable=None, report=None, smtp_url=None):
             staff.on("pageerror", lambda error: errors.append(str(error)))
             staff.goto(url + "/products")
             expect(staff.locator(".product-card").first).to_be_visible()
-            expect(staff.locator(".card-heart-button")).to_have_count(0)  # SCRUM-184: staff have no wishlist
+            expect(staff.locator(".card-heart-button")).to_have_count(0)  # staff have no wishlist
             staff.goto(url + "/deliveries")
             expect(staff).to_have_url(url + "/manage/deliveries")
             # Scope to the order label itself: adjacent cells concatenate in row textContent,
@@ -240,7 +240,7 @@ def verify(url, assembly, executable=None, report=None, smtp_url=None):
             expect(card).to_be_visible()
             staff.route("**/api/product-management/deliveries/*/status", lambda route: route.fulfill(status=409, json={"title": "stale version"}))
             card.get_by_role("button", name="Mark in transit").click()
-            # SCRUM-222: a 409 reloads the deliveries at once and says why; the step is not sent again.
+            # A 409 reloads the deliveries at once and says why; the step is not sent again.
             expect(staff.get_by_text("This delivery changed somewhere else. The list was refreshed.")).to_be_visible()
             expect(card.get_by_role("button", name="Mark in transit")).to_be_enabled()
             staff.unroute("**/api/product-management/deliveries/*/status")
@@ -250,7 +250,7 @@ def verify(url, assembly, executable=None, report=None, smtp_url=None):
             expect(page.locator("#order-status")).to_contain_text("InTransit")
             card.get_by_role("button", name="Mark delivered").click()
             expect(card).to_contain_text("Delivered")
-            # SCRUM-232: a delivered row keeps only its invoice buttons; no delivery step is left.
+            # A delivered row keeps only its invoice buttons; no delivery step is left.
             expect(card.get_by_role("button", name=re.compile(r"^Mark "))).to_have_count(0)
             expect(card.locator("button")).to_have_count(2)
             expect(card.get_by_role("button", name=f"View invoice for order #{order} (opens in a new tab)")).to_be_visible()
@@ -291,7 +291,7 @@ def verify(url, assembly, executable=None, report=None, smtp_url=None):
             expect(page.get_by_role("alert")).to_contain_text("ProductManager or SalesManager account is required")
             page.goto(url + "/order-confirmation?orderId=invalid")
             expect(page.get_by_role("alert")).to_contain_text("valid order ID")
-            # SCRUM-148: the route accepts every positive safe integer (orders use long IDs). The API answers are controlled
+            # The route accepts every positive safe integer (orders use long IDs). The API answers are controlled
             # responses for an ID above the signed 32-bit range, so no shared data changes; the browser only has to open it.
             large_id = 2147483648
             receipt = {

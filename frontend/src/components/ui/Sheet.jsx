@@ -2,7 +2,7 @@ import { useId } from "react";
 import { useDialog } from "./useDialog.js";
 import "./Sheet.css";
 
-// Side sheet (SCRUM-172): a dialog that slides in from the right, 400px wide, full screen up to 600px. It is the Modal
+// Side sheet: a dialog that slides in from the right, 400px wide, full screen up to 600px. It is the Modal
 // with another frame: the same <dialog> behaviour (useDialog.js: focus trap, Escape, backdrop click, focus back to the
 // opener), a title with a close button, a body that scrolls, and `footer` for the actions, pinned to the bottom.
 export default function Sheet({ open, onClose, title, children, footer, closeLabel = "Close", className = "" }) {

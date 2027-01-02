@@ -22,7 +22,7 @@ public sealed class InvoiceEmailBackgroundService(IServiceScopeFactory scopes, I
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception) { log.LogWarning("Invoice email dispatch deferred: database_or_worker_unavailable"); }
-            // SCRUM-161: refund emails of approved returns share the outbox, but not the invoice dispatcher.
+            // Refund emails of approved returns share the outbox, but not the invoice dispatcher.
             try
             {
                 using var scope = scopes.CreateScope();
@@ -31,7 +31,7 @@ public sealed class InvoiceEmailBackgroundService(IServiceScopeFactory scopes, I
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception) { log.LogWarning("Refund email dispatch deferred: database_or_worker_unavailable"); }
-            // SCRUM-233: wishlist discount emails also share the outbox, with their own bounded retries.
+            // Wishlist discount emails also share the outbox, with their own bounded retries.
             try
             {
                 using var scope = scopes.CreateScope();

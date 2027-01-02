@@ -7,7 +7,7 @@ import PurchaseAccess from "../components/PurchaseAccess.jsx";
 import { EmptyState, ErrorState, SkeletonState } from "../components/RequestStates.js";
 import { loginHref } from "../lib/auth-utils.js";
 import { discountPercent } from "../lib/pricing.js";
-import { formatPrice, safeImageUrl } from "../lib/product-display.js";
+import { safeImageUrl } from "../lib/product-display.js";
 import { focusIndexAfterRemoval } from "../lib/wishlist-focus.js";
 import { fetchWishlist, removeWishlistItem, WishlistError } from "../lib/wishlist-api.js";
 import { useRequest } from "../lib/useRequest.js";

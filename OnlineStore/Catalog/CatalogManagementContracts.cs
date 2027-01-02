@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace OnlineStore.Catalog;
 
-// SCRUM-77: request and response shapes of the product manager's product and category API.
+// Request and response shapes of the product manager's product and category API.
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CategoryCreate(string? Name, string? Description, long? ParentId)
@@ -39,8 +39,8 @@ public static class CategoryRules
 }
 
 // The fields every product has (Course Project requirement 3). The stock count is set when a product is created and
-// is managed on its own afterwards (SCRUM-78), so the edit shape below does not carry it.
-// Cost (SCRUM-249, requirement 11) is optional: null means the profit report uses 50% of the price paid; 0 is a real cost.
+// is managed on its own afterwards, so the edit shape below does not carry it.
+// Cost (requirement 11) is optional: null means the profit report uses 50% of the price paid; 0 is a real cost.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ProductCreate(long? CategoryId, long? BrandId, string? Sku, string? Name, string? Model,
     string? SerialNumber, string? Description, decimal? Price, int? StockQuantity, string? WarrantyStatus,
@@ -110,7 +110,7 @@ public static class ProductRules
     }
 }
 
-// SCRUM-78: the new stock count and the count the manager saw on screen. The change is made only while the stock is
+// The new stock count and the count the manager saw on screen. The change is made only while the stock is
 // still the count they saw, so a sale or a cancellation in between is never overwritten.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record StockChange(int? Quantity, int? ExpectedQuantity)

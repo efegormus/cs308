@@ -1,4 +1,4 @@
-// Client for the product manager's catalog API (SCRUM-77; contract: docs/catalog-management.md).
+// Client for the product manager's catalog API (contract: docs/api/catalog-management.md).
 // Responses are checked before they are shown; nothing from an error body is forwarded. Writes carry the CSRF token.
 const id = value => Number.isSafeInteger(value) && value > 0;
 const text = value => typeof value === "string";
@@ -75,7 +75,7 @@ export function editProduct(productId, body, token, { signal } = {}) {
 }
 
 /**
- * Sets the stock count (SCRUM-78). The server changes it only while it is still `expectedQuantity`, the count the
+ * Sets the stock count. The server changes it only while it is still `expectedQuantity`, the count the
  * manager saw, so a sale in between answers 409 instead of being overwritten.
  */
 export function setStock(productId, { quantity, expectedQuantity }, token, { signal } = {}) {

@@ -5,7 +5,7 @@ using OnlineStore.Purchasing;
 
 namespace OnlineStore.Returns;
 
-// SCRUM-89 customer routes, the sales manager's queue and SCRUM-90 decisions. The contract is in docs/returns.md.
+// Customer routes, the sales manager's queue and decisions. The contract is in docs/api/returns.md.
 public static class ReturnEndpoints
 {
     public static void MapReturnEndpoints(this WebApplication app)
@@ -41,7 +41,7 @@ public static class ReturnEndpoints
             return Results.Ok(await service.ListAsync(wanted, beforeId, ct));
         });
 
-        // SCRUM-90: approve once the product is back (stock + refund of the paid price), or reject with an optional note.
+        // Approve once the product is back (stock + refund of the paid price), or reject with an optional note.
         // Repeating the same decision answers alreadyDecided: true; the opposite decision answers 409.
         sales.MapPost("/returns/{id:long}/approve", async (long id, ClaimsPrincipal user, ReturnDecisionService service,
             CancellationToken ct) => Results.Ok(await service.ApproveAsync(Owner(user), id, ct)))

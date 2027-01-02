@@ -13,7 +13,7 @@ using OnlineStore.Purchasing;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-103: PUT /api/customer/profile.
+// PUT /api/customer/profile.
 public class CustomerProfileUpdateTests
 {
     private const string Password = "A long test passphrase!";
@@ -173,7 +173,7 @@ public class CustomerProfileUpdateTests
         Assert.DoesNotContain("stamp", json, StringComparison.OrdinalIgnoreCase);
     }
 
-    // SCRUM-204: two tabs of the same session. The tab that loaded older values must not overwrite the newer ones.
+    // Two tabs of the same session. The tab that loaded older values must not overwrite the newer ones.
     [Fact]
     public async Task ASaveFromAnOutdatedTab_Returns409AndKeepsTheNewerValues()
     {
@@ -292,7 +292,7 @@ public class CustomerProfileUpdateTests
         long userId;
         using (var scope = app.Services.CreateScope())
         {
-            // A legacy account from before SCRUM-71: no tax ID and no default address, but an open cart.
+            // A legacy account: no tax ID and no default address, but an open cart.
             var db = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
             var user = await db.Users.Include(u => u.Addresses).SingleAsync();
             user.TaxId = "";
@@ -351,7 +351,7 @@ public class CustomerProfileUpdateTests
         return client;
     }
 
-    // The page sends back the version of the profile it loaded (SCRUM-204); by default that is the current one.
+    // The page sends back the version of the profile it loaded; by default that is the current one.
     private static async Task<HttpResponseMessage> PutProfileAsync(HttpClient client, object body, string? version = "current", string path = "/api/customer/profile")
     {
         var fields = JsonSerializer.SerializeToElement(body).EnumerateObject().ToDictionary(property => property.Name, property => (object?)property.Value);

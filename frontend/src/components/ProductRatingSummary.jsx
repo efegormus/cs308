@@ -1,6 +1,6 @@
 import { basedOnText, ratingBars, starFillPercent } from "../lib/rating-summary.js";
 
-// Five stars, gold up to `percent` over gray ones (SCRUM-185). Decoration: the number next to them is the value.
+// Five stars, gold up to `percent` over gray ones. Decoration: the number next to them is the value.
 export function StarMeter({ percent, className = "" }) {
   return (
     <span className={className ? `star-meter ${className}` : "star-meter"} aria-hidden="true">
@@ -10,8 +10,8 @@ export function StarMeter({ percent, className = "" }) {
   );
 }
 
-// The summary card of the reviews section (SCRUM-185): the average, partly filled stars, "Based on N ratings" and the
-// bars from 5 to 1 star (ratingDistribution, SCRUM-195), which grow from the left when the page loads. Without
+// The summary card of the reviews section: the average, partly filled stars, "Based on N ratings" and the
+// bars from 5 to 1 star (ratingDistribution), which grow from the left when the page loads. Without
 // ratings it is an empty card. `reviews` is the loaded GET /api/products/{id}/reviews.
 export default function ProductRatingSummary({ reviews }) {
   if (reviews.ratingCount === 0) {

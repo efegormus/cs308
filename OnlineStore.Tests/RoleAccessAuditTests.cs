@@ -18,7 +18,7 @@ using OnlineStore.Models;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-243: every API endpoint of the real application, with the role that may call it. A new endpoint fails
+// Every API endpoint of the real application, with the role that may call it. A new endpoint fails
 // EveryApiEndpoint_HasTheExpectedGuard until it is added here, so a missing role guard cannot slip in unnoticed.
 // The support hub (/hubs/support) is anonymous at the HTTP level; ChatService checks the role of every hub call
 // (SupportChatTests, SupportChatContractTests).
@@ -235,13 +235,13 @@ public sealed class RoleAccessAuditTests : IClassFixture<RoleAccessAuditTests.Au
             });
             builder.ConfigureTestServices(services =>
             {
-                services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, RoleHeaderHandler>(RoleHeaderHandler.Scheme, _ => { });
+                services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, RoleHeaderHandler>(RoleHeaderHandler.SchemeName, _ => { });
                 services.PostConfigure<AuthenticationOptions>(options =>
                 {
-                    options.DefaultScheme = RoleHeaderHandler.Scheme;
-                    options.DefaultAuthenticateScheme = RoleHeaderHandler.Scheme;
-                    options.DefaultChallengeScheme = RoleHeaderHandler.Scheme;
-                    options.DefaultForbidScheme = RoleHeaderHandler.Scheme;
+                    options.DefaultScheme = RoleHeaderHandler.SchemeName;
+                    options.DefaultAuthenticateScheme = RoleHeaderHandler.SchemeName;
+                    options.DefaultChallengeScheme = RoleHeaderHandler.SchemeName;
+                    options.DefaultForbidScheme = RoleHeaderHandler.SchemeName;
                 });
             });
         }
@@ -256,7 +256,7 @@ public sealed class RoleAccessAuditTests : IClassFixture<RoleAccessAuditTests.Au
     private sealed class RoleHeaderHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
         : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
     {
-        public const string Scheme = "role-audit";
+        public const string SchemeName = "role-audit";
         public const string Header = "X-Audit-Role";
         public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> Ids = new();
 
@@ -264,8 +264,8 @@ public sealed class RoleAccessAuditTests : IClassFixture<RoleAccessAuditTests.Au
         {
             if (!Request.Headers.TryGetValue(Header, out var role)) return Task.FromResult(AuthenticateResult.NoResult());
             var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Ids.GetValueOrDefault(role.ToString(), 0).ToString()), new Claim(ClaimTypes.Name, "Audit"),
-                new Claim(ClaimTypes.Role, role.ToString())], Scheme);
-            return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme)));
+                new Claim(ClaimTypes.Role, role.ToString())], SchemeName);
+            return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName)));
         }
     }
 }

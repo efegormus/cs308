@@ -1,4 +1,4 @@
-/* Data table (SCRUM-124). Tokens: design-system.css. The frame is an outline card (1px --line, --surface); a wide table
+/* Data table. Tokens: design-system.css. The frame is an outline card (1px --line, --surface); a wide table
    scrolls sideways inside .ui-table-scroll, so the page never does. The shimmer time comes from motion.js through
    --admin-shimmer-ms, with 1.2s as the fallback outside the admin panel. */
 .ui-table-frame {
@@ -8,7 +8,7 @@
   font: var(--type-body-sm);
 }
 /* position: relative keeps absolutely placed screen-reader text in a cell inside the scroller, so it cannot widen the
-   page (SCRUM-172). */
+   page. */
 .ui-table-scroll { position: relative; max-width: 100%; overflow-x: auto; border-radius: inherit; }
 .ui-table-scroll:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .ui-table { width: 100%; min-width: 32rem; border-collapse: collapse; }

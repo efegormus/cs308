@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-// SCRUM-134 PR 5: the product page, wishlist, dashboard, support page and the shared error box use the design-system
+// The product page, wishlist, dashboard, support page and the shared error box use the design-system
 // tokens and shared parts only.
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const SHEETS = ["product-detail", "wishlist", "role-home", "add-to-cart", "request-states"];
@@ -14,7 +14,7 @@ test("the stylesheets use theme tokens only, without fallback colors", () => {
   }
 });
 
-test("the product page has its two-column hero, one column up to 768px (SCRUM-185)", () => {
+test("the product page has its two-column hero, one column up to 768px", () => {
   const css = read("styles/product-detail.css");
   assert.match(css, /\.product-page \.product-detail \.product-hero \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/);
   assert.match(css, /@media \(max-width: 768px\) \{[^@]*\.product-page \.product-detail \.product-hero \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);

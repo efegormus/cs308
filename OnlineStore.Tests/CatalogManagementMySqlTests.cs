@@ -14,7 +14,7 @@ using OnlineStore.Purchasing;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-77 on real MySQL: the routes, the role policy, the CSRF guard and the unique keys that decide a race.
+// MySQL integration — the routes, the role policy, the CSRF guard and the unique keys that decide a race.
 [Collection("MySql")]
 public class CatalogManagementMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixture>
 {
@@ -81,7 +81,7 @@ public class CatalogManagementMySqlTests(MySqlFixture fixture) : IClassFixture<M
         });
         Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
         Assert.Equal("HTTP watch", (await edit.Content.ReadFromJsonAsync<ManagedProduct>())!.Name);
-        // SCRUM-261: the edited values reach the shopper, with the distributor's name and contact.
+        // The edited values reach the shopper, with the distributor's name and contact.
         var shown = (await guest.GetFromJsonAsync<OnlineStore.Dtos.ProductDetailDto>(publicDetail))!;
         Assert.Equal(("HTTP watch", "H-1", "SN-WATCH-1", "Edited over HTTP."), (shown.Name, shown.Model, shown.SerialNumber, shown.Description));
         Assert.Equal((1750m, 7, "3 years"), (shown.Price, shown.StockQuantity, shown.WarrantyStatus));
@@ -98,7 +98,7 @@ public class CatalogManagementMySqlTests(MySqlFixture fixture) : IClassFixture<M
         Assert.Equal(HttpStatusCode.NotFound, (await Send(manager, HttpMethod.Delete, $"{Root}/categories/{empty.Id}")).StatusCode);
     }
 
-    // SCRUM-249: the manager may give a cost when adding a product. No answer a shopper can get carries it.
+    // The manager may give a cost when adding a product. No answer a shopper can get carries it.
     [MySqlFact]
     public async Task MySql_TheOptionalCostIsStoredAndNeverReachesAShopper()
     {

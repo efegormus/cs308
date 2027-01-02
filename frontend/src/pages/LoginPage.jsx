@@ -10,7 +10,7 @@ import {
   loginErrorMessage, parseAccount, registerHref, safeReturnUrl, SESSION_ENDED_MESSAGE, validateEmail, validatePassword
 } from "../lib/auth-utils.js";
 
-// The password policy is not checked here, so the page does not reveal it (docs/authentication.md).
+// The password policy is not checked here, so the page does not reveal it (docs/api/authentication.md).
 export default function LoginPage() {
   const [searchParams] = useSearchParams();
   const returnUrl = safeReturnUrl(searchParams.get("returnUrl"));

@@ -1,4 +1,4 @@
-// The customer's profile page (SCRUM-103): name, tax ID and home address, which appear on invoices and deliveries.
+// The customer's profile page: name, tax ID and home address, which appear on invoices and deliveries.
 // It reuses the login/register machinery: useAuthForm (button states, requests, failures), shake and revealLine,
 // and the .auth-page styles. profile.css only lays out the two cards.
 import { useCallback, useEffect, useRef, useState } from "react";

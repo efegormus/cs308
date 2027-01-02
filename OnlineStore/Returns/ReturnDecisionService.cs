@@ -23,9 +23,9 @@ public sealed record ReturnDecisionInput(string? Note)
 // AlreadyDecided is true when an earlier call made the same decision; nothing changed then.
 public sealed record ReturnDecision(ReturnRequestView Request, bool AlreadyDecided, int StockRestored, decimal Refunded);
 
-// SCRUM-90: the sales manager approves a return once the product is back (stock goes up, the paid price is refunded)
+// The sales manager approves a return once the product is back (stock goes up, the paid price is refunded)
 // or rejects it (the units become returnable again). The customer gets an in-app notification and an email: the refund
-// email goes through the email outbox (SCRUM-161), the rejection email is sent directly.
+// email goes through the email outbox, the rejection email is sent directly.
 public sealed class ReturnDecisionService(StoreDbContext db, TimeProvider clock, ReturnService returns,
     IDiscountEmailSender? mail = null, ILogger<ReturnDecisionService>? log = null)
 {
@@ -53,7 +53,7 @@ public sealed class ReturnDecisionService(StoreDbContext db, TimeProvider clock,
             ?? throw new PurchaseException(404, "Return request not found.");
 
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
-        // SCRUM-244: the notification and the email below reference the customer, so the database share-locks that row.
+        // The notification and the email below reference the customer, so the database share-locks that row.
         // Checkout holds it exclusively while it waits for the product this approval restocks. Taking the share lock
         // first makes the two wait for each other in turn instead of deadlocking.
         await db.Users.FromSqlInterpolated($"SELECT * FROM Users WHERE Id = {target.UserId} FOR SHARE")
@@ -107,7 +107,7 @@ public sealed class ReturnDecisionService(StoreDbContext db, TimeProvider clock,
                 };
                 db.Refunds.Add(refund);
                 await db.SaveChangesAsync(ct);
-                // SCRUM-161: the refund email is queued in the email outbox in the same transaction, so it is sent (and
+                // The refund email is queued in the email outbox in the same transaction, so it is sent (and
                 // retried) by RefundNoticeDispatcher even if the process stops right after the commit.
                 if (!string.IsNullOrWhiteSpace(order.EmailSnapshot))
                 {

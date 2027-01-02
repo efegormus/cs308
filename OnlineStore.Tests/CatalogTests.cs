@@ -89,7 +89,7 @@ public class CatalogTests
         Assert.DoesNotContain("MySql", body, StringComparison.OrdinalIgnoreCase);
     }
 
-    // SCRUM-133 removed the old wwwroot pages; their addresses must not come back.
+    // Legacy static page URLs must stay unavailable.
     [Theory]
     [InlineData("/products.html")]
     [InlineData("/login.html")]

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Bounded load check of browsing, mock checkout and live support (SCRUM-250, requirement 18).
+"""Bounded load check of browsing, mock checkout and live support (requirement 18).
 
 It registers its own accounts, buys and cancels orders, changes the stock of three products and writes chats. Run it
-only against a disposable local server (see docs/verification/load-test.md). It is not a capacity measurement.
+only against a disposable local server (see docs/testing/load-test.md). It is not a capacity measurement.
 
 Every virtual user connects from its own loopback address (127.x.y.z), so the per-address rate limits apply to each
 user the way they would to separate customers. This needs Linux (Windows: WSL), where all of 127/8 is loopback.

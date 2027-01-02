@@ -1,11 +1,11 @@
-// KPI values that count from 0 to their value (SCRUM-124). Pure apart from the frame scheduler, which is passed in,
+// KPI values that count from 0 to their value. Pure apart from the frame scheduler, which is passed in,
 // so Node can drive it with a fake clock.
 import { formatMoney } from "./admin-format.js";
 import { MOTION, easeOutCubic } from "./motion.js";
 
 const countFormat = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 });
 
-/** A KPI value in tr-TR: "count" as a whole number, "money" as Turkish lira with kuruş ("₺1.474.000,00", SCRUM-213). */
+/** A KPI value in tr-TR: "count" as a whole number, "money" as Turkish lira with kuruş ("₺1.474.000,00"). */
 export function formatKpi(value, kind = "count") {
   return kind === "money" ? formatMoney(value) : countFormat.format(Math.round(value));
 }

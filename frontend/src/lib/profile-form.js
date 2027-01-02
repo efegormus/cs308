@@ -1,4 +1,4 @@
-// Pure helpers for the customer profile page (SCRUM-103). No DOM and no network, so Node can test them.
+// Pure helpers for the customer profile page. No DOM and no network, so Node can test them.
 // The limits are the ones in OnlineStore/Accounts/CustomerProfile.cs; the backend trims before it counts.
 import { safeReturnUrl, validateHomeAddress, validateName, validateTaxId } from "./auth-utils.js";
 
@@ -18,7 +18,7 @@ export function isProfileIncomplete(profile) {
   return !String(profile?.taxId ?? "").trim() || !String(profile?.homeAddress ?? "").trim();
 }
 
-// A new or changed tax ID must be a valid TC kimlik number, as the backend checks (SCRUM-203). The tax ID the server
+// A new or changed tax ID must be a valid TC kimlik number, as the backend checks. The tax ID the server
 // already has is kept as it is, because older and demo accounts have values that are not TC kimlik numbers and must
 // still be able to change their name or address.
 export function validateProfileTaxId(value, storedTaxId = "") {
@@ -39,7 +39,7 @@ export function validateProfile(values, storedTaxId = "") {
 
 /**
  * The PUT body: the three fields, trimmed like CustomerProfileValidation.Apply, and the version of the profile the page
- * loaded (SCRUM-204), so the server can refuse a save that would overwrite a newer one.
+ * loaded, so the server can refuse a save that would overwrite a newer one.
  */
 export function profileRequestBody(values, version) {
   const body = Object.fromEntries(PROFILE_FIELDS.map(field => [field, String(values[field] ?? "").trim()]));

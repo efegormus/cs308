@@ -21,7 +21,7 @@ public static class InvoiceDocument
 {
     private static readonly CultureInfo Format = CultureInfo.InvariantCulture;
 
-    // SCRUM-213: the invoice follows the same money and date rules as the site (frontend/src/lib/admin-format.js):
+    // The invoice follows the same money and date rules as the site (frontend/src/lib/admin-format.js):
     // "₺1.050,00" and "07.12.2026 21:03", with the time in the shop's local time (Turkey, UTC+3, no daylight saving
     // since 2016), the same time the invoice on the page shows. Dates are stored in UTC.
     private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");

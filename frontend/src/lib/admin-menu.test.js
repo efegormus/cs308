@@ -57,7 +57,7 @@ test("only the sales manager has the Returns section", () => {
   assert.equal(resolveSection("ProductManager", "returns"), null);
 });
 
-// SCRUM-243: the other manager's section shows "No access" instead of the overview.
+// The other manager's section shows "No access" instead of the overview.
 test("sectionOwner names the manager whose menu has the section", () => {
   for (const id of ["deliveries", "reviews", "stock", "catalog", "low-stock", "Catalog"]) assert.equal(sectionOwner(id), "ProductManager", id);
   for (const id of ["invoices", "pricing", "discounts", "returns"]) assert.equal(sectionOwner(id), "SalesManager", id);

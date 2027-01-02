@@ -3,8 +3,8 @@ import Button from "../ui/Button.jsx";
 import { DownloadIcon } from "./icons.jsx";
 import { useInvoiceFile } from "./useInvoiceFile.js";
 
-// Open, Print and PDF on one row of the sales manager's Invoices screen (SCRUM-86). All three fetch the file
-// first, so a missing PDF or an ended session is explained under the row (SCRUM-260). While one is loading they are
+// Open, Print and PDF on one row of the sales manager's Invoices screen. All three fetch the file
+// first, so a missing PDF or an ended session is explained under the row. While one is loading they are
 // aria-disabled, not disabled, so keyboard focus stays on the pressed button.
 export default function InvoiceActions({ invoice, onError, onDone }) {
   const { orderId, invoiceNumber } = invoice;

@@ -56,7 +56,7 @@ public class CustomerProfileTests
         Assert.Contains(field, CustomerProfileValidation.Validate(profile).Keys);
     }
 
-    // SCRUM-203: what a person submits through a form.
+    // What a person submits through a form.
     [Theory]
     [InlineData("10000000146")]
     [InlineData("11111111110")]

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-// SCRUM-182: cart, checkout and confirmation polish. Tokens only and the touch targets stay.
+// cart, checkout and confirmation polish. Tokens only and the touch targets stay.
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
 const css = name => read(`styles/${name}.css`);
 

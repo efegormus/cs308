@@ -6,7 +6,7 @@ using OnlineStore.Purchasing;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-155: sales manager pricing and discount API (service level, in-memory database).
+// Sales manager pricing and discount API (service level, in-memory database).
 public class PricingServiceTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);

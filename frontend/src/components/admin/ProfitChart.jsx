@@ -33,7 +33,7 @@ function useWidth(ref) {
   return width;
 }
 
-// Net revenue per day as a stacked area chart (SCRUM-87, redrawn in SCRUM-172; data: docs/profit-report-api.md). The
+// Net revenue per day as a stacked area chart (data: docs/api/profit-report.md). The
 // soft red band is cost, the green band on it is profit, and their top edge is net revenue. The Overview loads the
 // report and passes it in. Hover, touch or the arrow keys pick a day: the crosshair, the two points and the numbers
 // glide there in 260ms (at once with reduced motion). Every day is also in the table under the chart.
@@ -55,7 +55,7 @@ export default function ProfitChart({ report, loading, error, onRetry, period })
     [report, frame.width, frame.compact]);
   const paths = useMemo(() => scales ? stackedPaths(series, scales) : null, [scales]);
   const highlights = useMemo(() => profitHighlights(series), [report]);
-  // One or two days, or days with sales, draw one sharp spike, not a trend: say so and show the table instead (SCRUM-191).
+  // One or two days, or days with sales, draw one sharp spike, not a trend: say so and show the table instead.
   const salesDays = salesDayCount(series);
   const short = series.length > 0 && series.length < MIN_TREND_DAYS;
   const sparse = short || (salesDays > 0 && !hasTrend(series));

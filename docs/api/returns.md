@@ -62,7 +62,7 @@ cancellation), so two managers, or a double click, can never approve twice. Repe
 `alreadyDecided: true` and changes nothing; the opposite decision answers 409.
 
 Before those locks the approval share-locks the customer row (see
-[verification/concurrency.md](verification/concurrency.md)).
+[verification/concurrency.md](../testing/concurrency.md)).
 
 **Approve**, in one transaction:
 
@@ -129,7 +129,7 @@ Rejected requests remain visible. Reopening the panel refreshes the list and old
 - `ReturnPolicyTests`: the 30-day window, late delivery, quantities and the refund amount (no database).
 - `ReturnRequestMySqlTests`: the API rules on real MySQL, including the discounted price, the 30-day limit, another
   customer's order and three requests at the same time. They need `ONLINESTORE_TEST_MYSQL` (see
-  `docs/local-development.md`).
+  `docs/development/local-development.md`).
 - `ReturnDecisionMySqlTests`: approve restores stock, refunds the paid (discounted) price once and queues one refund
   email that the dispatcher sends once; two approvals at the same time refund once; reject frees the units and emails
   directly; opposite decisions are 409; a timeout is retried later and an unexpected mail failure stops without

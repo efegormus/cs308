@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router";
 import { accountMenuLinks } from "../lib/role-routes.js";
 import { initials } from "../lib/site-header.js";
 
-// The signed-in account area of the header (SCRUM-164, DESIGN.md Header > Account area): a "name pill" (initials
+// The signed-in account area of the header (DESIGN.md Header > Account area): a "name pill" (initials
 // avatar, the full name cut with "…", a chevron) that opens the account menu right under it, as one shape. The pill is
 // a disclosure button (aria-expanded); Escape closes the menu and returns the focus to it, a press outside closes it,
 // and so does tabbing out. Down arrow opens it and moves to the first entry. The ids #user-name (the pill) and #logout

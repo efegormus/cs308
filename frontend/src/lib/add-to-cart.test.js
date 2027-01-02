@@ -30,7 +30,7 @@ test("quantityToAdd lets the box be empty while the customer types", () => {
   assert.equal(quantityToAdd(undefined, 8), null);
 });
 
-test("deleting the 1 and typing 5 adds 5, not 15 (SCRUM-163)", () => {
+test("deleting the 1 and typing 5 adds 5, not 15", () => {
   // Stock 8: the box holds "1", Backspace leaves "", then the customer types "5".
   let text = "1";
   text = text.slice(0, -1);
@@ -58,7 +58,7 @@ test("settledQuantityText puts a valid amount in the box when it loses focus", (
   assert.equal(settledQuantityText(" 4 ", 8), "4");
 });
 
-// SCRUM-218: the box says what is wrong instead of only disabling the button.
+// The box says what is wrong instead of only disabling the button.
 test("quantityProblem names what is wrong with an unusable quantity", () => {
   for (const text of ["", "   ", undefined, null, "0", "-1", "-0.5", "abc", "NaN", "Infinity"])
     assert.equal(quantityProblem(text), "Enter a quantity of 1 or more.", String(text));
@@ -124,7 +124,7 @@ test("withCsrfRetry throws a second 400 and never retries other failures", async
   assert.equal(calls, 1);
 });
 
-// SCRUM-185: the − and + of the quantity pill.
+// The − and + of the quantity pill.
 test("stepQuantity moves one step from the typed amount and stays between 1 and max", () => {
   assert.equal(stepQuantity("1", 1, 5), "2");
   assert.equal(stepQuantity("5", 1, 5), "5");
@@ -147,7 +147,7 @@ test("canStep disables − at 1 and + at max", () => {
   assert.equal(canStep("", 1, 5), true);
 });
 
-test("staffShoppingNote explains that staff cannot shop and leaves guests and customers alone (SCRUM-224)", () => {
+test("staffShoppingNote explains that staff cannot shop and leaves guests and customers alone", () => {
   assert.equal(staffShoppingNote(null), null);
   assert.equal(staffShoppingNote(undefined), null);
   assert.equal(staffShoppingNote("Customer"), null);

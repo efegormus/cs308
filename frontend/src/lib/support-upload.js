@@ -1,4 +1,4 @@
-// Uploads one attachment to a support conversation (POST /api/chat/conversations/{id}/attachments, SCRUM-230).
+// Uploads one attachment to a support conversation (POST /api/chat/conversations/{id}/attachments).
 // XMLHttpRequest, not fetch, because only it reports upload progress. The same-origin cookies authorize the request and the
 // CSRF token goes in X-CSRF-TOKEN. Callers wrap it in withCsrfRetry (a 400 means the token is stale).
 import { parseMessage } from "./support-chat.js";

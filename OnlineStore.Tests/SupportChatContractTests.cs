@@ -6,7 +6,7 @@ using OnlineStore.Support;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-231: the backend contract of the agent workspace: assigned conversations, safe close, customer context.
+// The backend contract of the agent workspace: assigned conversations, safe close, customer context.
 public class SupportChatContractTests
 {
     private static StoreDbContext Db() => new(new DbContextOptionsBuilder<StoreDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);

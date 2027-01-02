@@ -1,4 +1,4 @@
-// The reviews section of the product page (SCRUM-185). Pure helpers, so Node can test them.
+// The reviews section of the product page. Pure helpers, so Node can test them.
 
 export const COMMENT_MAX = 2000;
 export const RATING_WORDS = Object.freeze(["Poor", "Fair", "Good", "Very good", "Excellent"]);

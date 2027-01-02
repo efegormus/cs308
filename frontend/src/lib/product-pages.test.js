@@ -5,7 +5,7 @@ import { fetchRemainingPages, matchesProductSearch, partialListNote } from "./pr
 // Three pages of two products: ids 1-2, 3-4, 5-6.
 const pages = { 2: { products: [{ id: 3 }, { id: 4 }], nextAfterId: 4 }, 4: { products: [{ id: 5 }, { id: 6 }], nextAfterId: null } };
 
-test("fetchRemainingPages reads every page after the cursor and ends with a null cursor (SCRUM-222)", async () => {
+test("fetchRemainingPages reads every page after the cursor and ends with a null cursor", async () => {
   const asked = [];
   const result = await fetchRemainingPages(async afterId => { asked.push(afterId); return pages[afterId]; }, 2);
   assert.deepEqual(asked, [2, 4]);

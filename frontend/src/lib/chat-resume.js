@@ -1,4 +1,4 @@
-// Remembering which conversation this tab was in, so a reload or a new page load can go back to it (SCRUM-236). Only the
+// Remembering which conversation this tab was in, so a reload or a new page load can go back to it. Only the
 // conversation number is kept, in sessionStorage (this tab only, gone when the tab closes), next to the identity it belongs to.
 // Messages and guest credentials are never stored; the server checks ownership again on every Join, History and download.
 const KEY = "siesta.support-chat";
@@ -35,7 +35,7 @@ export function clearResume(storage) {
 
 /** The conversation number stored for this identity, or null. A number stored for another identity is removed, never returned. */
 export function loadResume(storage, identity) {
-  let stored = null;
+  let stored;
   try {
     stored = JSON.parse(storage?.getItem(KEY) ?? "null");
   } catch {

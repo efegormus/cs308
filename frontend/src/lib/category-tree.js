@@ -1,4 +1,4 @@
-// The header's category menu (SCRUM-123), built from GET /api/categories. Pure, so Node can test it.
+// The header's category menu, built from GET /api/categories. Pure, so Node can test it.
 //
 // Each category may carry parentId: null for a top-level category, otherwise the id of its parent. A top-level
 // category becomes an item of the bar, and every category below it (at any depth) is listed in its panel, in the

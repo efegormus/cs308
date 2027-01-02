@@ -6,7 +6,7 @@ import { addWishlistItem, removeWishlistItem, WishlistError } from "../lib/wishl
 import { heartDisabled, heartRole, wishlistErrorText } from "../lib/wishlist-heart.js";
 import { isSaved, wishlistStore } from "../lib/wishlist-store.js";
 
-// The wishlist heart's behaviour (SCRUM-185, shared with the product card in SCRUM-184). A customer's heart starts
+// The wishlist heart's behaviour. A customer's heart starts
 // filled when the product is on the wishlist (one shared request per page, lib/wishlist-store.js) and saves or removes
 // it on a press; a save flies a copy of the heart to the header's wishlist icon, whose bubble bumps when it lands, and a
 // failed request stops the flight and shows the error. A guest's press shows the login note (`note` > 0; a new number

@@ -1,4 +1,4 @@
-/* Order status badge and step line (SCRUM-178; DESIGN.md, Order status badges). Tokens only, no fallback colors.
+/* Order status badge and step line (DESIGN.md, Order status badges). Tokens only, no fallback colors.
    The tint is 16% of the tone on the surface and the edge 55%, so the text stays --fg (high contrast in both themes);
    the tone shows in the icon and the edge. */
 .order-status-badge {

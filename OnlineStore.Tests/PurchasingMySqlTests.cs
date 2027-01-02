@@ -326,7 +326,7 @@ public class PurchasingMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFix
         var g = await SeedAsync();
         await using (var legacy = fixture.Create())
         {
-            // A legacy account (SCRUM-103): blank tax ID and no default address row.
+            // A legacy account: blank tax ID and no default address row.
             var user = await legacy.Users.Include(u => u.Addresses).SingleAsync(u => u.Id == g.Buyer.Id);
             user.TaxId = "";
             legacy.Addresses.RemoveRange(user.Addresses);

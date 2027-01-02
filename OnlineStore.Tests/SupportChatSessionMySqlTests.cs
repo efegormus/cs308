@@ -15,7 +15,7 @@ using OnlineStore.Models;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-259: what a chat connection that is already open may still do after its login ends.
+// What a chat connection that is already open may still do after its login ends.
 // The short cookie lifetime exists only in this test host; the application has no switch for it.
 [Collection("MySql")]
 public class SupportChatSessionMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixture>

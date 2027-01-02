@@ -1,6 +1,6 @@
 import { isValidProduct } from "./catalog-api.js";
 
-// Sent on window after every successful add or remove, so the header's wishlist count follows (SCRUM-196).
+// Sent on window after every successful add or remove, so the header's wishlist count follows.
 export const WISHLIST_CHANGED_EVENT = "wishlist-changed";
 
 export class WishlistError extends Error {

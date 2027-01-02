@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the admin panel (SCRUM-124) at /manage in a real browser against a disposable local server.
+"""Check the admin panel at /manage in a real browser against a disposable local server.
 
 It registers a customer, a product manager and a sales manager, gives the managers their roles with the trusted
 operator command (no HTTP route sets roles), then checks each role's menu, the sections, the skeleton while loading,
@@ -21,7 +21,7 @@ from playwright.sync_api import Error as PlaywrightError, expect, sync_playwrigh
 
 PM_MENU = ["Overview", "Deliveries", "Reviews", "Stock", "Catalog"]
 SM_MENU = ["Overview", "Invoices", "Pricing", "Discounts", "Returns"]
-# Controlled moderation UI cases (SCRUM-141) use a small route-mocked queue, 3 to a page.
+# Controlled moderation UI cases use a small route-mocked queue, 3 to a page.
 # verify_purchasing_browser.py separately exercises real customer submissions and decisions against MySQL.
 def moderation_comment(id, product, author, rating, body):
     return {"id": id, "productId": id - 900000, "productName": product, "authorName": author, "rating": rating,
@@ -111,7 +111,7 @@ def verify(url, assembly, executable=None):
                 expect(page.locator(".admin-shell")).to_have_count(0)
             print("PASS: a customer gets the role message on /manage and its sections")
 
-            # The moderation API itself (SCRUM-81): guests get 401, other roles 403, the product manager 200.
+            # The moderation API itself: guests get 401, other roles 403, the product manager 200.
             comments = url + "/api/product-management/comments?status=Pending&afterId=0"
             guest = browser.new_context()
             assert guest.request.get(comments).status == 401, "a guest reached the moderation list"
@@ -159,7 +159,7 @@ def verify(url, assembly, executable=None):
                 expect(page.locator(".ui-table-frame").first).to_be_visible()
                 expect(page.locator(".ui-table-frame--loading")).to_have_count(0)
                 no_sideways_scroll(page, path)
-            # SCRUM-243: the other manager's section says No access instead of opening the overview.
+            # The other manager's section says No access instead of opening the overview.
             page.goto(url + "/manage/invoices")
             expect(page).to_have_url(url + "/manage/invoices")
             expect(page.get_by_role("heading", level=1, name="No access")).to_be_visible()
@@ -167,7 +167,7 @@ def verify(url, assembly, executable=None):
             expect(page.locator(".admin-nav")).to_have_count(0)
             print("PASS: product manager sections load, the menu marks the current one, and a sales section says No access")
 
-            # SCRUM-173: compact delivery actions keep the existing versioned API contract.
+            # Compact delivery actions keep the existing versioned API contract.
             delivery = {"id": 900177, "orderId": 900177, "customerId": 1,
                         "address": "Demo delivery address", "status": "Processing", "paymentStatus": "Confirmed",
                         "createdAt": "2026-12-01T10:00:00Z", "deliveredAt": None, "version": "1",
@@ -194,7 +194,7 @@ def verify(url, assembly, executable=None):
             page.goto(url + "/manage/deliveries")
             shipping = page.get_by_role("button", name="Mark in transit", exact=True)
             shipping.click()
-            # SCRUM-222: a 409 reloads the list at once and says why; the step is not sent again.
+            # A 409 reloads the list at once and says why; the step is not sent again.
             expect(page.get_by_text("This delivery changed somewhere else. The list was refreshed.")).to_be_visible()
             expect(shipping).to_be_enabled()
             assert len(delivery_posts) == 1 and "SECRET" not in page.content()
@@ -208,7 +208,7 @@ def verify(url, assembly, executable=None):
             assert len(delivery_posts) == 3
             page.reload()
             expect(page.get_by_text("Complete", exact=True)).to_be_visible()
-            # SCRUM-232: the row's invoice buttons use the product manager's PDF address of its order. A PDF opens
+            # The row's invoice buttons use the product manager's PDF address of its order. A PDF opens
             # in a new tab (View) or downloads with the invoice number (Download); a missing invoice is explained
             # on the row, the tab is closed again, and the delivery is not touched.
             invoice_calls = []
@@ -256,7 +256,7 @@ def verify(url, assembly, executable=None):
             page.unroute("**/api/product-management/deliveries/900177/status")
             print("PASS: compact delivery actions refresh and explain after 409, send once on double click, and remove terminal actions")
 
-            # Review moderation (SCRUM-141) against a mocked queue: list pages, approve, reject, 409, empty queue.
+            # Review moderation against a mocked queue: list pages, approve, reject, 409, empty queue.
             queue = {review["id"]: dict(review) for review in REVIEWS}
             decisions = []
 
@@ -410,7 +410,7 @@ def verify(url, assembly, executable=None):
             expect(page.get_by_role("heading", level=1, name="Overview")).to_be_visible()
             print("PASS: sales manager menu, final KPI values at once with reduced motion, invoices, pricing and discounts")
 
-            # SCRUM-172: the period chips write ?days= (the default 30 leaves the URL clean) and load that period.
+            # The period chips write ?days= (the default 30 leaves the URL clean) and load that period.
             chips = page.get_by_role("group", name="Period")
             expect(chips.get_by_role("button", name="30 days")).to_have_attribute("aria-pressed", "true")
             with page.expect_response(lambda response: "/api/sales/dashboard?" in response.url and response.status == 200):
@@ -422,7 +422,7 @@ def verify(url, assembly, executable=None):
             expect(page).to_have_url(url + "/manage")
             print("PASS: the Overview's period chips set ?days=7 and go back to /manage for the default 30 days")
 
-            # SCRUM-223: invalid drafts cannot leave an unrelated list/total visible; paging can reach the last page.
+            # Invalid drafts cannot leave an unrelated list/total visible; paging can reach the last page.
             invoice_pages = []
             def invoice_page(route):
                 query = parse_qs(urlparse(route.request.url).query)
@@ -529,7 +529,7 @@ def verify(url, assembly, executable=None):
             page.unroute(discounts_pattern, discounts_route)
             print("PASS: cancelling a discount asks first, Escape keeps it, and a confirmed cancel moves it to the history")
 
-            # Returns (SCRUM-239), against a route-mocked queue so nothing is refunded for real: Approve opens a receipt
+            # Returns, against a route-mocked queue so nothing is refunded for real: Approve opens a receipt
             # confirmation, Cancel and Escape send nothing, confirm stays locked until the box is ticked and while the
             # request is on its way, one POST is sent, and a 409 shows a safe message and reloads instead of resending.
             queued = {"id": 990041, "orderId": 990141, "productId": 3, "productName": "Return check product",
@@ -613,7 +613,7 @@ def verify(url, assembly, executable=None):
             page.unroute(returns_pattern, returns_route)
             print("PASS: a 409 on approval shows a safe message and reloads the queue without sending again")
 
-            # SCRUM-245: when a list cannot be read, the page shows the error and its retry button, never an empty state
+            # When a list cannot be read, the page shows the error and its retry button, never an empty state
             # that would claim there is nothing to show.
             failing = re.compile(r"/api/sales/(returns|products)")
             fail_read = lambda route: route.fulfill(status=500, json={"title": "Server error"})

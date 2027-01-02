@@ -5,7 +5,7 @@ using OnlineStore.Models;
 
 namespace OnlineStore.Pricing;
 
-// SCRUM-85 / SCRUM-233: when a discount is created, every active customer who has a discounted product on their
+// When a discount is created, every active customer who has a discounted product on their
 // wishlist gets an in-app Notification per product and one email per customer listing those products.
 // The in-app notifications and the customer's email task (a "WishlistDiscount" row of the email outbox) are stored in
 // one transaction, so a committed notification can never lose its email. Sending is done later and retried by

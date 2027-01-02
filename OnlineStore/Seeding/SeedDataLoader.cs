@@ -133,7 +133,7 @@ public static class SeedDataLoader
     // specifications (their ID stays, so orders, ratings and comments keep pointing at them; order items keep
     // their own purchase-time name and price), and old demo products (RetiredSkuPrefix) not in the seed are hidden.
     // Only the updated products' old ProductImage and ProductAttributeValue rows are replaced. Distributors with a
-    // generated name get their real name (SCRUM-261); names a manager entered stay as they are.
+    // generated name get their real name; names a manager entered stay as they are.
     public static async Task<SyncPlan> SyncAsync(
         StoreDbContext db, SeedCatalog catalog, CancellationToken cancellationToken = default)
     {

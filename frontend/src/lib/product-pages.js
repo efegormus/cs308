@@ -1,4 +1,4 @@
-// SCRUM-222: the product manager's lists come 50 products a page (GET /api/manage/products?afterId=). A filter or a
+// The product manager's lists come 50 products a page (GET /api/manage/products?afterId=). A filter or a
 // search only sees the pages already loaded, so "Low stock only" and the search box load the rest first. Pure, so Node
 // can test it with a fake fetchPage.
 

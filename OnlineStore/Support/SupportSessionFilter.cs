@@ -5,7 +5,7 @@ using OnlineStore.Data;
 
 namespace OnlineStore.Support;
 
-// SCRUM-259: a socket keeps the identity it connected with, and the cookie is only validated on HTTP requests. So a
+// A socket keeps the identity it connected with, and the cookie is only validated on HTTP requests. So a
 // signed-in connection is checked again on every call, and on a timer because pushed messages need no call. The server
 // closes the connection once the login is no longer valid (sign-out, deactivation, role or password change).
 // Expiry is closed by CloseOnAuthenticationExpiration (ChatEndpoints). Guests have no account to check.

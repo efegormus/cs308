@@ -7,7 +7,7 @@ import { activeRootId, buildCategoryTree } from "../lib/category-tree.js";
 import { formatPrice, safeImageUrl } from "../lib/product-display.js";
 import { listIndexAfterKey } from "../lib/site-header.js";
 
-// A category link filters /products to that category (SCRUM-165); it no longer scrolls to a section.
+// A category link filters /products to that category; it no longer scrolls to a section.
 const categoryHref = id => categoryProductsPath(id);
 
 // The category /products is filtered to, or null on any other page.
@@ -21,7 +21,7 @@ const HOVER_DELAY = 150;
 // Moving through the list with the keyboard waits this long before asking for the featured product.
 const FEATURED_DELAY = 200;
 
-// The "Categories" button of the header and its panel (SCRUM-164, DESIGN.md Header > Categories panel). The categories
+// The "Categories" button of the header and its panel (DESIGN.md Header > Categories panel). The categories
 // come from GET /api/categories (the request the product pages share). The panel lists every top-level category on the
 // left; the active one shows its links ("All <category>" and its subcategories) and, when the catalog has one, its best
 // seller. The button is a disclosure: aria-expanded and aria-controls; Escape or a click on the scrim closes the panel

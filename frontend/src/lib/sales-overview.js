@@ -1,4 +1,4 @@
-// Logic of the sales manager's Overview (SCRUM-172). Pure, so Node can test it.
+// Logic of the sales manager's Overview. Pure, so Node can test it.
 import { dayKey, formatDay, plural } from "./admin-format.js";
 import { monotonePath, profitPeriod } from "./profit-report.js";
 
@@ -93,7 +93,7 @@ export function periodLabel({ preset, days, first, last }) {
 export function percentChange(current, previous) {
   if (!Number.isFinite(current) || !Number.isFinite(previous) || previous < 0) return null;
   if (previous === 0) return current > 0 ? { kind: "new" } : null;
-  // A base under 5% of the current value is too sparse for a useful comparison (SCRUM-223).
+  // A base under 5% of the current value is too sparse for a useful comparison.
   if (current > 0 && previous / current < 0.05) return { kind: "new", sparse: true };
   const percent = Math.round((Math.abs(current - previous) / previous) * 100);
   if (percent === 0) return { kind: "flat", percent: 0 };

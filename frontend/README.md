@@ -11,7 +11,7 @@ npm run dev
 
 The dev server is at http://localhost:5173. It forwards `/api` requests and `/hubs` WebSockets to ASP.NET on
 http://localhost:5200, so start the backend first. See
-[local development](../docs/local-development.md).
+[local development](../docs/development/local-development.md).
 
 ## Build and test
 
@@ -67,7 +67,7 @@ For reusable loading, retry and error handling, see [shared request states](requ
 Global styles are imported in [main.jsx](src/main.jsx). Extend the shared tokens in
 [design-system.css](src/styles/design-system.css) and scope new selectors to the relevant page.
 [Header styles](src/styles/site-header.css), [account forms](src/styles/auth.css) and
-[layout](src/styles/layout.css) live separately. See the [UI guide](../docs/ui-design.md).
+[layout](src/styles/layout.css) live separately. See the [UI guide](../docs/design/README.md).
 
 ## Sessions and purchasing
 
@@ -79,4 +79,4 @@ The customer flow goes from `/cart` to `/checkout`, `/order-confirmation?orderId
 Retry metadata is scoped to the signed-in customer and excludes card input.
 Product managers handle delivery changes in `/manage/deliveries`. Older `/deliveries` bookmarks redirect there.
 
-See [React hosting](../docs/react-hosting.md) for production builds, deep links and publishing.
+See [React hosting](../docs/development/react-hosting.md) for production builds, deep links and publishing.

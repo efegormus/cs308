@@ -83,7 +83,6 @@ test("unsafe or invalid category identifiers are rejected", async () => {
   for(const id of [0,-1,1.5,Number.MAX_SAFE_INTEGER+1,"99",null]) assert.throws(()=>categoryProductsPath(id),RangeError);
 });
 
-// --- SCRUM-165 ---
 
 test("In stock only is the inStock=1 URL value, counts as a filter and is cleared with the others", () => {
   assert.equal(catalogFiltersFromSearchParams(new URLSearchParams("inStock=1")).inStock, "1");
@@ -138,7 +137,7 @@ test("a submitted search opens a fresh /products search, and an empty one opens 
   assert.equal(new URL(searchSubmitPath("y".repeat(150)), "https://store.example").searchParams.get("search").length, MAX_SEARCH_LENGTH);
 });
 
-// --- SCRUM-202: prices typed into the address ---
+// --- prices typed into the address ---
 
 test("a price in the address that the Min and Max boxes would refuse is ignored", () => {
   assert.deepEqual(priceBoundsFromUrl("-1", ""), { minPrice: "", maxPrice: "" });
@@ -182,7 +181,7 @@ test("a brand in the address must be a whole number of 1 or more, otherwise it i
   assert.equal(brandIdFromUrl(" 17 "), "17");
 });
 
-// --- SCRUM-216: a search word typed into the address ---
+// --- a search word typed into the address ---
 
 test("a search word in the address is trimmed and cut at 100 characters, like the header search", () => {
   assert.equal(searchFromUrl("iphone"), "iphone");

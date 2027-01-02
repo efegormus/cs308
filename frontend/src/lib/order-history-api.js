@@ -1,4 +1,4 @@
-// The order history client (SCRUM-76): GET /api/customer/orders, newest first, 20 per page.
+// The order history client: GET /api/customer/orders, newest first, 20 per page.
 // A response is checked before it is shown; nothing from an error body is forwarded.
 import { isReturnItem } from "./return-request.js";
 
@@ -17,7 +17,7 @@ export function isOrderSummary(value) {
     && (value.reviewItems == null || Array.isArray(value.reviewItems) && value.reviewItems.length <= 100
       && value.reviewItems.every(i => id(i?.productId) && typeof i.name === "string"
         && typeof i.canRate === "boolean" && typeof i.canComment === "boolean"))
-    // SCRUM-89: return details are optional, so an older server answer still passes.
+    // Return details are optional, so an older server answer still passes.
     && (value.returnDeadline == null || instant(value.returnDeadline))
     && (value.canReturn == null || typeof value.canReturn === "boolean")
     && (value.returnItems == null || Array.isArray(value.returnItems) && value.returnItems.length <= 100

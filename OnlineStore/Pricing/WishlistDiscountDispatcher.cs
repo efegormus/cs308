@@ -5,7 +5,7 @@ using OnlineStore.Models;
 
 namespace OnlineStore.Pricing;
 
-// SCRUM-233: sends the "WishlistDiscount" rows of the email outbox (EmailOutbox), one per customer and discount.
+// Sends the "WishlistDiscount" rows of the email outbox (EmailOutbox), one per customer and discount.
 // The row is stored together with the in-app notifications (WishlistDiscountNotifier), so an SMTP failure or a restart
 // never loses the intent to send. It uses the same lease, row lock and back-off rules as RefundNoticeDispatcher, and
 // stops after MaxAttempts so a dead mailbox is not retried forever.

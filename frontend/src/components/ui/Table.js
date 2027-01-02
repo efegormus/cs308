@@ -1,9 +1,9 @@
-// Data table (SCRUM-124). Plain JavaScript React elements, like RequestStates.js, so Node can render and test it; for the
-// same reason it does not import its stylesheet: a page that uses it imports "./ui/Table.css" (see docs/ui-design.md).
+// Data table. Plain JavaScript React elements, like RequestStates.js, so Node can render and test it; for the
+// same reason it does not import its stylesheet: a page that uses it imports "./ui/Table.css" (see docs/design/README.md).
 //
 // columns: [{ key, header, render?(row), rowHeader?, align?: "end" }]. A column with rowHeader renders <th scope="row">.
 // While loading it shows skeleton rows inside a role="status" box named by loadingLabel; with no rows it shows emptyText
-// in a role="status" box. With failed set (the read behind it failed, SCRUM-245) and no rows it renders nothing, so the
+// in a role="status" box. With failed set (the read behind it failed) and no rows it renders nothing, so the
 // page's error message is not followed by an empty state that would say there is no data. On a narrow screen the table
 // scrolls sideways inside its frame, never the page.
 import { createElement as h } from "react";

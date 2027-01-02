@@ -1,4 +1,4 @@
-// The React version of window.StoreAuth from wwwroot/js/auth.js. The API contract is in docs/authentication.md.
+// The React version of window.StoreAuth from wwwroot/js/auth.js. The API contract is in docs/api/authentication.md.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { fetchCurrentAccount, runHooks } from "../lib/auth-utils.js";
 import { mergeGuestCart } from "../lib/purchase-api.js";
@@ -29,7 +29,7 @@ async function postLogout(token) {
 
 export function AuthProvider({ children }) {
   const [account, setAccount] = useState(null);
-  const [sessionEnded, setSessionEnded] = useState(false); // True once a private request found the session over (SCRUM-220).
+  const [sessionEnded, setSessionEnded] = useState(false); // True once a private request found the session over.
   const [authReady, setAuthReady] = useState(false); // True after the first /me check, whatever its result.
   const tokenRequest = useRef(null);
   const loginHooks = useRef([]);
@@ -116,7 +116,7 @@ export function AuthProvider({ children }) {
     void refreshCsrf();
   }, [refreshCsrf]);
 
-  // After the customer saves a new name on /profile (SCRUM-103), so the header shows it without a reload.
+  // After the customer saves a new name on /profile, so the header shows it without a reload.
   // Only the name of the same account changes; the server stays the source of the role and the email.
   const renameAccount = useCallback((id, name) => {
     if (typeof name !== "string" || !name) return;

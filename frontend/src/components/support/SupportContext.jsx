@@ -1,4 +1,4 @@
-// The customer's context beside the chat (SCRUM-237): profile, cart, recent orders with delivery status and wishlist,
+// The customer's context beside the chat: profile, cart, recent orders with delivery status and wishlist,
 // from CustomerContext. A guest has no account data, and the page says so instead of showing empty lists. The parent keys
 // this component by conversation id and drops the data on a change, so one customer's data never shows for another.
 import { formatMoney } from "../../lib/admin-format.js";

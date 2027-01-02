@@ -12,7 +12,7 @@ using OnlineStore.Models;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-50 (search) and SCRUM-51 (sorting) on GET /api/products.
+// Search and sorting on GET /api/products.
 public class ProductSearchSortTests
 {
     private static Category[] SampleCatalog() => new[]
@@ -161,7 +161,7 @@ public class ProductSearchSortTests
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 
-    // SCRUM-65: cases the first search and sort tests left out.
+    // Cases the first search and sort tests left out.
 
     [Theory]
     [InlineData("kirmizi")]

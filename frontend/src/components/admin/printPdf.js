@@ -1,5 +1,4 @@
-// Prints a fetched PDF from a hidden frame, so the manager gets the print dialog without leaving the list (SCRUM-86,
-// SCRUM-260). The frame shows a blob: address, which the page's policy allows with frame-src blob: (SecurityHeaders.cs);
+// Prints a fetched PDF from a hidden frame, so the manager gets the print dialog without leaving the list. The frame shows a blob: address, which the page's policy allows with frame-src blob: (SecurityHeaders.cs);
 // the API's own address can never be framed (frame-ancestors 'none').
 const LOAD_LIMIT_MS = 10000;
 const KEEP_MS = 60000; // For a browser that never says the dialog closed.

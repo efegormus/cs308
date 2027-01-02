@@ -1,4 +1,4 @@
-// Motion constants of the product page (SCRUM-185); the product card will use the flights too (SCRUM-184).
+// Motion constants of the product page; the product card will use the flights too.
 // Components read the timings from here, and ProductDetail puts them on its root as CSS custom properties
 // (productMotionVars), so no duration is written twice. prefers-reduced-motion: reduce turns all of it off.
 

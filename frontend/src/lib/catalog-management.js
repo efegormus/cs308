@@ -1,4 +1,4 @@
-// Logic of the product manager's Catalog screen (SCRUM-77; API: docs/catalog-management.md). Pure, so Node can test it.
+// Logic of the product manager's Catalog screen (API: docs/api/catalog-management.md). Pure, so Node can test it.
 // The checks below match the server's, so most mistakes are caught before the request. The server checks everything again.
 
 export const LIMITS = Object.freeze({
@@ -31,7 +31,7 @@ export function parsePrice(text) {
 }
 
 /**
- * SCRUM-224: what the catalog table shows in the Price column. The sales manager sets prices (course project, item 11),
+ * what the catalog table shows in the Price column. The sales manager sets prices (course project, item 11),
  * so the product manager may save a product with price 0; customers see it only after the sales manager prices it.
  */
 export function catalogPriceLabel(price, format) {
@@ -60,8 +60,8 @@ const REQUIRED_TEXT = [
 
 /**
  * Turns the form into the request body, or the errors to show under the fields. The stock count is sent when a product
- * is created and never when it is edited (the server has no such field there; stock has its own screen, SCRUM-78).
- * So is the optional cost (SCRUM-249): an empty field is left out, so the 50% default applies, while 0 is a real cost.
+ * is created and never when it is edited (the server has no such field there; stock has its own screen).
+ * So is the optional cost: an empty field is left out, so the 50% default applies, while 0 is a real cost.
  */
 export function buildProductRequest(form, { editing = false, isActive = true } = {}) {
   const errors = {};
@@ -107,7 +107,7 @@ export function buildCategoryRequest({ name, description, parentId }, { editing 
 }
 
 /**
- * The sentence for a failed request. Nothing from the server's error body is shown. SCRUM-222: a category 409 means a
+ * The sentence for a failed request. Nothing from the server's error body is shown. a category 409 means a
  * taken name when saving and products or subcategories left inside when deleting, so operation tells them apart.
  */
 export function catalogFailureMessage(error, subject = "item", operation = "save") {

@@ -2,7 +2,7 @@ using OnlineStore.Models;
 
 namespace OnlineStore.Returns;
 
-// SCRUM-89, course requirement 16: a customer may return delivered products within 30 days of the purchase.
+// Course requirement 16 — a customer may return delivered products within 30 days of the purchase.
 // Pure rules, so they are unit tested without a database. ReturnService applies them under row locks.
 public static class ReturnPolicy
 {

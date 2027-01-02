@@ -9,7 +9,7 @@ access review, not a claim of a penetration test or a cryptographic security pro
 | Mock card | PAN/CVV are transient request input; Payments stores brand and last four digits, amount/status and provider reference | Real checkout, physical column audit and persisted last-four assertion; no input object serialized/logged |
 | Account identifiers | Email/tax/address converters use existing AES-GCM protection; email lookup uses a separate blind index; keys live outside MySQL/Git | DatabaseSchemaMySqlTests and purchasing MySQL raw-column and profile tests |
 | Customer invoice | Owner-scoped order check, another customer gets 404; guest 401; SalesManager and ProductManager have explicit own staff routes | Existing InvoiceMySqlTests/DeliveryInvoiceApiTests plus sensitive-response regression |
-| Support files | Owner/assigned-agent checks on every download, private no-store, safe content disposition and missing-file 404 | Existing ChatAttachmentMySqlTests and [support browser checks](../verification/live-support.md) |
+| Support files | Owner/assigned-agent checks on every download, private no-store, safe content disposition and missing-file 404 | Existing ChatAttachmentMySqlTests and [support browser checks](../testing/live-support.md) |
 | API/log output | Account/receipt DTOs, safe failures and default EF parameter redaction; MockCard.ToString is redacted | New real login/checkout/profile/public-products/forbidden-invoice run captures application logs and rejects password, password hash and full PAN |
 
 ## Findings fixed

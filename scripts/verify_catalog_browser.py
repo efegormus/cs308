@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Focused SCRUM-54 verification, updated for the SCRUM-165 All products page (sidebar and category sections):
+"""Verify the All products page (sidebar and category sections):
 real API/MySQL first, then controlled UI failure cases."""
 import argparse
 import math
@@ -116,7 +116,7 @@ def status_text(product_count, section_count):
 
 
 def product_page_proof(browser, base_url, product, expect):
-    """SCRUM-185: the product page as a guest. The detail and reviews are the real API's, except that the product gets
+    """the product page as a guest. The detail and reviews are the real API's, except that the product gets
     four pictures and a stock of 2 (route), so the gallery and the quantity limits are always there to check."""
     context = browser.new_context(viewport={"width": 1440, "height": 1000})
     page = context.new_page()
@@ -138,7 +138,7 @@ def product_page_proof(browser, base_url, product, expect):
     try:
         page.goto(base_url + f'/product?id={product["id"]}')
         expect(page.locator(".product-detail h1")).to_have_text(product["name"])
-        # Gallery: SCRUM-197's thumbnails in one row of four; a thumbnail shows its picture and is pressed.
+        # Gallery: thumbnails in one row of four; a thumbnail shows its picture and is pressed.
         thumbs = page.locator(".product-thumb")
         expect(thumbs).to_have_count(4)
         assert len(set(thumbs.evaluate_all("els => els.map(e => Math.round(e.getBoundingClientRect().top))"))) == 1
@@ -151,7 +151,7 @@ def product_page_proof(browser, base_url, product, expect):
         assert page.locator(".product-gallery").evaluate("e => getComputedStyle(e).position") == "sticky"
         expect(page.locator(".product-glance-label")).to_have_text(["Model", "Warranty", "Availability", "Brand"])
         expect(page.locator(".product-specs")).to_contain_text("Product ID")
-        # Quantity pill: − off at 1, + off at the stock (2); the number box still takes typing (SCRUM-163).
+        # Quantity pill: − off at 1, + off at the stock (2); the number box still takes typing.
         minus = page.get_by_role("button", name="Decrease quantity", exact=True)
         plus = page.get_by_role("button", name="Increase quantity", exact=True)
         quantity = page.get_by_role("spinbutton", name="Quantity", exact=True)
@@ -216,7 +216,7 @@ def product_page_proof(browser, base_url, product, expect):
           "rating summary, cart flight and bump (none on failure or with reduced motion), phone layout")
 
 
-# SCRUM-184: records every view transition: which elements carry a product-image name at that moment, whether
+# Records every view transition: which elements carry a product-image name at that moment, whether
 # html.product-transition is set, and whether the browser ran it ("ok") or skipped it (the error's name).
 TRANSITION_SPY = """
 window.__transitions = [];
@@ -237,7 +237,7 @@ if (start) Document.prototype.startViewTransition = function (update) {
 
 
 def card_proof(browser, base_url, expect):
-    """SCRUM-184: the product card as a guest. The heart on the picture shows the login note and asks nothing; Add to
+    """the product card as a guest. The heart on the picture shows the login note and asks nothing; Add to
     cart flies the picture to the cart; a plain click on a card's title moves to the product page with a view
     transition in which only the clicked card's picture carries the name, the page opens at the top and its items rise
     in; reduced motion and a page opened from its URL get none of it."""
@@ -387,8 +387,8 @@ def verify(base_url, executable=None, expect_seeded=False):
         own = {category_id: [p for p in products if p["categoryId"] == category_id] for category_id in ordered}
         with_products = [category_id for category_id in ordered if own[category_id]]
 
-        # The home page's Tablets category card (SCRUM-143) opens the page filtered to Tablets and its subcategories
-        # (SCRUM-165: the page loads every match in pages of 100 and groups them itself).
+        # The home page's Tablets category card opens the page filtered to Tablets and its subcategories
+        # (the page loads every match in pages of 100 and groups them itself).
         page.goto(base_url)
         tablets = next((category for category in categories if category["name"] == "Tablets"), None)
         if tablets:
@@ -565,7 +565,7 @@ def verify(base_url, executable=None, expect_seeded=False):
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         page.set_viewport_size({"width": 1440, "height": 1000})
 
-        # Search through the header (SCRUM-165): typing changes nothing, Enter or the button submits, × clears. The heading
+        # Search through the header: typing changes nothing, Enter or the button submits, × clears. The heading
         # is the bold quoted query and "search results", the line under it "N results", and the breadcrumb ends with the
         # query. The sidebar counts the matches and hides categories without one.
         search_box = page.locator("#site-search")
@@ -642,7 +642,7 @@ def verify(base_url, executable=None, expect_seeded=False):
             expect(page.get_by_role("button", name="Out of stock", exact=True)).to_be_disabled()
         print("PASS: search on submit only (Enter or button, never while typing), × clears, results heading, counts, "
               "no results, Ctrl+K and hint kept, out-of-stock products found but not addable")
-        # SCRUM-266: typing in the header search must not move a scrolled page (the header's scroll padding used to scroll
+        # Typing in the header search must not move a scrolled page (the header's scroll padding used to scroll
         # the page up by about 50 px with every letter). Real key presses, a wide and a narrow window.
         for width, height in ((1440, 1000), (375, 812)):
             page.set_viewport_size({"width": width, "height": height})
@@ -689,7 +689,7 @@ def verify(base_url, executable=None, expect_seeded=False):
         expect(page.locator(".price").first).to_contain_text("43.000,50")
         expect(page.locator(".image-placeholder")).to_have_count(3)
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-        # Empty categories are omitted from normal browsing (SCRUM-190). A saved/direct
+        # Empty categories are omitted from normal browsing. A saved/direct
         # URL still opens that category and keeps its selected navigation context.
         empty_category = page.locator(".catalog-sidebar").get_by_role("link", name=re.compile(r"^Tablets\s*0$"))
         expect(empty_category).to_have_count(0)

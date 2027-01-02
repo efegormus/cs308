@@ -1,5 +1,5 @@
-// The state of the customer's support chat (SCRUM-228). It lives in the Layout, which stays mounted while the customer
-// moves between pages, so the open conversation and its connection are kept. Contract: docs/support-chat.md.
+// The state of the customer's support chat. It lives in the Layout, which stays mounted while the customer
+// moves between pages, so the open conversation and its connection are kept. Contract: docs/api/support-chat.md.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { createChatClient, startConversation } from "../lib/chat-api.js";

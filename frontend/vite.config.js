@@ -9,7 +9,7 @@ export default defineConfig({
     proxy: {
       "/api": "http://localhost:5200",
       // The support chat (SignalR) keeps a WebSocket open to the same backend.
-      "/hubs": { target: "http://localhost:5200", ws: true }
-    }
-  }
+      "/hubs": { target: "http://localhost:5200", ws: true },
+    },
+  },
 });

@@ -3,7 +3,7 @@ const id = value => Number.isSafeInteger(value) && value > 0;
 const STAR_KEYS = ["1", "2", "3", "4", "5"];
 const count = value => Number.isSafeInteger(value) && value >= 0;
 
-// SCRUM-195: the ratings per star, { "1": n, …, "5": n }. A missing key, or a missing object (an older server),
+// The ratings per star, { "1": n, …, "5": n }. A missing key, or a missing object (an older server),
 // counts as 0. A present count must be a non-negative integer.
 export function ratingDistribution(value) {
   return Object.fromEntries(STAR_KEYS.map(key => [key, count(value?.[key]) ? value[key] : 0]));

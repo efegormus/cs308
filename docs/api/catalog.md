@@ -1,7 +1,7 @@
 # Product catalog API contract
 
 The React storefront reads public catalog DTOs from ASP.NET Core.
-See [catalog integration](catalog-integration.md) for client behavior and verification.
+See [catalog integration](../testing/catalog-integration.md) for client behavior and verification.
 
 ## 1. Conventions
 
@@ -256,7 +256,7 @@ Errors: `503`.
 The public API uses numeric product and category IDs. MySQL stores them as unsigned BIGINT values.
 Category slugs are unique in storage. Sibling names must be unique under the same parent.
 A product references its distributor, and its primary photo supplies `imageUrl`. The server omits inactive
-and unpriced listings and keeps SKU and unit cost private. See the [data dictionary](database/data-dictionary.md)
+and unpriced listings and keeps SKU and unit cost private. See the [data dictionary](../database/data-dictionary.md)
 for physical types and constraints.
 
 ## 5. Detail and search contracts
@@ -321,7 +321,7 @@ products are not returned and cannot be added.
 
 ### 5.5 `GET /api/products/{id}/reviews`
 
-Public, no account needed. The full review rules are in `docs/reviews.md`; this section lists the response.
+Public, no account needed. The full review rules are in `docs/api/reviews.md`; this section lists the response.
 
 | Field | Type | Notes |
 | --- | --- | --- |

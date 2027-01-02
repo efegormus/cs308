@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the customer profile page (SCRUM-103) at /profile in a real browser against a disposable local server.
+"""Check the customer profile page at /profile in a real browser against a disposable local server.
 
 It registers one customer and logs in once (2 of the shared 10-a-minute login/register attempts), then checks the
 guest redirect, the loading and error states, field validation, a real save, the incomplete-profile note, the

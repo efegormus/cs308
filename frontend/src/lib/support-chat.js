@@ -1,4 +1,4 @@
-// Pure helpers for the support agent workspace (SCRUM-229, SCRUM-237). The server contract is docs/support-chat.md.
+// Pure helpers for the support agent workspace. The server contract is docs/api/support-chat.md.
 // No fetching and no React here, so the Node test runner covers all of it. Nothing from the server is trusted
 // beyond its documented shape, and message text is only ever rendered as text, never as HTML.
 
@@ -36,7 +36,7 @@ export function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-/** The download URL is built from ids only; storage keys and paths never reach the browser (SCRUM-238). */
+/** The download URL is built from ids only; storage keys and paths never reach the browser. */
 export function attachmentUrl(conversationId, attachmentId, { inline = false } = {}) {
   if (!Number.isSafeInteger(conversationId) || !Number.isSafeInteger(attachmentId)) return null;
   return `/api/chat/conversations/${conversationId}/attachments/${attachmentId}${inline ? "?inline=true" : ""}`;
@@ -63,7 +63,7 @@ const optionalText = value => (typeof value === "string" && value !== "" ? value
 
 /**
  * A conversation row, or null. The queue and the events send ChatView (id, status, agentId, createdAt, closedAt); the
- * agent's own list (Assigned, SCRUM-231) also has claimedAt, isGuest, customerName and lastMessageAt.
+ * agent's own list (Assigned) also has claimedAt, isGuest, customerName and lastMessageAt.
  */
 export function parseChat(raw) {
   if (!isId(raw?.id) || typeof raw.status !== "string") return null;
@@ -119,7 +119,7 @@ export function missedChats(seen, chats, openId) {
 }
 
 /**
- * The customer context for the side panel (SCRUM-237), as CustomerContext sends it (SCRUM-231): customerId, name, email,
+ * The customer context for the side panel, as CustomerContext sends it: customerId, name, email,
  * cart, orders (with deliveryStatus) and wishlist. Only these parts are kept. A guest has customerId null and no data.
  */
 export function parseContext(raw) {

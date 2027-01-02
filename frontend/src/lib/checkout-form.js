@@ -1,4 +1,4 @@
-// Field-level checks for the mock payment form, in English, matching what MockPaymentGateway accepts (SCRUM-206).
+// Field-level checks for the mock payment form, in English, matching what MockPaymentGateway accepts.
 // The form uses noValidate so these messages appear next to the fields instead of the browser's own bubbles.
 
 /** Luhn checksum, the same test the payment gateway applies to the card number. */

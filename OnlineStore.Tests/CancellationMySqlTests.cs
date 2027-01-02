@@ -4,7 +4,7 @@ using OnlineStore.Purchasing;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-157: a customer cancels an order only while it is Processing, and the stock goes back exactly once.
+// A customer cancels an order only while it is Processing, and the stock goes back exactly once.
 [Collection("MySql")]
 public class CancellationMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixture>
 {
@@ -86,7 +86,7 @@ public class CancellationMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlF
         Assert.Equal(OrderStatus.Cancelled, order.Status);
         Assert.NotNull(order.CancelledAt);
         Assert.Equal(OrderStatus.Cancelled, (await check.Deliveries.SingleAsync()).Status);
-        // SCRUM-209: the order shows Refunded; the payment row stays Confirmed so revenue = payments - refunds still holds.
+        // The order shows Refunded; the payment row stays Confirmed so revenue = payments - refunds still holds.
         Assert.Equal(PaymentStatus.Refunded, order.PaymentStatus);
         Assert.Equal(PaymentStatus.Confirmed, (await check.Payments.SingleAsync()).Status);
     }

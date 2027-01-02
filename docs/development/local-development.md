@@ -8,11 +8,11 @@ and the API from the same origin. See [React hosting](react-hosting.md).
 ## Keys and existing data
 
 Run commands from the repository root. For a **new** database, `python3 scripts/init_data_keys.py`
-creates `.local/db-redesign/data-keys.json`. For existing data, restore the original file or
+creates `.local/database/data-keys.json`. Older installations retain their [existing profile](../database/local-setup.md#existing-installations). For existing data, restore the original file or
 set `ONLINESTORE_DATA_KEYS_FILE` to its private path. Replacing keys makes existing encrypted
 values unreadable. Keep matching keys, files and [database backups](release-state.md) together.
 
-The 29-table baseline supports forward migrations, including the [wishlist outbox update](database/outbox-upgrade.md).
+The 29-table baseline supports forward migrations, including the [wishlist outbox update](../database/outbox-upgrade.md).
 Stop workers and back up before migrating. The old 23-table schema has no in-place conversion.
 Keep the original database intact and prepare a separate empty instance for the new schema.
 
@@ -20,11 +20,11 @@ Keep the original database intact and prepare a separate empty instance for the 
 
 | Existing setup | Database configuration | Start the application |
 | --- | --- | --- |
-| Compose created by `scripts/dev.py init` | `.local/dev.json` and `.local/mysql-password` | `python3 scripts/dev.py run` |
+| Compose created by `scripts/dev.py setup` | `.local/dev.json` and `.local/mysql-password` | `python3 scripts/dev.py run` |
 | An existing MySQL server configured with ASP.NET User Secrets | `ConnectionStrings:DefaultConnection` in User Secrets | `dotnet run --project OnlineStore --launch-profile http` |
 
-If this machine uses `.local/db-redesign/connection.json` with `redesign_db.py`, see the
-[private native helper](database/local-setup.md#private-native-helper) before choosing a launcher.
+If this machine uses `.local/database/connection.json` with `native_mysql.py`, see the
+[private native helper](../database/local-setup.md#private-native-helper) before choosing a launcher.
 
 The database commands in `dev.py` always inject the Compose connection string
 into the child process. Environment configuration overrides User Secrets. Do not
@@ -37,7 +37,24 @@ be used with either route.
 
 ## Docker Compose
 
-Use the [fresh clone commands](../README.md#run-locally). The full demo uses
+Follow the [quick start](../../README.md#run-locally). The `setup` command checks prerequisites,
+creates private credentials and keys on first run, restores the solution, starts MySQL, applies migrations,
+seeds the demo and builds React. It preserves the configured port and existing keys on subsequent runs.
+Back up existing data before applying upgrades. For an existing native MySQL server, use the instructions below instead.
+
+To run individual steps on a **fresh** Compose installation, use the following sequence.
+
+```sh
+python3 scripts/dev.py init
+python3 scripts/init_data_keys.py
+dotnet restore cs308.sln
+python3 scripts/dev.py database
+python3 scripts/dev.py migrate
+python3 scripts/dev.py seed-demo
+python3 scripts/dev.py frontend-build
+```
+
+The full demo uses
 `python3 scripts/dev.py seed-demo`. Use `python3 scripts/dev.py seed` instead for just the catalog.
 After the initial setup, start MySQL with `python3 scripts/dev.py database` and ASP.NET with
 `python3 scripts/dev.py run`. Run `python3 scripts/dev.py migrate` when new migrations arrive.
@@ -62,7 +79,7 @@ server distributions. The application's existing Pomelo configuration is reused.
 To use a different host port before initialization:
 
 ```sh
-python3 scripts/dev.py init --port 33306
+python3 scripts/dev.py setup --port 33306
 ```
 
 The helper passes MYSQL_PORT to Compose. When invoking Compose directly, use the
@@ -183,7 +200,7 @@ dotnet ef dbcontext info --project OnlineStore --context StoreDbContext -- --env
 dotnet ef migrations has-pending-model-changes --project OnlineStore --context StoreDbContext -- --environment Development
 ```
 
-To inspect the current SQL, follow [Generate SQL](database/README.md#generate-sql). For an intentional schema change, generate a new migration from the repository root.
+To inspect the current SQL, follow [Generate SQL](../database/README.md#generate-sql). For an intentional schema change, generate a new migration from the repository root.
 
 ```sh
 dotnet ef migrations add <DescriptiveName> --project OnlineStore --context StoreDbContext --output-dir Data/Migrations -- --environment Development
@@ -191,7 +208,7 @@ dotnet ef migrations add <DescriptiveName> --project OnlineStore --context Store
 
 Review the generated SQL before running `database update`. Startup does not call
 `EnsureCreated` or automatically run migrations. See
-[the schema documentation](database/README.md) for tables, constraints,
+[the schema documentation](../database/README.md) for tables, constraints,
 relationships, and database verification steps. Database reads/writes and
 constraint enforcement need a running MySQL instance; generating a script or
 calling `/api/health` does not validate them.
@@ -235,5 +252,5 @@ the variable is absent, so a normal unit run cannot be mistaken for MySQL proof.
 
 ## React development and publishing
 
-For hot reload, keep the backend on port 5200 and start [Vite](../frontend/README.md) in a
+For hot reload, keep the backend on port 5200 and start [Vite](../../frontend/README.md) in a
 second terminal. For one-server builds, publishing and route fallback see [React hosting](react-hosting.md).

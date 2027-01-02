@@ -15,7 +15,7 @@ using OnlineStore.Purchasing;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-74 against real MySQL: the checkout issues the invoice and only the right people can download it.
+// MySQL integration — the checkout issues the invoice and only the right people can download it.
 [Collection("MySql")]
 public class InvoiceMySqlTests(MySqlFixture fixture) : IClassFixture<MySqlFixture>, IDisposable
 {

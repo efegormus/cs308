@@ -3,8 +3,8 @@ import { useAuth } from "../auth/AuthProvider.jsx";
 import { footerLinks } from "../lib/role-routes.js";
 import "../styles/site-footer.css";
 
-// The site footer (SCRUM-123, DESIGN.md Footer): a dark bar with the store name and a few links. Customers reach support
-// through the chat launcher (ChatLauncher, SCRUM-228), not a link; /support is the agents' panel.
+// The site footer (DESIGN.md Footer): a dark bar with the store name and a few links. Customers reach support
+// through the chat launcher (ChatLauncher), not a link; /support is the agents' panel.
 export default function Footer() {
   const { account } = useAuth();
   return (

@@ -83,7 +83,7 @@ MP4 = bytes.fromhex("0000001866747970" "6d70343200000000" "6d70343269736f6d") + 
 
 
 def verify_agent_screen(url, context, agent_hub, customers, lose_claim, errors):
-    """SCRUM-248: the agent workspace by keyboard at 1280 and 375 px, unread marks, a lost connection and an empty queue.
+    """the agent workspace by keyboard at 1280 and 375 px, unread marks, a lost connection and an empty queue.
 
     customers maps three conversation ids to a function that sends text as that customer. The first is already claimed by
     this agent; the other two are waiting. lose_claim makes the other agent claim a conversation.
@@ -547,7 +547,7 @@ def verify(url, assembly, executable=None):
             win_page.get_by_role("button", name="Close conversation").click()
             win_page.get_by_role("button", name="Yes, close").click()
             expect(win_page.get_by_text("This conversation is closed.")).to_be_visible(timeout=20000)
-            # SCRUM-241: the customer screen shows the close from the Closed event, before anything is sent.
+            # The customer screen shows the close from the Closed event, before anything is sent.
             expect(buyer_page.locator(".chat-status")).to_contain_text("closed", timeout=20000)
             expect(buyer_page.get_by_role("button", name="Start a new conversation")).to_be_visible()
             expect(buyer_page.locator(".chat-form textarea")).to_have_count(0)
@@ -597,13 +597,13 @@ def verify(url, assembly, executable=None):
             mobile.keyboard.type("M1 typed with the keyboard")
             mobile.keyboard.press("Enter")
             expect(mobile.locator(".chat-body", has_text="M1 typed with the keyboard")).to_be_visible(timeout=20000)
-            # SCRUM-242: after a send the field has the focus again, so Escape closes the panel without a click.
+            # After a send the field has the focus again, so Escape closes the panel without a click.
             expect(mobile.locator(".chat-form textarea")).to_be_focused(timeout=20000)
             mobile.keyboard.press("Escape")
             expect(mobile.get_by_role("dialog", name="Customer support")).to_have_count(0)
             expect(mobile.locator(".chat-launcher")).to_be_focused()  # closing returns the focus to the launcher
 
-            # SCRUM-254: at the end of the page the launcher covers nothing; the phone can choose a file; and the chat
+            # At the end of the page the launcher covers nothing; the phone can choose a file; and the chat
             # opened again on another page still shows what was said before.
             mobile.evaluate("window.scrollTo(0, document.body.scrollHeight)")
             launcher_box = mobile.locator(".chat-launcher").bounding_box()
@@ -633,7 +633,7 @@ def verify(url, assembly, executable=None):
             assert support_phone.evaluate("document.documentElement.scrollWidth <= innerWidth"), "The agent workspace scrolls sideways at 375px."
             print("PASS: the chat opens, sends and closes with the keyboard at 375px without sideways scrolling, and so does the agent workspace")
 
-            # 11. The agent's own screen (SCRUM-248), with the three chats that are still open.
+            # 11. The agent's own screen, with the three chats that are still open.
             def sender(page, chat):
                 def send(text):
                     result = hub(page, "Send", chat, text)

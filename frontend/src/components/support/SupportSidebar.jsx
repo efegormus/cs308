@@ -1,4 +1,4 @@
-// Left column of the agent workspace (SCRUM-229): the waiting queue with Claim, and the agent's own chats.
+// Left column of the agent workspace: the waiting queue with Claim, and the agent's own chats.
 import { formatDateTime } from "../../lib/admin-format.js";
 import { chatWho } from "../../lib/support-chat.js";
 import { ErrorState, LoadingState } from "../RequestStates.js";

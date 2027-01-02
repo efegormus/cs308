@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-// SCRUM-134: login, register and profile use the design-system tokens and the shared Card, Input and Button. auth.css
+// login, register and profile use the design-system tokens and the shared Card, Input and Button. auth.css
 // loads on every page, so it must stay scoped, and it keeps the login and register motion unchanged.
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const auth = read("../styles/auth.css");

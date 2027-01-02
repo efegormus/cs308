@@ -1,4 +1,4 @@
-// Pure helpers of the Siesta header (SCRUM-164, DESIGN.md Header), so Node can test them.
+// Pure helpers of the Siesta header (DESIGN.md Header), so Node can test them.
 
 /** Below this scroll position the header is always full height. */
 export const COMPACT_AFTER = 72;

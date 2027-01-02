@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-// SCRUM-178: the status badge, step line and shared states use theme tokens only and respect reduced motion.
+// The status badge, step line and shared states use theme tokens only and respect reduced motion.
 const css = name => readFileSync(new URL(`../styles/${name}.css`, import.meta.url), "utf8");
 
 test("order-status.css uses theme tokens only, with no colors written out", () => {

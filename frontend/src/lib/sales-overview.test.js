@@ -25,7 +25,7 @@ test("the current period is whole UTC days with a Z offset; the previous one has
   assert.equal((Date.parse(ninety.previous.to) - Date.parse(ninety.previous.from)) / 86400000, 90);
 });
 
-// SCRUM-249: any two dates. The browser's time zone must not move a day, so these run in two zones far from UTC.
+// Any two dates. The browser's time zone must not move a day, so these run in two zones far from UTC.
 for (const zone of ["Pacific/Auckland", "America/Los_Angeles"]) {
   test(`two picked days are whole UTC days, both included, also in ${zone}`, () => {
     const before = process.env.TZ;
@@ -90,7 +90,7 @@ test("a rise is good, except for refunds, where it is bad", () => {
   assert.equal(changeTone(null), "neutral");
 });
 
-test("with no earlier data the badge is neutral, even for refunds, and says so (SCRUM-191)", () => {
+test("with no earlier data the badge is neutral, even for refunds, and says so", () => {
   assert.equal(changeTone({ kind: "new" }), "neutral");
   assert.equal(changeTone({ kind: "new" }, { higherIsBad: true }), "neutral");
   assert.equal(changeText({ kind: "new" }), "No earlier data");

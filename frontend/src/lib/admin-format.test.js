@@ -7,7 +7,7 @@ import { formatPrice } from "./product-display.js";
 
 const plain = value => value.replace(/\s/g, " ");
 
-test("money is Turkish lira with kuruş and tr-TR grouping, the same as formatPrice (SCRUM-213)", () => {
+test("money is Turkish lira with kuruş and tr-TR grouping, the same as formatPrice", () => {
   assert.equal(plain(formatMoney(1474000)), "₺1.474.000,00");
   assert.equal(plain(formatMoney(1050)), "₺1.050,00");
   assert.equal(plain(formatMoney(29000.4)), "₺29.000,40");
@@ -36,7 +36,7 @@ test("a rate is written 10% with the sign last, never %10", () => {
   assert.equal(formatRate(0.15), "15%");
 });
 
-test("dates are day.month.year and times are 24-hour without seconds, in the given time zone (SCRUM-213)", () => {
+test("dates are day.month.year and times are 24-hour without seconds, in the given time zone", () => {
   const issued = "2026-11-28T16:51:31Z";
   assert.equal(formatDay(issued, "Europe/Istanbul"), "28.11.2026");
   assert.equal(formatTime(issued, "Europe/Istanbul"), "19:51");

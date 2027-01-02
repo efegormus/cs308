@@ -1,6 +1,6 @@
-/* Ratings and comments on the product page (SCRUM-137). Colors, type, spacing and corners come from the design-system
-   tokens, so both themes work (SCRUM-134). The comment textarea is the shared Input, the actions the shared Button.
-   SCRUM-185: a summary card (average, gold stars on gray, 5-to-1 bars that grow from the left) with the review rule
+/* Ratings and comments on the product page. Colors, type, spacing and corners come from the design-system
+   tokens, so both themes work. The comment textarea is the shared Input, the actions the shared Button.
+   a summary card (average, gold stars on gray, 5-to-1 bars that grow from the left) with the review rule
    under it, then the review cards (avatar, name, date, "Verified purchase"), "More comments" and the form with a
    five-star radio group. The section lays the two parts side by side once it is wide enough (container query).
    Timings come from productMotionVars() (lib/product-motion.js); reduced motion turns them off at the end. */
@@ -12,7 +12,7 @@
 }
 .reviews-aside, .reviews-main { display: grid; gap: var(--space-md); align-content: start; min-width: 0; }
 .reviews-rule { margin: 0; color: var(--muted); font: var(--type-body-sm); }
-/* The product card's rating line still uses these text stars (SCRUM-126); SCRUM-184 moves the card to --star. */
+/* The product card's rating line still uses these text stars; the card uses --star. */
 .review-stars { color: var(--accent); font-size: 20px; letter-spacing: .1em; line-height: 1; }
 
 /* Stars: five gray ones with five gold ones on top, cut at the given width. */

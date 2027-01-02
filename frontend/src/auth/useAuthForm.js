@@ -1,5 +1,5 @@
 // What the login, register and profile forms share: the button, the requests and the motion.
-// The API contract is in docs/authentication.md, the motion rules in docs/ui-design.md.
+// The API contract is in docs/api/authentication.md, the motion rules in docs/design/README.md.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate } from "react-router";
@@ -38,7 +38,7 @@ function markLineDone(event) {
   if (event.target.classList.contains("ri")) event.target.parentElement.classList.add("done");
 }
 
-// The options after loadingLabel are for forms of a signed-in visitor, such as the profile page (SCRUM-103). Their
+// The options after loadingLabel are for forms of a signed-in visitor, such as the profile page. Their
 // defaults keep the login and register behaviour.
 export function useAuthForm({
   returnUrl, idleLabel, loadingLabel, fillLabel = "Signing you in…", okLabel = "Signed in", redirectSignedIn = true

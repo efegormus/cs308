@@ -1,4 +1,4 @@
-// Pure helpers for the product detail page (SCRUM-110), so Node can test them. Ported from wwwroot/js/product.js.
+// Pure helpers for the product detail page, so Node can test them. Ported from wwwroot/js/product.js.
 
 // The id comes from the address bar (/product?id=3), so it is validated before it is used.
 // Only plain decimal digits are accepted: no sign, no decimals, no spaces, within JavaScript’s safe integer range.
@@ -39,13 +39,13 @@ export function isCompleteProduct(product) {
     && Number.isSafeInteger(product.stockQuantity) && product.stockQuantity >= 0;
 }
 
-// SCRUM-185: which picture the gallery shows first. The product card passes the picture it showed (SCRUM-184), so the
+// Which picture the gallery shows first. The product card passes the picture it showed, so the
 // page opens on the same one; anything that is not an index of the gallery falls back to the cover (0).
 export function initialImageIndex(value, count) {
   return Number.isSafeInteger(value) && value >= 0 && value < count ? value : 0;
 }
 
-// SCRUM-185: the four "At a glance" cards, always in this order. A missing value reads "Not specified".
+// The four "At a glance" cards, always in this order. A missing value reads "Not specified".
 export function glanceItems(product) {
   const text = value => (typeof value === "string" && value.trim() !== "" ? value.trim() : "Not specified");
   const stock = product?.stockQuantity;
@@ -58,7 +58,7 @@ export function glanceItems(product) {
 }
 
 /**
- * What a product card hands the product page in its link's state (SCRUM-184): { product, shownImage }. Used only when
+ * What a product card hands the product page in its link's state: { product, shownImage }. Used only when
  * it is a usable product with the id the address asks for (an old state or a mistyped address never shows another
  * product); shownImage falls back to 0. Returns null otherwise.
  */

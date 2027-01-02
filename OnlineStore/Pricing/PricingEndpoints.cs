@@ -4,7 +4,7 @@ using OnlineStore.Purchasing;
 
 namespace OnlineStore.Pricing;
 
-// SCRUM-155: attached to the /api/sales group, so only the SalesManager role reaches these routes.
+// Attached to the /api/sales group, so only the SalesManager role reaches these routes.
 public static class PricingEndpoints
 {
     public static void MapPricingEndpoints(this WebApplication app)

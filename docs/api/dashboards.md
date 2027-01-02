@@ -5,7 +5,7 @@ Successful responses and handled validation/database failures carry
 `Cache-Control: no-store`; authorization failures contain no account data. The
 APIs reuse the existing server-validated session and role policies; they do not
 accept a user ID to select the customer whose data is returned.
-Runnable request examples are in [`OnlineStore/Dashboards.http`](../OnlineStore/Dashboards.http).
+Runnable request examples are in [`OnlineStore/Dashboards.http`](../../OnlineStore/Dashboards.http).
 
 ## Endpoints and access
 

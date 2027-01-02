@@ -1,6 +1,6 @@
 import { fetchWishlist, WISHLIST_CHANGED_EVENT } from "./wishlist-api.js";
 
-// One wishlist request per page for the signed-in customer (SCRUM-184). The header's count and every heart on the page
+// One wishlist request per page for the signed-in customer. The header's count and every heart on the page
 // (30 product cards, or the product page's heart) read the same request instead of asking once each.
 //   load(key)                 the last list of this account, or a new request when there is none or it went stale;
 //   load(key, { fresh: true }) the header's call on every page: a new request unless one started under shareMs ago,

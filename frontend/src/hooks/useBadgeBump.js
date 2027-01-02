@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { countBadgeBumps } from "../lib/site-header.js";
 import { BADGE_BUMP_EVENT, badgeHeld } from "../lib/fly.js";
 
-// A number that goes up each time a count bubble should bump (SCRUM-196). The header keys the bubble on it, so the
+// A number that goes up each time a count bubble should bump. The header keys the bubble on it, so the
 // bump animation plays again; 0 means "never bumped", so the first load does not bump.
-// `badge` names the bubble ("cart" or "wishlist"): a flight landing on it bumps it (SCRUM-185, BADGE_BUMP_EVENT), and
+// `badge` names the bubble ("cart" or "wishlist"): a flight landing on it bumps it (BADGE_BUMP_EVENT), and
 // while a flight is on its way a count change does not bump it, so it bumps once. bumpOnChange: false bumps only on a
 // landing (the cart, whose count was never animated).
 export function useBadgeBump(count, badge, { bumpOnChange = true } = {}) {

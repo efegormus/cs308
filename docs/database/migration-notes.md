@@ -12,7 +12,7 @@ Applying a standalone script over a database that already has these objects can 
 | Users.Email | AES-GCM `EmailEnc`; login and duplicate detection use `EmailBlindIndex` |
 | Users.TaxId | AES-GCM `TaxIdEnc`; customers still require a real value |
 | Users.HomeAddress | Default active row in Addresses; profile API keeps `homeAddress` |
-| Categories | ParentId, unique Slug and sibling-name uniqueness; see the [current category hierarchy](../demo-data.md) |
+| Categories | ParentId, unique Slug and sibling-name uniqueness; see the [current category hierarchy](../development/demo-data.md) |
 | Products.DistributorInformation | Distributors + DistributorId; detail API keeps distributorInformation |
 | Products.ImageUrl | Primary ProductImages row; existing API keeps imageUrl |
 | New catalog metadata | Brands, AttributeDefinitions and ProductAttributeValues |
@@ -69,6 +69,6 @@ SQL `UX_*` constraint names.
 
 ## Seed and demo
 
-See [demo data](../demo-data.md) for the current fixtures, catalog synchronization and rehearsal reset.
+See [demo data](../development/demo-data.md) for the current fixtures, catalog synchronization and rehearsal reset.
 The application flag `--seed` adds missing products and preserves edits to existing stock and prices.
 `--seed-demo` includes accounts, orders and related scenarios. Both run only in Development.

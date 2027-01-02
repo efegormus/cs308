@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test"
+    "test": "node --test",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write",
+    "format:check": "prettier --check *.config.js package.json .prettierrc.json"
   },
   "dependencies": {
     "@microsoft/signalr": "^8.0.29",
@@ -16,7 +19,11 @@
     "react-router": "^8.5.1"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@vitejs/plugin-react": "^6.2.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "prettier": "3.10.3",
     "vite": "^8.3.6"
   }
 }

@@ -1,4 +1,4 @@
-// The support chat client (SCRUM-228). REST starts a conversation; SignalR (/hubs/support, docs/support-chat.md) carries the
+// The support chat client. REST starts a conversation; SignalR (/hubs/support, docs/api/support-chat.md) carries the
 // live messages. Identity is the account cookie or the HttpOnly guest-chat cookie the browser sends by itself:
 // nothing about who the user is, and no guest credential, is read or stored here.
 import { HubConnectionBuilder, HttpTransportType, LogLevel } from "@microsoft/signalr";
@@ -49,7 +49,7 @@ export function createChatClient({ onMessage, onClaimed, onClosed, onState, buil
     const conversation = parseConversation(raw);
     if (conversation) onClaimed?.(conversation);
   });
-  // The agent closed the conversation: the server sends the ChatView to everyone in the room (SCRUM-231, SCRUM-241).
+  // The agent closed the conversation: the server sends the ChatView to everyone in the room.
   connection.on("Closed", raw => {
     const conversation = parseConversation(raw);
     if (conversation) onClosed?.(conversation);

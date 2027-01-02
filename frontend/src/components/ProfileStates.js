@@ -1,4 +1,4 @@
-// The states of the profile page (SCRUM-103) around its form. Plain createElement like RequestStates.js, so Node
+// The states of the profile page around its form. Plain createElement like RequestStates.js, so Node
 // tests can render them.
 import { createElement as h } from "react";
 import { Link } from "react-router";

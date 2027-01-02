@@ -13,7 +13,7 @@ import Table from "../ui/Table.js";
 
 const WRITE_TIMEOUT_MS = 15000;
 
-// The product manager's stock screen (SCRUM-78; API: docs/catalog-management.md). Each row shows the stock the server
+// The product manager's stock screen (API: docs/api/catalog-management.md). Each row shows the stock the server
 // last reported and a field for the new count. The save sends both counts, so a sale or a cancellation that happened
 // while the page was open is never overwritten: the server answers 409 and the row shows the new count. A row changes
 // only after the server answered, and a write is never retried by itself.
@@ -42,7 +42,7 @@ export default function StockManagement() {
 
   useEffect(() => { void load(); return () => read.cancel(); }, [load, read.cancel]);
 
-  // SCRUM-222: "Low stock only" and the search look at every product, so the pages not loaded yet are read once first.
+  // "Low stock only" and the search look at every product, so the pages not loaded yet are read once first.
   const loadedRest = useRef(false);
   const filtering = lowOnly || search.trim() !== "";
   useEffect(() => {

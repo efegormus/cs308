@@ -7,7 +7,7 @@ using OnlineStore.Models;
 
 namespace OnlineStore.Purchasing;
 
-// SCRUM-157. AlreadyCancelled is true when the order was cancelled by an earlier request; nothing changes then.
+// AlreadyCancelled is true when the order was cancelled by an earlier request; nothing changes then.
 public sealed record CancelledOrder(long OrderId, string Status, DateTime CancelledAt, bool AlreadyCancelled, int ItemsRestored, decimal Refunded);
 
 public sealed class CancellationService(StoreDbContext db, TimeProvider clock)
@@ -35,7 +35,7 @@ public sealed class CancellationService(StoreDbContext db, TimeProvider clock)
         if (!order.TransitionTo(OrderStatus.Cancelled, now))
             throw new PurchaseException(409, "Only an order that is still being processed can be cancelled.");
         order.CancelReason = "Cancelled by the customer";
-        order.MarkRefundedAfterCancellation(); // SCRUM-209: the order shows the payment as Refunded, as the dialog promises.
+        order.MarkRefundedAfterCancellation(); // the order shows the payment as Refunded, as the dialog promises.
         foreach (var delivery in deliveries.Where(value => value.Status == OrderStatus.Processing))
             delivery.Status = OrderStatus.Cancelled;
 
@@ -50,7 +50,7 @@ public sealed class CancellationService(StoreDbContext db, TimeProvider clock)
         }
 
         // The mock gateway has no refund call, so the refund is recorded as Completed right away. The order's payment status
-        // becomes Refunded (SCRUM-209), but the Payments row itself stays Confirmed: reports (SCRUM-152) show revenue as
+        // becomes Refunded, but the Payments row itself stays Confirmed: reports show revenue as
         // payments minus refunds. One cancellation refund per order is
         // enforced by the database (UX_Refunds_OneCancellation) and the key below.
         var payment = await db.Payments.SingleAsync(value => value.OrderId == orderId && value.Status == PaymentStatus.Confirmed, ct);

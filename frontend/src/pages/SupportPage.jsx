@@ -1,4 +1,4 @@
-// The support agent workspace at /support (SCRUM-229 queue, claim, assigned chats and live text; SCRUM-237 customer
+// The support agent workspace at /support (queue, claim, assigned chats and live text; customer
 // context and files). The role check and the loading and login-redirect states come from PurchaseAccess; the SignalR
 // connection and its state live in useSupportWorkspace, so this file only lays the columns out.
 import { useEffect, useRef, useState } from "react";

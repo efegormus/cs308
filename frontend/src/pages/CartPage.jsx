@@ -48,7 +48,7 @@ function CartLine({ line, busy, onRemove, onQuantity }) {
   );
 }
 
-// The cart page (SCRUM-69). It shows GET /api/cart and removes a whole line with DELETE /api/cart/items/{id}.
+// The cart page. It shows GET /api/cart and removes a whole line with DELETE /api/cart/items/{id}.
 export default function CartPage() {
   const { account, authReady, csrfToken, refreshCsrf, cartMergeVersion, cartMergeConflicts, cartMergeError, restoreGuestCart, cartMergeBusy } = useAuth();
   const { status, data, error, run, cancel } = useRequest();
@@ -105,7 +105,7 @@ export default function CartPage() {
         <h1>Your cart</h1>
         <div aria-busy={status === "loading"}>
           {status === "loading" && cart === null && <LoadingState label="Loading your cart…" />}
-          {/* SCRUM-224: staff have no cart, so trying again cannot help; they get the reason without "Try again". */}
+          {/* staff have no cart, so trying again cannot help; they get the reason without "Try again". */}
           {status === "error" && cart === null && (canUseCart(account?.role)
             ? <ErrorState error={error} onRetry={load} />
             : <ErrorState error={error} message="Staff accounts don't have a cart. Sign in with a customer account to shop." />)}

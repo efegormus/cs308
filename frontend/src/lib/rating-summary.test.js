@@ -4,7 +4,7 @@ import {
   basedOnText, characterCount, COMMENT_MAX, initials, ratingBars, ratingWord, reviewDate, starFillPercent
 } from "./rating-summary.js";
 
-// SCRUM-185: the reviews section of the product page.
+// The reviews section of the product page.
 test("ratingWord names 1 to 5 and nothing else", () => {
   assert.deepEqual([1, 2, 3, 4, 5].map(ratingWord), ["Poor", "Fair", "Good", "Very good", "Excellent"]);
   assert.equal(ratingWord(0), "");

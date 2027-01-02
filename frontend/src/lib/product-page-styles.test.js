@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-// SCRUM-185: the redesigned product page. These read the sources, like the other *-styles tests.
+// The redesigned product page. These read the sources, like the other *-styles tests.
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 test("only the large picture carries the view-transition name, product-image-<id>", () => {
@@ -14,7 +14,7 @@ test("only the large picture carries the view-transition name, product-image-<id
   assert.match(detail, /\? \(\s*<img ref=\{picture\} className="product-image"[\s\S]*?\) : <div ref=\{picture\} className="image-placeholder"/);
 });
 
-// SCRUM-184 changes the rule of SCRUM-185 deliberately: the card may carry the name too, but never in its markup (Deals
+// The card may carry the name too, but never in its markup (Deals
 // and Popular can show one product twice, and two elements with one name cancel the transition). It is put on the
 // clicked card's picture through a ref at the click, by lib/product-transition.js, and taken off again.
 test("the card's picture gets the name only at the click, through a ref", () => {
@@ -75,7 +75,7 @@ test("the card's Add to cart flies the picture to the cart like the product page
   assert.match(read("components/AddToCart.jsx"), /flyPicture\(\{ picture: flightSource\?\.\(\), button: addButton\.current \}\)/);
 });
 
-test("the gallery keeps SCRUM-197's thumbnails in a 4-column strip and stays in view on wide screens", () => {
+test("the gallery keeps thumbnails in a 4-column strip and stays in view on wide screens", () => {
   const detail = read("components/ProductDetail.jsx");
   assert.match(detail, /gallery\.length > 1 && \(\s*<div className="product-thumbs">/);
   assert.match(detail, /aria-pressed=\{index === shownImage\}/);
@@ -126,7 +126,7 @@ test("stars and the saved heart use their tokens; no fixed colors", () => {
   assert.match(read("styles/reviews.css"), /\.star-meter-fill \{[^}]*color: var\(--star\)/);
   assert.match(read("styles/product-detail.css"), /\.wishlist-toggle\[aria-pressed="true"\] \{[^}]*color: var\(--heart\)/);
   const tokens = read("styles/design-system.css");
-  for (const token of ["--star", "--heart", "--warn"]) assert.equal(tokens.match(new RegExp(`${token}:`, "g")).length, 2, token);  // light and [data-theme="dark"] (SCRUM-255)
+  for (const token of ["--star", "--heart", "--warn"]) assert.equal(tokens.match(new RegExp(`${token}:`, "g")).length, 2, token);  // light and [data-theme="dark"]
 });
 
 test("both header bubbles bump when a flight lands; only the wishlist one also on a count change", () => {

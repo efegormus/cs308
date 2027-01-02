@@ -1,4 +1,4 @@
-/* The customer profile page (SCRUM-103). The page also has .auth-page, so auth.css gives it the heading, banner,
+/* The customer profile page. The page also has .auth-page, so auth.css gives it the heading, banner,
    button, shake and masked reveal; the cards are the shared Card (variant "form") and the fields the shared Input,
    read-only email included. These rules only add the column, the gap between the two cards, the incomplete-profile
    note and the card entrance. Every selector starts with .profile-page; colors only from tokens (design-system.css). */

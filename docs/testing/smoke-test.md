@@ -9,9 +9,9 @@ scripts register accounts and buy real seeded stock.
 
 | Need | How |
 | --- | --- |
-| Running app with full demo seed | [Fresh Compose setup](../README.md#run-locally) or [existing MySQL](local-development.md#existing-mysql-route) on port 5200 |
-| Five accounts across four roles | [Demo data](demo-data.md). Use the generated credentials privately. |
-| Database keys | [Create keys](local-development.md#keys-and-existing-data) only for new data. Keep existing keys with their database. |
+| Running app with full demo seed | [Fresh Compose setup](../../README.md#run-locally) or [existing MySQL](../development/local-development.md#existing-mysql-route) on port 5200 |
+| Five accounts across four roles | [Demo data](../development/demo-data.md). Use the generated credentials privately. |
+| Database keys | [Create keys](../development/local-development.md#keys-and-existing-data) only for new data. Keep existing keys with their database. |
 | Browser scripts | Python 3 and `pip install -r scripts/requirements-browser.txt` (Playwright), then `playwright install chromium` |
 | Real SQL tests, not skipped ones | Set `ONLINESTORE_TEST_MYSQL` to a local database whose name ends in `_tests` |
 
@@ -36,7 +36,7 @@ Tick each line. A line that fails is a bug: write it down with the page, the ste
 7. Sort one section by price (both directions) and by popularity. The order of that section changes each time.
 8. A sold-out product is listed, marked Out of stock, and its Add to cart button is disabled.
 9. A product page shows id, name, model, serial number, description, stock, price, warranty and distributor.
-10. Log in as the product manager ([demo data](demo-data.md)): `/manage/catalog` lists the categories and the products, and
+10. Log in as the product manager ([demo data](../development/demo-data.md)): `/manage/catalog` lists the categories and the products, and
    `/manage/stock` lists the products with the low-stock ones first.
 11. In the catalog screen add a category and a product in it, then set its stock to 0 on the stock screen. The shop shows it
     as Out of stock and the cart refuses it. Take it off sale: the product page answers "This product could not be found."
@@ -71,8 +71,8 @@ This is a subset of the [CI browser suite](ci.md#browser-checks). A failed step 
 | Stock set below zero, or a stale stock screen | `400` / `409`, nothing is written | A message under the field; on `409` the row shows the new count |
 | Add to cart for a product with no stock | `409` | The button is disabled; a direct API call is refused |
 
-The API status codes are listed in [api-contract-catalog.md](api-contract-catalog.md) section 6 and
-[catalog-management.md](catalog-management.md).
+The API status codes are listed in [the catalog API guide](../api/catalog.md) section 6 and
+[catalog-management.md](../api/catalog-management.md).
 
 ## Recording a run
 

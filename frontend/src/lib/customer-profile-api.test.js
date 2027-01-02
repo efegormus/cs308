@@ -40,7 +40,7 @@ test("fetchCustomerProfile rejects an invalid response", async () => {
   await assert.rejects(fetchCustomerProfile(), { kind: "invalid-response" });
 });
 
-// SCRUM-103: PUT /api/customer/profile.
+// PUT /api/customer/profile.
 const edits = { name: "Ada Byron", taxId: "10000000146", homeAddress: "22 New Street" };
 
 test("updateCustomerProfile sends exactly the three fields and the version as JSON with the CSRF token", async () => {
@@ -54,7 +54,7 @@ test("updateCustomerProfile sends exactly the three fields and the version as JS
   assert.deepEqual(JSON.parse(calls[0].options.body), { ...edits, version: "v1" });
 });
 
-// SCRUM-204: a save from a page that loaded older values is refused with 409 and the page keeps the status.
+// A save from a page that loaded older values is refused with 409 and the page keeps the status.
 test("updateCustomerProfile reports a 409 by status only, and the profile page reloads and shows the message", async () => {
   stubFetch(new Response(JSON.stringify({ title: "SECRET" }), { status: 409 }));
   await assert.rejects(updateCustomerProfile({ ...edits, version: "old" }, { token: "t" }), error =>

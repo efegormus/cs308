@@ -8,14 +8,14 @@ import AddToCart from "./AddToCart.jsx";
 import WishlistButton from "./WishlistButton.jsx";
 import ProductReviews from "./ProductReviews.jsx";
 
-// One product with its stock count (SCRUM-45 / SCRUM-110). Give it key={product.id}, so a different product
+// One product with its stock count. Give it key={product.id}, so a different product
 // starts without the "image failed" state of the previous one. Everything is rendered as text, never as HTML.
-// SCRUM-185 layout: a hero band with the gallery (large square picture, stock badge, a 4-column thumbnail strip) and
+// a hero band with the gallery (large square picture, stock badge, a 4-column thumbnail strip) and
 // the details (category and brand, title, description, price and stock, [quantity] [Add to cart] [heart]); then
 // "At a glance", then "Technical details" next to the reviews. initialImage picks the first picture shown (the
-// product card passes the one it showed, SCRUM-184); an index outside the gallery means the cover.
+// product card passes the one it showed); an index outside the gallery means the cover.
 export default function ProductDetail({ product, initialImage = 0 }) {
-  // The cover first, then the other pictures in order; choosing a thumbnail shows it as the large picture (SCRUM-197).
+  // The cover first, then the other pictures in order; choosing a thumbnail shows it as the large picture.
   const gallery = productImageUrls(product.imageUrl,
     Array.isArray(product.images) ? product.images.map(image => image?.url) : []);
   const [imageFailed, setImageFailed] = useState(false);
@@ -26,7 +26,7 @@ export default function ProductDetail({ product, initialImage = 0 }) {
   const picture = useRef(null);
   const glanceId = useId();
   const specsId = useId();
-  // The large picture carries the name the view transition from the product card uses (SCRUM-184); only it has it.
+  // The large picture carries the name the view transition from the product card uses; only it has it.
   const transitionName = { viewTransitionName: `product-image-${product.id}` };
 
   return (

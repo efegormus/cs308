@@ -70,7 +70,7 @@ test("safeReturnUrl never returns to the login page, which would redirect foreve
 test("isLoginPath matches only the login page", () => {
   assert.equal(isLoginPath("/login"), true);
   assert.equal(isLoginPath("/Login"), true);
-  assert.equal(isLoginPath("/login.html"), false); // The old page was removed in SCRUM-133.
+  assert.equal(isLoginPath("/login.html"), false); // Legacy HTML paths are unsupported.
   assert.equal(isLoginPath("/products"), false);
   assert.equal(isLoginPath("/"), false);
 });
@@ -124,7 +124,7 @@ test("validateRegisterEmail adds the 254 character limit to validateEmail", () =
   assert.equal(validateRegisterEmail(""), "Enter your email address.");
   assert.equal(validateRegisterEmail(null), "Enter your email address.");
   assert.equal(validateRegisterEmail("nope"), "Enter a valid email address.");
-  // A new account needs a dot in the domain (SCRUM-203); logging in with an older address like this stays possible.
+  // A new account needs a dot in the domain; logging in with an older address like this stays possible.
   for (const value of ["user@localhost", "a@b", "a@b.", "a@.com", "a@b..com"]) {
     assert.equal(validateRegisterEmail(value), "Enter a valid email address.", value);
   }
@@ -252,7 +252,7 @@ test("parseRetryAfter uses the number when valid and 60 otherwise", () => {
   }
 });
 
-// SCRUM-192: the session check of an anonymous visitor reports nothing; a real failure is reported once.
+// The session check of an anonymous visitor reports nothing; a real failure is reported once.
 const answer = (status, body) => async () => ({ status, ok: status >= 200 && status < 300, json: async () => body });
 const checked = async fetchImpl => {
   const reports = [];
@@ -336,7 +336,7 @@ test("runHooks finishes straight away with no hooks", async () => {
   assert.ok(Date.now() - started < 1000);
 });
 
-// SCRUM-220: the login page says why the visitor is there when the session ended.
+// The login page says why the visitor is there when the session ended.
 test("the login page's session ended message is one calm sentence that asks for a new login", () => {
   assert.equal(SESSION_ENDED_MESSAGE, "Your session ended. Please log in again.");
 });

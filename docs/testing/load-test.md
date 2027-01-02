@@ -11,7 +11,7 @@ No 5xx, no timeout or connection error, every invariant holds, and p95 of checko
 ## Run it
 
 Use a **new, empty database**: the script creates accounts, orders and chats and changes the stock of three products.
-Never point it at the shared demonstration data. With the settings of [local-development.md](../local-development.md)
+Never point it at the shared demonstration data. With the settings of [local-development.md](../development/local-development.md)
 in the environment:
 
 ```sh

@@ -134,7 +134,7 @@ public class ReviewServiceTests
         Assert.Empty(first.Comments.Select(c => c.Id).Intersect(second.Comments.Select(c => c.Id)));
     }
 
-    // SCRUM-195: stars per count, from one grouped query, always with the keys "1" to "5".
+    // Stars per count, from one grouped query, always with the keys "1" to "5".
     private static async Task<ProductReviews> PublicWithRatingsAsync(params byte[] stars)
     {
         await using var db = NewDb(); var g = await ReviewFixture.SeedAsync(db);

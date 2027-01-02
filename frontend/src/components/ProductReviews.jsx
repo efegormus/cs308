@@ -11,7 +11,7 @@ import Button from "./ui/Button.jsx";
 import Input from "./ui/Input.jsx";
 import "../styles/reviews.css";
 
-// The rating of the review form (SCRUM-185): five real radio buttons drawn as stars, so the arrow keys move between
+// The rating of the review form: five real radio buttons drawn as stars, so the arrow keys move between
 // them. Hovering fills the stars up to the pointer, a click makes the chosen star bounce, and the word for the rating
 // (Poor … Excellent) stands next to them. A rating is optional, so "Clear" takes it back.
 function StarInput({ value, onChange, disabled }) {

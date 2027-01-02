@@ -1,4 +1,4 @@
-// The wishlist heart's states (SCRUM-184), shared by the product page's heart and the product card's heart.
+// The wishlist heart's states, shared by the product page's heart and the product card's heart.
 
 /**
  * Who is pressing the heart: "pending" until the account is known, "guest" (the heart shows the login note),

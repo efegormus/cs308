@@ -1,5 +1,5 @@
-# Continuous integration for pull requests and for pushes to main (SCRUM-59, extended by SCRUM-106).
-# Jobs run in parallel. See docs/ci.md for what each one checks, which ones are required
+# Continuous integration for pull requests and for pushes to main.
+# Jobs run in parallel. See docs/testing/ci.md for what each one checks, which ones are required
 # and how to run the same commands locally.
 name: CI
 
@@ -153,7 +153,7 @@ jobs:
           python3 scripts/init_data_keys.py "$RUNNER_TEMP/onlinestore-data-keys.json"
           echo "ONLINESTORE_DATA_KEYS_FILE=$RUNNER_TEMP/onlinestore-data-keys.json" >> "$GITHUB_ENV"
 
-      # Same sequence as docs/local-development.md: explicit migrations, then the explicit seed command.
+      # Same sequence as docs/development/local-development.md: explicit migrations, then the explicit seed command.
       - name: Apply migrations
         env:
           ConnectionStrings__DefaultConnection: Server=127.0.0.1;Port=3306;Database=onlinestore;User ID=onlinestore;Password=${{ env.MYSQL_APP_PASSWORD }}
@@ -247,11 +247,11 @@ jobs:
       - name: Verify the customer profile page
         run: python3 scripts/verify_profile_browser.py --url http://127.0.0.1:5200
 
-      # Signs in the demo accounts that the seed step wrote to .local/db-redesign/demo-accounts.json.
+      # Signs in the demo accounts that the seed step wrote to .local/database/demo-accounts.json.
       - name: Verify that no route scrolls sideways
         run: python3 scripts/verify_responsive_browser.py --url http://127.0.0.1:5200
 
-      # SCRUM-243: every role and a guest against every protected page, /manage section and API role group.
+      # Every role and a guest against every protected page, /manage section and API role group.
       - name: Verify role access
         run: python3 scripts/verify_roles_browser.py --url http://127.0.0.1:5200
 
@@ -272,16 +272,32 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 22
 
-      # SCRUM-112: the React app in frontend/ (SCRUM-107). npm ci installs exactly what package-lock.json lists.
+      # The React app in frontend/. npm ci installs exactly what package-lock.json lists.
       - name: Install React dependencies
         working-directory: frontend
         run: npm ci
+
+      - name: Check frontend code and configuration
+        working-directory: frontend
+        run: |
+          npm run lint
+          npm run format:check
+
+      - name: Check formatting of new frontend files
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git diff --diff-filter=A --name-only -z "$BASE_SHA" HEAD -- 'frontend/src/*.js' 'frontend/src/*.jsx' 'frontend/src/*.css' |
+            xargs -0 -r frontend/node_modules/.bin/prettier --check --
 
       - name: React unit tests
         working-directory: frontend
@@ -304,12 +320,45 @@ jobs:
           bash <(curl --silent --show-error --fail https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
           ./actionlint -color
 
+  quick-start:
+    name: Quick start
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Prepare the store from a clean checkout
+        run: |
+          python3 scripts/dev.py setup --port 33306
+          test -s .local/database/demo-accounts.json
+          test -s frontend/dist/index.html
+
+      - name: Check the hosted store and database
+        run: |
+          python3 scripts/dev.py run > "$RUNNER_TEMP/quick-start.log" 2>&1 &
+          launcher=$!
+          trap 'kill "$launcher" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-connrefused http://localhost:5200/api/health
+          curl --fail --silent http://localhost:5200/ | grep -q 'id="root"'
+          python3 scripts/dev.py check --url http://localhost:5200
+
+      - name: Stop the disposable Compose project
+        if: always()
+        run: docker compose down --volumes
+
   security:
     name: Security hygiene
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # Report only for now: findings show up in the log without blocking merges (see docs/ci.md).
-    continue-on-error: true
 
     steps:
       - name: Check out repository

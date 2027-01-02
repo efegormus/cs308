@@ -8,7 +8,7 @@ using OnlineStore.Models;
 
 namespace OnlineStore.Tests;
 
-// Checks the rules the full e-commerce schema (SCRUM-97) declares. They read the EF model only,
+// Checks the rules the full e-commerce schema declares. They read the EF model only,
 // so they run in CI without MySQL. SchemaMySqlTests proves that MySQL really enforces them.
 public class SchemaModelTests
 {

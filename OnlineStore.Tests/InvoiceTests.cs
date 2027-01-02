@@ -6,7 +6,7 @@ using OnlineStore.Models;
 
 namespace OnlineStore.Tests;
 
-// SCRUM-74: invoice contents, storage and idempotent generation without MySQL.
+// Invoice contents, storage and idempotent generation without MySQL.
 public class InvoiceTests : IDisposable
 {
     private readonly string storageRoot = Path.Combine(Path.GetTempPath(), $"invoices-{Guid.NewGuid():N}");
@@ -82,7 +82,7 @@ public class InvoiceTests : IDisposable
     [Fact]
     public void Date_IsTheShopsLocalTimeLikeTheInvoiceOnThePage()
     {
-        // SCRUM-213: 18:02 UTC is 21:02 in Turkey; the PDF used to print "18:02 UTC".
+        // 18:02 UTC is 21:02 in Turkey; the PDF used to print "18:02 UTC".
         Assert.Equal("07.12.2026 21:02", InvoiceDocument.Date(new DateTime(2026, 12, 7, 18, 2, 0, DateTimeKind.Utc)));
         Assert.Equal("07.12.2026 21:02", InvoiceDocument.Date(new DateTime(2026, 12, 7, 18, 2, 0, DateTimeKind.Unspecified)));
         Assert.Equal("08.12.2026 00:05", InvoiceDocument.Date(new DateTime(2026, 12, 7, 21, 5, 0, DateTimeKind.Utc)));

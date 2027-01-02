@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace OnlineStore.Pricing;
 
-// SCRUM-155: request and response shapes of the sales manager's pricing and discount API.
+// Request and response shapes of the sales manager's pricing and discount API.
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PriceChange(decimal? Price)

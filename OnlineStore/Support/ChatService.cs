@@ -10,11 +10,11 @@ namespace OnlineStore.Support;
 
 public sealed record ChatActor(long? UserId, string? GuestHash);
 public sealed record ChatView(long Id, string Status, long? AgentId, DateTime CreatedAt, DateTime? ClosedAt);
-// SCRUM-231: one row of the assigned agent's list. The customer is identified by name only (null for guests).
+// One row of the assigned agent's list. The customer is identified by name only (null for guests).
 public sealed record ChatSummary(long Id, string Status, DateTime CreatedAt, DateTime? ClaimedAt, DateTime? ClosedAt,
     bool IsGuest, string? CustomerName, DateTime? LastMessageAt);
 public sealed record ChatSummaryPage(IReadOnlyList<ChatSummary> Chats, long? NextAfterId);
-// SCRUM-231: what an assigned agent may see about the customer. No password hash, tax ID, address or payment data.
+// What an assigned agent may see about the customer. No password hash, tax ID, address or payment data.
 public sealed record ContextCartItem(long ProductId, string Name, int Quantity);
 public sealed record ContextOrder(long Id, string Status, decimal GrandTotal, string? DeliveryStatus);
 public sealed record ContextWishlistItem(long ProductId, string Name);
@@ -82,7 +82,7 @@ public sealed class ChatService(StoreDbContext db, TimeProvider clock)
     {
         if (string.IsNullOrWhiteSpace(body) || body.Trim().Length > 2000) throw new PurchaseException(400, "Use 1–2000 characters.");
         var c = await AccessAsync(actor, id, ct);
-        // SCRUM-231: closing takes the same row lock, so a message can never be stored after the close.
+        // Closing takes the same row lock, so a message can never be stored after the close.
         await using var transaction = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(ct) : null;
         var status = transaction is null ? c.Status
             : (await db.Conversations.FromSqlInterpolated($"SELECT * FROM Conversations WHERE Id = {id} FOR UPDATE")
@@ -106,7 +106,7 @@ public sealed class ChatService(StoreDbContext db, TimeProvider clock)
             }).ToListAsync(ct);
         return new(rows.Take(50).ToList(), rows.Count > 50 ? rows[49].Id : null);
     }
-    // SCRUM-231: the assigned agent's own conversations (active, closed or both), oldest first, 50 per page.
+    // The assigned agent's own conversations (active, closed or both), oldest first, 50 per page.
     public async Task<ChatSummaryPage> AssignedAsync(ChatActor actor, string? state, long afterId, CancellationToken ct)
     {
         await RequireAgentAsync(actor, ct);
@@ -126,7 +126,7 @@ public sealed class ChatService(StoreDbContext db, TimeProvider clock)
             r.IsGuest, r.CustomerName, r.LastMessageAt)).ToList();
         return new(page, rows.Count > 50 ? rows[49].Id : null);
     }
-    // SCRUM-231: only the assigned agent closes a chat. Closing again returns the same closed chat (idempotent).
+    // Only the assigned agent closes a chat. Closing again returns the same closed chat (idempotent).
     public async Task<ChatView> CloseAsync(ChatActor actor, long id, CancellationToken ct)
     {
         await RequireAgentAsync(actor, ct);

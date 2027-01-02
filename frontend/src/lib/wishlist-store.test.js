@@ -3,7 +3,7 @@ import test from "node:test";
 import { WISHLIST_CHANGED_EVENT } from "./wishlist-api.js";
 import { createWishlistStore, isSaved, WISHLIST_SHARE_MS } from "./wishlist-store.js";
 
-// SCRUM-184: the page's one wishlist request, shared by the header's count and every heart.
+// The page's one wishlist request, shared by the header's count and every heart.
 function counted(lists = [[{ productId: 3 }]]) {
   let calls = 0;
   return {

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
-// SCRUM-243: a wrong role gets the "No access" block, never a bare line, and the block uses tokens only.
+// A wrong role gets the "No access" block, never a bare line, and the block uses tokens only.
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
 
 test("PurchaseAccess shows NoAccess to a wrong role", () => {

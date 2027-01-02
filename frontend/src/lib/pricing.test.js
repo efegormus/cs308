@@ -12,7 +12,7 @@ test("invalid metadata never becomes a sale label", () => {
     assert.equal(hasDiscount(price, original), false);
 });
 
-test("the discount badge shows a whole percent, or nothing without a discount (SCRUM-181)", async () => {
+test("the discount badge shows a whole percent, or nothing without a discount", async () => {
   const { discountPercent } = await import("./pricing.js");
   assert.equal(discountPercent(12750, 15900), 20);
   assert.equal(discountPercent(2700, 3000), 10);

@@ -23,7 +23,7 @@ def jpeg_size(path):
 
 
 class SeedProductImageTests(unittest.TestCase):
-    """SCRUM-127: every seed product has its own square picture and a real description."""
+    """every seed product has its own square picture and a real description."""
 
     def test_every_product_has_its_own_image_file(self):
         urls = [product["imageUrl"] for product in PRODUCTS]
@@ -102,7 +102,7 @@ class RequiredProductFieldTests(unittest.TestCase):
         self.assertEqual(len(serials), len(set(serials)))
 
     def test_no_customer_field_is_labelled_as_demo_data(self):
-        # SCRUM-261: customers see these values. Serials are the store's own codes, not manufacturer serials.
+        # Customers see these values. Serials are the store's own codes, not manufacturer serials.
         for product in PRODUCTS:
             self.assertEqual(product['serialNumber'], 'SIESTA-' + product['seedKey'])
             for field in ('name', 'model', 'serialNumber', 'description', 'warrantyStatus', 'distributorInformation'):
