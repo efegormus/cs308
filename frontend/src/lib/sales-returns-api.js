@@ -1,6 +1,6 @@
 // Client for the sales manager's return queue and decisions (SCRUM-90; contract: docs/returns.md).
 // Responses are checked before they are shown; nothing from an error body is forwarded. Writes carry the CSRF token.
-import { isReturnRequest, MAX_REASON_LENGTH, RETURN_STATUSES } from "./return-request.js";
+import { isQueuedReturn, isReturnPage, MAX_REASON_LENGTH, RETURN_STATUSES } from "./return-request.js";
 
 const id = value => Number.isSafeInteger(value) && value > 0;
 const count = value => Number.isSafeInteger(value) && value >= 0;
@@ -11,15 +11,7 @@ export const RETURN_FILTERS = Object.freeze([
   { id: "", label: "All" }
 ]);
 
-/** One request of the queue: the shape of the customer's answer plus the customer's name and the list price. */
-export const isQueuedReturn = value => isReturnRequest(value, value?.orderId, value?.productId) && id(value.orderId)
-  && id(value.productId) && typeof value.customerName === "string" && money(value.listUnitPrice)
-  && typeof value.reason === "string" && (value.reviewNote === null || typeof value.reviewNote === "string");
-
-/** A page of the queue, newest first; the cursor must move backward so "Load more" can never loop. */
-export const isReturnPage = (value, beforeId = 0) => Array.isArray(value?.items) && value.items.length <= 50
-  && value.items.every(item => isQueuedReturn(item) && (beforeId === 0 || item.id < beforeId))
-  && (value.nextBeforeId === null || (id(value.nextBeforeId) && (beforeId === 0 || value.nextBeforeId < beforeId)));
+export { isQueuedReturn, isReturnPage };
 
 export const isReturnDecision = (value, returnId, status) => isQueuedReturn(value?.request) && value.request.id === returnId
   && value.request.status === status && typeof value.alreadyDecided === "boolean"
