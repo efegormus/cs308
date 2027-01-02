@@ -213,15 +213,17 @@ public static class SeedDataLoader
             // The seed products have moved by now; only hidden demo products can still sit in a replaced subcategory.
             foreach (var category in await CategoriesToRemoveAsync(db, catalog, cancellationToken))
             {
-                foreach (var hidden in await db.Products.Include(p => p.Attributes)
-                    .Where(p => p.CategoryId == category.Id).ToListAsync(cancellationToken))
-                {
-                    // Their specification values belong to the category's definitions, which go with it.
-                    db.RemoveRange(hidden.Attributes);
+                foreach (var hidden in await db.Products.Where(p => p.CategoryId == category.Id)
+                    .ToListAsync(cancellationToken))
                     hidden.Category = category.Parent!;
-                }
-                db.RemoveRange(await db.AttributeDefinitions.Where(d => d.Category == category)
+
+                // Values of the category's definitions go with them, also on a product that was moved elsewhere
+                // earlier: editing a product's category keeps its values.
+                var definitions = await db.AttributeDefinitions.Where(d => d.Category == category)
+                    .ToListAsync(cancellationToken);
+                db.RemoveRange(await db.Set<ProductAttributeValue>().Where(v => definitions.Contains(v.Definition))
                     .ToListAsync(cancellationToken));
+                db.RemoveRange(definitions);
                 db.Categories.Remove(category);
             }
             await db.SaveChangesAsync(cancellationToken);
