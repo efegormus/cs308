@@ -122,6 +122,47 @@ public class SeedDataLoaderTests
         Assert.Empty((await SeedDataLoader.PlanSyncAsync(check, next)).Deactivated);
     }
 
+    [Fact]
+    public async Task Sync_RemovesReplacedSubcategoriesButKeepsOnesHoldingOtherProducts()
+    {
+        var name = Guid.NewGuid().ToString();
+        var catalog = SeedCatalogReader.ReadFromFile(SeedFilePath);
+        using (var db = OpenDb(name))
+        {
+            await SeedDataLoader.LoadAsync(db, catalog);
+            var phones = await db.Categories.SingleAsync(c => c.Name == "Phones");
+            var accessories = await db.Categories.SingleAsync(c => c.Name == "Accessories");
+            var smartphones = new OnlineStore.Models.Category { Name = "Smartphones", Slug = "category-12", Parent = phones };
+            var chargers = new OnlineStore.Models.Category { Name = "Chargers", Slug = "chargers", Parent = accessories };
+            db.Categories.AddRange(smartphones, chargers);
+            (await db.Products.SingleAsync(p => p.Sku == "PHONE-001")).Category = smartphones;
+            // An old demo product that is no longer in the seed must not keep the category alive.
+            var old = await db.Products.SingleAsync(p => p.Sku == "PHONE-003");
+            old.Sku = "DEMO-PHONE-OLD";
+            old.Category = smartphones;
+            // A product that is not in the seed file keeps its old category alive.
+            var own = await db.Products.SingleAsync(p => p.Sku == "PHONE-002");
+            own.Sku = "MANAGER-1";
+            own.Category = chargers;
+            await db.SaveChangesAsync();
+        }
+
+        using (var db = OpenDb(name))
+        {
+            Assert.Equal(new[] { "Smartphones" }, (await SeedDataLoader.PlanSyncAsync(db, catalog)).RemovedCategories);
+            var plan = await SeedDataLoader.SyncAsync(db, catalog);
+            Assert.Equal(new[] { "Smartphones" }, plan.RemovedCategories);
+        }
+
+        using var check = OpenDb(name);
+        Assert.False(await check.Categories.AnyAsync(c => c.Name == "Smartphones"));
+        Assert.True(await check.Categories.AnyAsync(c => c.Name == "Chargers"));
+        var hidden = await check.Products.Include(p => p.Category).SingleAsync(p => p.Sku == "DEMO-PHONE-OLD");
+        Assert.Equal("Phones", hidden.Category.Name);
+        Assert.False(hidden.IsActive);
+        Assert.Equal("iPhone", (await check.Products.Include(p => p.Category).SingleAsync(p => p.Sku == "PHONE-001")).Category.Name);
+    }
+
     // Older seeds named distributors "Catalog distributor N" and kept the real name as contact text.
     [Fact]
     public async Task Sync_GivesGeneratedDistributorsTheirRealNameOnceAndKeepsManagerNames()
@@ -300,12 +341,13 @@ public class SeedDataLoaderTests
         using (var db = OpenDb(name))
         {
             var result = await SeedDataLoader.LoadAsync(db, SeedCatalogReader.ReadFromFile(SeedFilePath));
-            Assert.Equal(new SeedResult(20, 129), result);
+            Assert.Equal(new SeedResult(32, 129), result);
         }
 
         using var check = OpenDb(name);
-        Assert.Equal(27, await check.Products.CountAsync(p => p.Category.Name == "Smartphones"));
-        Assert.Equal(8, await check.Products.CountAsync(p => p.Category.Name == "Tablets"));
+        Assert.Equal(9, await check.Products.CountAsync(p => p.Category.Name == "iPhone"));
+        Assert.Equal(18, await check.Products.CountAsync(p => p.Category.Name == "Android Phones"));
+        Assert.Equal(8, await check.Products.CountAsync(p => p.Category.Name == "iPad"));
         // Every picture of the seed becomes a ProductImage row; the cover is the only primary one.
         var phone = await check.Products.Include(p => p.Images).SingleAsync(p => p.Sku == "PHONE-001");
         Assert.Equal("/assets/catalog/products/phone-001-1.jpg", phone.ImageUrl);

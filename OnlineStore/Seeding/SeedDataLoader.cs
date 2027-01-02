@@ -10,8 +10,9 @@ public sealed record SeedResult(int CategoriesAdded, int ProductsAdded);
 
 // What a catalog sync would do or did, by SKU: products to add, to update in place, and to hide (IsActive = false).
 // RenamedDistributors lists the generated distributor names that get their real name, as "old -> new".
+// RemovedCategories lists the old seed subcategories that are left empty and get removed.
 public sealed record SyncPlan(IReadOnlyList<string> Added, IReadOnlyList<string> Updated, IReadOnlyList<string> Deactivated,
-    IReadOnlyList<string> RenamedDistributors);
+    IReadOnlyList<string> RenamedDistributors, IReadOnlyList<string> RemovedCategories);
 
 public static class SeedDataLoader
 {
@@ -112,7 +113,31 @@ public static class SeedDataLoader
         return rows.Where(d => HasGeneratedName(d) && seedNames.Contains(d.ContactInfo) && taken.Add(d.ContactInfo)).ToList();
     }
 
-    // Which products SyncAsync would add, update and hide, and which distributors it would rename. Reads only.
+    // Subcategories of earlier seed files that newer ones replaced, as (parent, name). Only these are ever removed.
+    // They are matched by name, like every seed category: older databases gave them other slugs.
+    private static readonly (string Parent, string Name)[] RetiredCategories =
+        [("Phones", "Smartphones"), ("Laptops", "Ultrabooks"), ("Accessories", "Chargers")];
+
+    // The retired categories a sync can remove: no subcategory, and only seed products (they move to the category the
+    // seed file gives them) or old demo products (hidden by the sync, they move up to the department).
+    private static async Task<List<Category>> CategoriesToRemoveAsync(
+        StoreDbContext db, SeedCatalog catalog, CancellationToken cancellationToken)
+    {
+        var seedNames = catalog.Categories.Select(c => c.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var seedSkus = catalog.Products.Select(p => p.SeedKey).ToList();
+        var retiredNames = RetiredCategories.Select(r => r.Name).ToList();
+        var candidates = await db.Categories.Include(c => c.Parent)
+            .Where(c => retiredNames.Contains(c.Name)
+                && !db.Categories.Any(child => child.ParentId == c.Id)
+                && !db.Products.Any(p => p.CategoryId == c.Id && !seedSkus.Contains(p.Sku)
+                    && !p.Sku.StartsWith(RetiredSkuPrefix)))
+            .OrderBy(c => c.Id)
+            .ToListAsync(cancellationToken);
+        return candidates.Where(c => !seedNames.Contains(c.Name)
+            && RetiredCategories.Contains((c.Parent?.Name ?? "", c.Name))).ToList();
+    }
+
+    // What SyncAsync would add, update, hide, rename and remove. Reads only.
     public static async Task<SyncPlan> PlanSyncAsync(
         StoreDbContext db, SeedCatalog catalog, CancellationToken cancellationToken = default)
     {
@@ -125,7 +150,8 @@ public static class SeedDataLoader
             existing.Where(p => p.IsActive && !seedSkus.Contains(p.Sku)
                     && p.Sku.StartsWith(RetiredSkuPrefix, StringComparison.OrdinalIgnoreCase))
                 .Select(p => p.Sku).OrderBy(sku => sku, StringComparer.Ordinal).ToList(),
-            (await DistributorsToRenameAsync(db, catalog, cancellationToken)).Select(d => $"{d.Name} -> {d.ContactInfo}").ToList());
+            (await DistributorsToRenameAsync(db, catalog, cancellationToken)).Select(d => $"{d.Name} -> {d.ContactInfo}").ToList(),
+            (await CategoriesToRemoveAsync(db, catalog, cancellationToken)).Select(c => c.Name).ToList());
     }
 
     // Brings an existing database in line with the seed file without deleting any product: missing products are
@@ -133,7 +159,8 @@ public static class SeedDataLoader
     // specifications (their ID stays, so orders, ratings and comments keep pointing at them; order items keep
     // their own purchase-time name and price), and old demo products (RetiredSkuPrefix) not in the seed are hidden.
     // Only the updated products' old ProductImage and ProductAttributeValue rows are replaced. Distributors with a
-    // generated name get their real name; names a manager entered stay as they are.
+    // generated name get their real name; names a manager entered stay as they are. Replaced seed subcategories
+    // are removed with their specification definitions; hidden demo products left in them move up to the department.
     public static async Task<SyncPlan> SyncAsync(
         StoreDbContext db, SeedCatalog catalog, CancellationToken cancellationToken = default)
     {
@@ -180,6 +207,22 @@ public static class SeedDataLoader
             {
                 product.IsActive = false;
                 product.UpdatedAt = DateTime.UtcNow;
+            }
+            await db.SaveChangesAsync(cancellationToken);
+
+            // The seed products have moved by now; only hidden demo products can still sit in a replaced subcategory.
+            foreach (var category in await CategoriesToRemoveAsync(db, catalog, cancellationToken))
+            {
+                foreach (var hidden in await db.Products.Include(p => p.Attributes)
+                    .Where(p => p.CategoryId == category.Id).ToListAsync(cancellationToken))
+                {
+                    // Their specification values belong to the category's definitions, which go with it.
+                    db.RemoveRange(hidden.Attributes);
+                    hidden.Category = category.Parent!;
+                }
+                db.RemoveRange(await db.AttributeDefinitions.Where(d => d.Category == category)
+                    .ToListAsync(cancellationToken));
+                db.Categories.Remove(category);
             }
             await db.SaveChangesAsync(cancellationToken);
             if (transaction is not null) await transaction.CommitAsync(cancellationToken);

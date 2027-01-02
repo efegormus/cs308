@@ -1,7 +1,7 @@
 # Demo data
 
 The development seed contains 129 products across 10 top-level departments and
-10 subcategories. It includes sold-out stock, brands, images, typed specifications,
+22 subcategories. It includes sold-out stock, brands, images, typed specifications,
 prices, costs, serial numbers, model names, warranty and distributor details.
 The products are real retail models (Apple, Samsung, Google, Sony, Lenovo and others), several of
 them in more than one colour; their names, model names, colours and specifications follow the
@@ -9,10 +9,10 @@ manufacturers. Prices and stock are sample values, and serial numbers, costs (ab
 price), warranty and distributor details are demo data. Serial numbers are the store's own codes
 (`SIESTA-<seed key>`), not manufacturer serial numbers.
 
-A department lists its subcategories' products too, so a product sits in the most specific category that
-fits it: every phone is in Smartphones (shown under Phones as well), the Android tablets are in Android
-Tablets, and the Garmin Forerunner is in Smartwatches. Products that fit no subcategory (the iPads, the
-fitness bands, the speakers, …) stay in the department itself.
+A department lists its subcategories' products, and every product sits in a subcategory that names what it
+is: an iPhone is in iPhone (shown under Phones as well), a Galaxy phone in Android Phones, the AirPods Pro in
+Earbuds. Brands are a filter, not a category. `--sync-catalog` also removes the old Smartphones, Ultrabooks
+and Chargers subcategories once they are empty.
 
 Product pictures: every product has 4 to 7 square photos in
 `frontend/public/assets/catalog/products/`, named `<seed key>-<n>.jpg`. `-1` is the cover
@@ -192,7 +192,7 @@ upgrade. For a fresh Compose checkout use the init/database/migrate/seed-demo
 sequence in [local development](local-development.md); no private native helper
 configuration is needed there.
 
-A fresh seed contains exactly 129 real products, 20 categories and 12 orders.
+A fresh seed contains exactly 129 real products, 32 categories and 12 orders.
 The main demo customer has `DEMO-PROCESSING-001` and `DEMO-INTRANSIT-001` ready
 for cancellation and delivery demonstrations, plus delivered review/return
 examples. Reporting orders are created first (21/14/7 days before the preceding
